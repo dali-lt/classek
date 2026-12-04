@@ -441,6 +441,15 @@
             answers: ex.answers && typeof ex.answers === "object" && !Array.isArray(ex.answers) ? JSON.parse(JSON.stringify(ex.answers)) : {},
           });
         });
+        // exercises that are no longer in the file (a chapter that went from 7 to 5 exercises) are removed, with their solution
+        var keep = {};
+        data.exercises.forEach(function (ex) { keep[ex.id] = true; });
+        var old = await sdk.getDocs(sdk.collection(db, "chapters", data.chapterId, "exercises"));
+        old.forEach(function (d) {
+          if (keep[d.id]) return;
+          batch.delete(sdk.doc(db, "chapters", data.chapterId, "exercises", d.id, "private", "solution"));
+          batch.delete(d.ref);
+        });
         bar.style.width = "40%";
         await batch.commit();
         bar.style.width = "100%";

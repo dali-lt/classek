@@ -2686,9 +2686,11 @@ function statusOf(chId) {
 }
 function doneCount(ch) {
   var st = statusOf(ch.id);
-  return Object.keys(st).filter(function (k) {
+  var n = Object.keys(st).filter(function (k) {
     return st[k] === "done" || st[k] === "mid" || st[k] === "review"; // Correct, Moyen or Faux: the exercise is finished
   }).length;
+  var total = Number(ch.exerciseCount) || 0;
+  return total ? Math.min(n, total) : n; // an exercise removed from a chapter must not push the count above the total (7 / 5)
 }
 
 /* séries and devoirs shipped with the site (docs/exemples/*): shown when they are not in Firestore yet, so the tabs are never empty */
