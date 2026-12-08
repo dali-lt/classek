@@ -1,7 +1,7 @@
 /* Admin: the "Animations" tab. You write the Algorithme and the Python of a function, the page runs the Python
    in the browser (Pyodide), records every step, shows the animation, and saves it in Firestore "animations".
    Students then get it in the Visualiser box and as a Run button on every code block that starts with that function. */
-import { openAlgoViz, registerAnimations } from "./algoviz.js?v=67";
+import { openAlgoViz, registerAnimations } from "./algoviz.js?v=68";
 
 var PY_BASE = window.PYODIDE_BASE || "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 var pyReady = null;

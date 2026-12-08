@@ -10,7 +10,7 @@
    The page chrome is in the student's language (EN / AR); the course content is French. */
 
 import { lintWeb } from "./weblint.js?v=2";
-import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kindForCode, registerAnimations } from "./algoviz.js?v=67";
+import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kindForCode, registerAnimations } from "./algoviz.js?v=68";
 import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOfName } from "./webfiles.js?v=3";
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
@@ -43,13 +43,13 @@ var STR = {
     ppPage: "Page {n} / {total}",
     ppPageOf: "Page {n} sur {total}",
     openEditor: "Ouvrir l’éditeur",
-    tmWarn: "Avant de commencer, lance le chronomètre : sans lui, tu n’auras pas la correction.",
+    tmWarn: "Prêt ? Lance le chronomètre comme à l’examen : la correction s’ouvre à la fin du temps.",
     tmLeft: "Temps restant",
     tmOver: "Temps écoulé : la correction t’attend sur la page.",
     ppDevoir: "Devoir",
     ppEditor: "Éditeur",
     ppResult: "Résultat",
-    ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
+    ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
     ppStart: "Lancer le chronomètre · {t}",
     ppStop: "Arrêter",
     ppLeft: "Temps restant",
@@ -210,9 +210,9 @@ var STR = {
     thinkResumeTitle: "Relancer le chronomètre",
     thinkStartTitle: "Lancer le chronomètre de cet exercice",
     thinkDone: "Solution débloquée",
-    thinkLocked: "Disponible quand le chronomètre est terminé ({t}).",
-    tmTop: "Tu écris sans chronomètre : lance-le, sinon tu n’auras pas la correction.",
-    tmTopPaused: "Le chronomètre est en pause : relance-le pour débloquer la correction.",
+    thinkLocked: "Écris un essai, même incomplet, pour ouvrir la solution (ou attends {t}).",
+    tmTop: "Lance le chronomètre : la correction s’ouvre à la fin du temps.",
+    tmTopPaused: "Chronomètre en pause : reprends-le pour débloquer la correction.",
     tmTopGo: "Lancer",
     fbAsk: "Ton avis sur cet exercice ?",
     fbEasy: "Facile",
@@ -228,7 +228,7 @@ var STR = {
     mePct: "de progression totale",
     stDone: "Terminés",
     stReview: "À revoir",
-    stLeft: "Restants",
+    stLeft: "À faire",
     resumeCap: "Reprendre où tu t’es arrêté",
     resumeStartCap: "Commence ici",
     resumeBtn: "Continuer",
@@ -245,7 +245,7 @@ var STR = {
     weightTip: "Couleur du dossier = importance du chapitre pour l’examen",
     progress: "{done} / {total} exercices terminés",
     rappel: "Rappel",
-    hint: "Afficher un indice",
+    hint: "Je suis bloqué : un indice",
     hideHint: "Masquer l’indice",
     hintNext: "Indice suivant ({n}/{total})",
     hintLabel: "Indice {n}/{total}",
@@ -284,7 +284,7 @@ var STR = {
     symGe: "Supérieur ou égal (≥)",
     indent: "Indenter",
     reindent: "Tout indenter",
-    skeleton: "Structure",
+    skeleton: "Squelette HTML",
     skeletonTitle: "Insérer la structure de base d’une page HTML",
     outdent: "Désindenter",
     showSolution: "Afficher la solution",
@@ -368,13 +368,13 @@ var STR = {
     ppPage: "صفحة {n} / {total}",
     ppPageOf: "صفحة {n} من {total}",
     openEditor: "فتح المحرّر",
-    tmWarn: "قبل ما تبدا، شغّل المؤقّت: بدونو ما تجيش التصحيح.",
+    tmWarn: "حاضر؟ شغّل المؤقّت كيما في الامتحان، والتصحيح يتفتح كي يخلص الوقت.",
     tmLeft: "الوقت المتبقّي",
     tmOver: "خلص الوقت: التصحيح ينتظرك في الصفحة.",
     ppDevoir: "الفرض",
     ppEditor: "المحرر",
     ppResult: "النتيجة",
-    ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
+    ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
     ppStart: "شغّل المؤقّت · {t}",
     ppStop: "إيقاف",
     ppLeft: "الوقت المتبقّي",
@@ -535,8 +535,8 @@ var STR = {
     thinkResumeTitle: "شغّل العدّاد من جديد",
     thinkStartTitle: "شغّل عدّاد هذا التمرين",
     thinkDone: "الحلّ مفتوح",
-    thinkLocked: "يتفتح كي يكمل العدّاد ({t}).",
-    tmTop: "تكتب بلا عدّاد: شغّلو، وإلا ما تلقاش التصحيح.",
+    thinkLocked: "اكتب محاولة، حتى ناقصة، باش يتفتح الحلّ (ولا استنّى {t}).",
+    tmTop: "شغّل العدّاد: التصحيح يتفتح كي يخلص الوقت.",
     tmTopPaused: "العدّاد موقّف: رجّعو باش يتفتح التصحيح.",
     tmTopGo: "شغّل",
     fbAsk: "رأيك في التمرين؟",
@@ -570,7 +570,7 @@ var STR = {
     weightTip: "لون الملف = أهمية الدرس في الامتحان",
     progress: "{done} / {total} تمارين مكتملة",
     rappel: "تذكير",
-    hint: "شوف تلميح",
+    hint: "تعطّلت: شوف تلميح",
     hideHint: "خبّي التلميح",
     hintNext: "التلميح الموالي ({n}/{total})",
     hintLabel: "تلميح {n}/{total}",
@@ -609,7 +609,7 @@ var STR = {
     symGe: "أكبر أو يساوي (≥)",
     indent: "إزاحة",
     reindent: "ترتيب الكود",
-    skeleton: "الهيكل",
+    skeleton: "هيكل HTML",
     skeletonTitle: "إدراج هيكل صفحة HTML الأساسي",
     outdent: "تراجع",
     showSolution: "شوف الحل",
@@ -688,6 +688,13 @@ function thinkNeed(ex, diff) {
     return Math.min(3600, Math.round(Number(ex.think)));
   }
   return THINK_DEFAULT[diff] || 0;
+}
+/* "J'ai essayé": the student wrote something (even incomplete) for this exercise. That opens the solution without waiting for the timer. */
+function hasAttempt(key) {
+  var p = key + "#";
+  return Object.keys(drafts).some(function (k) {
+    return k.indexOf(p) === 0 && String(drafts[k] || "").trim().length >= 3;
+  });
 }
 function mmss(sec) {
   sec = Math.max(0, Math.ceil(sec));
@@ -2686,9 +2693,11 @@ function statusOf(chId) {
 }
 function doneCount(ch) {
   var st = statusOf(ch.id);
-  return Object.keys(st).filter(function (k) {
+  var n = Object.keys(st).filter(function (k) {
     return st[k] === "done" || st[k] === "mid" || st[k] === "review"; // Correct, Moyen or Faux: the exercise is finished
   }).length;
+  var total = Number(ch.exerciseCount) || 0;
+  return total ? Math.min(n, total) : n; // an exercise removed from a chapter must not push the count above the total (7 / 5)
 }
 
 /* séries and devoirs shipped with the site (docs/exemples/*): shown when they are not in Firestore yet, so the tabs are never empty */
@@ -3309,6 +3318,17 @@ function halfGauge(pct) {
   wrap.setAttribute("aria-label", pct + "%");
   return wrap;
 }
+/* The technology a STI chapter is about (HTML, CSS, JS, SQL, PHP): a coloured tag on the folder, never the colour alone (the folder colour is the state). */
+function techOf(ch) {
+  if (ch.subject !== "sti") return "";
+  var s = (String(ch.id || "") + " " + String(ch.title || "")).toLowerCase();
+  if (/php|mysqli/.test(s)) return "PHP";
+  if (/sql|base de donn/.test(s)) return "SQL";
+  if (/javascript|(^|[^a-z])js([^a-z]|$)/.test(s)) return "JS";
+  if (/css/.test(s)) return "CSS";
+  if (/html/.test(s)) return "HTML";
+  return "";
+}
 function chapterCard(ch) {
   var total = Number(ch.exerciseCount) || 0;
   var done = doneCount(ch);
@@ -3339,6 +3359,8 @@ function chapterCard(ch) {
   var ic = el("span", "fd-ico");
   ic.innerHTML = ICON_FOLDER_BOOK; // static, trusted SVG
   row.append(ic);
+  var tech = techOf(ch);
+  if (tech) row.append(el("span", "fd-tech is-" + tech.toLowerCase(), tech));
   if (total) row.append(halfGauge((done / total) * 100));
   var fdTitle = el("b", "fd-title", title || "");
   if (title) fdTitle.title = title; // full title on hover / long-press
@@ -3725,8 +3747,25 @@ function serieCard(ch, no, here) {
   return card;
 }
 
+/* Two séries with the same title (a stale copy left in Firestore): keep the one with the lowest number so the page never shows
+   "Les enregistrements" twice or two "09". The ignored ids are logged so the extra documents can be deleted. */
+function dropDuplicateSeries(list) {
+  var byTitle = {};
+  list.forEach(function (c, i) {
+    var key = String(titleOf(c) || "").trim().toLowerCase();
+    var no = serieNo(c, i + 1);
+    if (!key) return;
+    if (!byTitle[key] || no < byTitle[key].no) byTitle[key] = { id: c.id, no: no };
+  });
+  return list.filter(function (c) {
+    var key = String(titleOf(c) || "").trim().toLowerCase();
+    var keep = !key || byTitle[key].id === c.id;
+    if (!keep && window.console) console.warn("Classek: série en double ignorée :", c.id);
+    return keep;
+  });
+}
 function renderSeries(host, sub) {
-  var list = extrasOf(sub, "serie");
+  var list = dropDuplicateSeries(extrasOf(sub, "serie"));
   if (!list.length) {
     message(host, "seriesEmptyTitle", "seriesEmptyText", false);
     return;
@@ -5412,8 +5451,7 @@ function exerciseCard(ch, ex, index) {
   var wraps = [];
   var refresh = function () {};
   var onType = function () {
-    refresh();
-    if (ch.kind === "serie") typingNudge(ch, ex); // writing without the timer: a reminder drops from the top
+    refresh(); // writing an attempt can open the solution right away
   };
   if (hasQ) {
     // nothing here: the fields of the answers panel are the answers
@@ -5487,7 +5525,7 @@ function exerciseCard(ch, ex, index) {
       return Math.max(0, needT - (thinkSpent[key] || 0));
     };
     var unlocked = function () {
-      if (st || needT <= 0) return true;
+      if (st || needT <= 0 || hasAttempt(key)) return true; // an attempt opens the solution; the timer is the other way
       return started() && timeLeft() <= 0;
     };
     var timerOnTop = ch.kind === "serie"; // in a série the timer is the banner button: here the solution only waits for it
@@ -5515,9 +5553,10 @@ function exerciseCard(ch, ex, index) {
         return;
       }
       var l = timeLeft();
-      var waiting = !st && needT > 0 && started() && l > 0;
+      var tried = hasAttempt(key);
+      var waiting = !st && needT > 0 && started() && l > 0 && !tried;
       stopBtn.hidden = !waiting;
-      var notYet = !st && needT > 0 && !started();
+      var notYet = !st && needT > 0 && !started() && !tried;
       show.disabled = !unlocked() && !notYet;
       show.textContent = notYet ? tf("thinkStart", { t: mmss(needT) }) : waiting ? tf("thinkWait", { t: mmss(l) }) : t("showSolution");
       show.classList.toggle("is-timing", waiting);
@@ -5532,12 +5571,12 @@ function exerciseCard(ch, ex, index) {
       paintShow0();
       thinkWarn.hidden = !(!st && needT > 0 && !started());
     };
-    if (needT > 0 && !timerOnTop) work.append(thinkWarn);
+    // no chrono alert any more: writing an attempt is enough to open the solution (the timer stays as an optional way)
     paintShow();
     refresh = paintShow;
     if (needT > 0) thinkTimers[key] = { card: card, update: paintShow };
     show.addEventListener("click", async function () {
-      if (!st && needT > 0 && !started()) {
+      if (!st && needT > 0 && !started() && !hasAttempt(key)) {
         thinkSpent[key] = 0; // "start": the countdown begins now
         saveThink();
         paintShow();

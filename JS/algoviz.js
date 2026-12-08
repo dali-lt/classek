@@ -34,6 +34,8 @@ var UI = {
     target: "Chercher x =",
     badge: "Animation",
     pick: "Choisir un algorithme",
+    showCode: "Voir le code",
+    hideCode: "Masquer le code",
     libTitle: "Visualiser",
     groups: { tris: "Tris", recherche: "Recherche", tableaux: "Tableaux" },
   },
@@ -60,6 +62,8 @@ var UI = {
     target: "نبحث عن x =",
     badge: "رسم متحرك",
     pick: "اختر خوارزمية",
+    showCode: "شوف الكود",
+    hideCode: "خبّي الكود",
     libTitle: "عرض مرئي",
     groups: { tris: "الترتيب", recherche: "البحث", tableaux: "الجداول" },
   },
@@ -777,7 +781,16 @@ export function makeAlgoViz(kind, opts) {
   var dots = el("div", "av-dots");
   dots.append(el("i"), el("i"), el("i"));
   win.append(dots, pre);
-  lhead.append(tabs);
+  // phone: the animation comes first and the code opens on demand (the button is hidden on wide screens, where the code is always shown)
+  var codeBtn = el("button", "av-codebtn", u("showCode"));
+  codeBtn.type = "button";
+  codeBtn.setAttribute("aria-expanded", "false");
+  codeBtn.addEventListener("click", function () {
+    var on = box.classList.toggle("av-show-code");
+    codeBtn.setAttribute("aria-expanded", on ? "true" : "false");
+    codeBtn.textContent = u(on ? "hideCode" : "showCode");
+  });
+  lhead.append(tabs, codeBtn);
   codeWrap.append(win);
   left.append(lhead, codeWrap);
   split.append(left, right);

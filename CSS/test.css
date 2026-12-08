@@ -487,8 +487,8 @@ html[dir="rtl"] .tc-flip svg {
   color: var(--color-primary);
 }
 .tc-chip.c2 {
-  background: color-mix(in srgb, #e0473e 16%, var(--color-surface));
-  color: #b3322b;
+  background: color-mix(in srgb, #0464de 14%, var(--color-surface));
+  color: var(--color-primary);
 }
 .tc-chip.c3 {
   background: color-mix(in srgb, #3f8f2a 16%, var(--color-surface));
