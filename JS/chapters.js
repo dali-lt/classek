@@ -43,13 +43,13 @@ var STR = {
     ppPage: "Page {n} / {total}",
     ppPageOf: "Page {n} sur {total}",
     openEditor: "Ouvrir l’éditeur",
-    tmWarn: "Avant de commencer, lance le chronomètre : sans lui, tu n’auras pas la correction.",
+    tmWarn: "Prêt ? Lance le chronomètre comme à l’examen : la correction s’ouvre à la fin du temps.",
     tmLeft: "Temps restant",
     tmOver: "Temps écoulé : la correction t’attend sur la page.",
     ppDevoir: "Devoir",
     ppEditor: "Éditeur",
     ppResult: "Résultat",
-    ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
+    ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
     ppStart: "Lancer le chronomètre · {t}",
     ppStop: "Arrêter",
     ppLeft: "Temps restant",
@@ -211,8 +211,8 @@ var STR = {
     thinkStartTitle: "Lancer le chronomètre de cet exercice",
     thinkDone: "Solution débloquée",
     thinkLocked: "Disponible quand le chronomètre est terminé ({t}).",
-    tmTop: "Tu écris sans chronomètre : lance-le, sinon tu n’auras pas la correction.",
-    tmTopPaused: "Le chronomètre est en pause : relance-le pour débloquer la correction.",
+    tmTop: "Lance le chronomètre : la correction s’ouvre à la fin du temps.",
+    tmTopPaused: "Chronomètre en pause : reprends-le pour débloquer la correction.",
     tmTopGo: "Lancer",
     fbAsk: "Ton avis sur cet exercice ?",
     fbEasy: "Facile",
@@ -284,7 +284,7 @@ var STR = {
     symGe: "Supérieur ou égal (≥)",
     indent: "Indenter",
     reindent: "Tout indenter",
-    skeleton: "Structure",
+    skeleton: "Squelette HTML",
     skeletonTitle: "Insérer la structure de base d’une page HTML",
     outdent: "Désindenter",
     showSolution: "Afficher la solution",
@@ -368,13 +368,13 @@ var STR = {
     ppPage: "صفحة {n} / {total}",
     ppPageOf: "صفحة {n} من {total}",
     openEditor: "فتح المحرّر",
-    tmWarn: "قبل ما تبدا، شغّل المؤقّت: بدونو ما تجيش التصحيح.",
+    tmWarn: "حاضر؟ شغّل المؤقّت كيما في الامتحان، والتصحيح يتفتح كي يخلص الوقت.",
     tmLeft: "الوقت المتبقّي",
     tmOver: "خلص الوقت: التصحيح ينتظرك في الصفحة.",
     ppDevoir: "الفرض",
     ppEditor: "المحرر",
     ppResult: "النتيجة",
-    ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
+    ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
     ppStart: "شغّل المؤقّت · {t}",
     ppStop: "إيقاف",
     ppLeft: "الوقت المتبقّي",
@@ -536,7 +536,7 @@ var STR = {
     thinkStartTitle: "شغّل عدّاد هذا التمرين",
     thinkDone: "الحلّ مفتوح",
     thinkLocked: "يتفتح كي يكمل العدّاد ({t}).",
-    tmTop: "تكتب بلا عدّاد: شغّلو، وإلا ما تلقاش التصحيح.",
+    tmTop: "شغّل العدّاد: التصحيح يتفتح كي يخلص الوقت.",
     tmTopPaused: "العدّاد موقّف: رجّعو باش يتفتح التصحيح.",
     tmTopGo: "شغّل",
     fbAsk: "رأيك في التمرين؟",
@@ -609,7 +609,7 @@ var STR = {
     symGe: "أكبر أو يساوي (≥)",
     indent: "إزاحة",
     reindent: "ترتيب الكود",
-    skeleton: "الهيكل",
+    skeleton: "هيكل HTML",
     skeletonTitle: "إدراج هيكل صفحة HTML الأساسي",
     outdent: "تراجع",
     showSolution: "شوف الحل",
@@ -3727,8 +3727,25 @@ function serieCard(ch, no, here) {
   return card;
 }
 
+/* Two séries with the same title (a stale copy left in Firestore): keep the one with the lowest number so the page never shows
+   "Les enregistrements" twice or two "09". The ignored ids are logged so the extra documents can be deleted. */
+function dropDuplicateSeries(list) {
+  var byTitle = {};
+  list.forEach(function (c, i) {
+    var key = String(titleOf(c) || "").trim().toLowerCase();
+    var no = serieNo(c, i + 1);
+    if (!key) return;
+    if (!byTitle[key] || no < byTitle[key].no) byTitle[key] = { id: c.id, no: no };
+  });
+  return list.filter(function (c) {
+    var key = String(titleOf(c) || "").trim().toLowerCase();
+    var keep = !key || byTitle[key].id === c.id;
+    if (!keep && window.console) console.warn("Classek: série en double ignorée :", c.id);
+    return keep;
+  });
+}
 function renderSeries(host, sub) {
-  var list = extrasOf(sub, "serie");
+  var list = dropDuplicateSeries(extrasOf(sub, "serie"));
   if (!list.length) {
     message(host, "seriesEmptyTitle", "seriesEmptyText", false);
     return;
