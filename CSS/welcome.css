@@ -2222,3 +2222,78 @@ html.s-drawer-open .s-menu-btn .notif-dot {
 :root[data-theme="dark"] .welcome-sk-bar { background-image: linear-gradient(100deg, rgba(255,255,255,.06) 20%, rgba(255,255,255,.13) 45%, rgba(255,255,255,.06) 70%); }
 @keyframes welcome-shine { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .welcome-sk-bar { animation: none; } }
+
+/* ---------------- avatar menu: grouped soft cards, white pill on hover, switch, pink sign-out ---------------- */
+.student-menu {
+  min-width: 264px;
+  padding: 10px;
+  gap: 8px;
+  border: 0;
+  border-radius: 22px;
+  box-shadow: 0 0 0 1px rgba(1, 9, 45, 0.06), 0 24px 48px -16px rgba(1, 9, 45, 0.28);
+}
+.menu-grp {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border-radius: 16px;
+  background: #f6f8fc;
+}
+.student-menu .menu-grp button:hover {
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(1, 9, 45, 0.1);
+}
+.student-menu .menu-grp .menu-lang {
+  padding: 4px 12px;
+}
+.menu-switch {
+  width: 100%;
+}
+.menu-ic {
+  width: 18px;
+  flex: none;
+  color: var(--color-text-muted);
+  font: 800 11px ui-monospace, Menlo, Consolas, monospace;
+  text-align: center;
+}
+.menu-knob {
+  margin-inline-start: auto;
+  width: 38px;
+  height: 22px;
+  flex: none;
+  padding: 2px;
+  box-sizing: border-box;
+  border-radius: 99px;
+  background: #d7deea;
+  transition: background 0.18s ease;
+}
+.menu-knob i {
+  display: block;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 2px rgba(1, 9, 45, 0.3);
+  transition: transform 0.18s ease;
+}
+.menu-switch[aria-checked="true"] .menu-knob {
+  background: #0464de;
+}
+.menu-switch[aria-checked="true"] .menu-knob i {
+  transform: translateX(16px);
+}
+[dir="rtl"] .menu-switch[aria-checked="true"] .menu-knob i {
+  transform: translateX(-16px);
+}
+.student-menu > button.is-danger {
+  background: #fdeceb;
+  border-radius: 14px;
+  justify-content: flex-start;
+}
+.student-menu > button.is-danger:hover {
+  background: #fadad7;
+}
+@media (max-width: 800px) {
+  .student-menu { padding: 10px 0 0; border-radius: 0; box-shadow: none; }
+}

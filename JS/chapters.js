@@ -55,6 +55,11 @@ var STR = {
     ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
     ppStart: "Lancer le chronomètre · {t}",
     ppRunNoteTrain: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Quand tu as fini, ouvre la correction.",
+    ppStep: "Étape {n}/2",
+    ppWizTitle: "Comment veux-tu faire ce devoir ?",
+    ppDur: "Durée de l’épreuve : {t}",
+    codeThemeDark: "Passer le code en sombre",
+    codeThemeLight: "Passer le code en clair",
     ppModeTrain: "Entraînement",
     ppModeTrainSub: "Sans chrono",
     ppModeBac: "Mode Bac · {t}",
@@ -395,6 +400,11 @@ var STR = {
     ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
     ppStart: "شغّل المؤقّت · {t}",
     ppRunNoteTrain: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. كي تكمّل، افتح التصحيح.",
+    ppStep: "المرحلة {n}/2",
+    ppWizTitle: "كيفاش تحب تعمل الفرض هذا؟",
+    ppDur: "مدّة الاختبار: {t}",
+    codeThemeDark: "الكود بالوضع الداكن",
+    codeThemeLight: "الكود بالوضع الفاتح",
     ppModeTrain: "تدريب",
     ppModeTrainSub: "بلا مؤقّت",
     ppModeBac: "وضع الباك · {t}",
@@ -1342,6 +1352,42 @@ function webTokens(code, lang) {
   while (pre.firstChild) f.append(pre.firstChild);
   return f;
 }
+// the code window is light by default; the choice (dark) is remembered and set on <html data-code="dark">
+function codeThemeGet() {
+  try {
+    return window.localStorage.getItem("cl.codeTheme") === "dark" ? "dark" : "light";
+  } catch (e) {
+    return "light";
+  }
+}
+function codeThemeApply(v) {
+  if (v === "dark") document.documentElement.setAttribute("data-code", "dark");
+  else document.documentElement.removeAttribute("data-code");
+  window.dispatchEvent(new CustomEvent("cl-codetheme"));
+}
+codeThemeApply(codeThemeGet());
+function codeThemeButton() {
+  var b = el("button", "code-theme");
+  b.type = "button";
+  function paint() {
+    var dark = codeThemeGet() === "dark";
+    b.textContent = dark ? "☀" : "☾";
+    b.title = t(dark ? "codeThemeLight" : "codeThemeDark");
+    b.setAttribute("aria-label", b.title);
+  }
+  b.addEventListener("click", function () {
+    var v = codeThemeGet() === "dark" ? "light" : "dark";
+    try {
+      window.localStorage.setItem("cl.codeTheme", v);
+    } catch (e) {}
+    codeThemeApply(v);
+  });
+  window.addEventListener("cl-codetheme", function () {
+    if (document.body.contains(b)) paint();
+  });
+  paint();
+  return b;
+}
 function dots() {
   var d = el("span", "pg-dots");
   d.append(el("i"), el("i"), el("i"));
@@ -1369,6 +1415,7 @@ function codeWindow(lang, opts) {
   bar.append(dots(), tab);
   var right = el("span", "pg-bar-r");
   bar.append(right);
+  right.append(codeThemeButton());
   var body = el("div", "pg-body");
   var gutter = el("pre", "pg-gutter");
   gutter.setAttribute("aria-hidden", "true");
@@ -6688,24 +6735,34 @@ function practiceRun(ch, exs, corrOut) {
     timer = null;
   }
   // the two ways to work: training (no timer) or the exam timer; the choice is remembered for this devoir
-  function modeSwitch() {
+  function modeSwitch(started) {
+    var card = el("div", "pp-wiz");
+    var step = el("div", "pp-wiz-step", tf("ppStep", { n: started ? 2 : 1 }));
+    var prog = el("div", "pp-wiz-prog");
+    var fill = el("i");
+    fill.style.width = started ? "100%" : "50%";
+    prog.append(fill);
     var sw = el("div", "pp-mode");
     sw.setAttribute("role", "group");
     var cur = tm.mode();
-    [
+    var opts = [
       ["train", t("ppModeTrain"), t("ppModeTrainSub")],
       ["bac", tf("ppModeBac", { t: clock(total) }), t("ppModeBacSub")],
-    ].forEach(function (o) {
+    ];
+    opts.forEach(function (o) {
       var b = el("button", "pp-mode-b" + (cur === o[0] ? " is-on" : ""));
       b.type = "button";
       b.setAttribute("aria-pressed", cur === o[0] ? "true" : "false");
-      b.append(el("b", "", o[1]), el("small", "", o[2]));
+      b.append(el("span", "pp-mode-ck", cur === o[0] ? "✓" : ""), el("b", "", o[1]));
       b.addEventListener("click", function () {
         if (cur !== o[0]) tm.setMode(o[0]);
       });
       sw.append(b);
     });
-    return sw;
+    var desc = el("p", "pp-mode-desc", opts[cur === "bac" ? 1 : 0][2]);
+    card.append(step, prog, el("h3", "pp-wiz-title", t("ppWizTitle")), sw, desc);
+    if (cur === "bac") card.append(el("p", "pp-wiz-dur", tf("ppDur", { t: clock(total) })));
+    return card;
   }
   function paint() {
     stop();
@@ -6719,7 +6776,7 @@ function practiceRun(ch, exs, corrOut) {
     var noteRow = el("div", "pp-run-text");
     noteRow.append(el("span", "pp-run-ico", "!"), el("p", "", t(train ? "ppRunNoteTrain" : "ppRunNote")));
     note.append(noteRow);
-    wrap.append(note, modeSwitch());
+    wrap.append(note, modeSwitch(!!end || tm.done()));
     if (train) {
       if (tm.done()) {
         (corrOut || wrap).append(correction(true));

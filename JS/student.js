@@ -3,7 +3,7 @@
    The profile card ("My account") reuses the teacher app's modal look (style.css)
    and saves to users/{uid}/meta/profile. */
 
-import { Chapters } from "./chapters.js?v=128";
+import { Chapters } from "./chapters.js?v=129";
 import * as Cy from "./cycle.js?v=68";
 import {
   MAX_SHOWN,
@@ -33,6 +33,7 @@ var STR = {
     home: "Accueil",
     language: "Langue",
     account: "Mon compte",
+    codeDark: "Code sombre",
     settings: "Paramètres",
     retakeTest: "Refaire le test de niveau",
     dangerTitle: "Supprimer le compte",
@@ -221,6 +222,7 @@ var STR = {
     home: "الرئيسية",
     language: "اللغة",
     account: "حسابي",
+    codeDark: "الكود الداكن",
     settings: "الإعدادات",
     retakeTest: "عاود اختبار المستوى",
     dangerTitle: "حذف الحساب",
@@ -2641,26 +2643,62 @@ function langRow() {
   row.append(sw);
   return row;
 }
+// the code windows are light; this switch puts them dark (same key and attribute as JS/chapters.js)
+function codeThemeRow() {
+  var on = false;
+  try {
+    on = localStorage.getItem("cl.codeTheme") === "dark";
+  } catch (e) {}
+  var b = el("button", "menu-switch");
+  b.type = "button";
+  b.setAttribute("role", "menuitemcheckbox");
+  b.setAttribute("aria-checked", on ? "true" : "false");
+  var ic = el("span", "menu-ic", "</>");
+  var knob = el("span", "menu-knob");
+  knob.append(el("i"));
+  b.append(ic, el("span", "", t("codeDark")), knob);
+  b.addEventListener("click", function (e) {
+    e.stopPropagation(); // the menu stays open, like the language switch
+    on = !on;
+    b.setAttribute("aria-checked", on ? "true" : "false");
+    try {
+      localStorage.setItem("cl.codeTheme", on ? "dark" : "light");
+    } catch (err) {}
+    if (on) document.documentElement.setAttribute("data-code", "dark");
+    else document.documentElement.removeAttribute("data-code");
+    window.dispatchEvent(new CustomEvent("cl-codetheme"));
+  });
+  return b;
+}
+function menuGroup() {
+  var g = el("div", "menu-grp");
+  g.setAttribute("role", "group");
+  for (var i = 0; i < arguments.length; i++) g.append(arguments[i]);
+  return g;
+}
 function renderMenu() {
   var m = $("sMenu");
   m.textContent = "";
+  var out = menuItem(t("signOut"), ICON_OUT, function () {
+    if (signOutNow) signOutNow();
+  });
+  out.classList.add("is-danger");
   m.append(
-    menuItem(t("account"), ICON_USER, openModal),
-    menuItem(
-      t("ideas"),
-      ICON_BULB,
-      function () {
-        openFeedback(null);
-      },
-      unreadCount(),
+    menuGroup(
+      menuItem(t("account"), ICON_USER, openModal),
+      menuItem(
+        t("ideas"),
+        ICON_BULB,
+        function () {
+          openFeedback(null);
+        },
+        unreadCount(),
+      ),
     ),
-    menuItem(t("settings"), ICON_GEAR, openSettings),
-    langRow(),
-    menuItem(t("signOut"), ICON_OUT, function () {
-      if (signOutNow) signOutNow();
-    }),
+    menuGroup(menuItem(t("settings"), ICON_GEAR, openSettings), langRow()),
+    menuGroup(codeThemeRow()),
+    out,
   );
-  m.lastChild.classList.add("is-danger");
 }
 function onAvatarClick() {
   if (menuIsOpen()) {
