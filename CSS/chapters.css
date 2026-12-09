@@ -5353,3 +5353,25 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .fd-tech.is-js { background: #fdf0b8; color: #6b4a05; }
 .fd-tech.is-sql { background: #e4f6cf; color: #2f5716; }
 .fd-tech.is-php { background: #ece6fd; color: #4c1d95; }
+
+/* ---------------- devoir: training (no timer) or exam mode ---------------- */
+.pp-mode { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px; }
+.pp-mode-b {
+  flex: 1 1 200px; display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: start;
+  padding: 10px 14px; border-radius: 14px; border: 1.5px solid #dce6f0; background: #fff; color: #032c7b; cursor: pointer; font: inherit;
+}
+.pp-mode-b b { font-size: 14px; font-weight: 700; }
+.pp-mode-b small { font-size: 12.5px; color: #5b6785; }
+.pp-mode-b.is-on { border-color: #0464de; background: #e6f0fc; box-shadow: inset 0 0 0 1px #0464de; }
+.pp-mode-b:focus-visible, .pp-done-btn:focus-visible { outline: 3px solid #0464de; outline-offset: 2px; }
+.pp-done-btn {
+  border: 0; cursor: pointer; font: inherit; font-weight: 700; font-size: 15px; padding: 12px 22px; border-radius: 999px;
+  background: #0464de; color: #fff;
+}
+.pp-done-btn:hover { background: #032c7b; }
+.pp-run .pp-run-row { margin-top: 10px; }
+.pg-timebar.is-train { background: #fff; color: #01092d; border: 1.5px solid #0464de; }
+.pg-timebar.is-train .pg-timebar-go { background: #0464de; color: #fff; }
+.pg-timebar.is-train .pg-timebar-go:hover { background: #032c7b; color: #fff; }
+.pg-timebar-go.is-ghost { background: transparent; color: #fff; box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, 0.7); }
+.pg-timebar-go.is-ghost:hover { background: rgba(255, 255, 255, 0.18); color: #fff; }

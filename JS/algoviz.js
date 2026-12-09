@@ -36,7 +36,7 @@ var UI = {
     pick: "Choisir un algorithme",
     showCode: "Voir le code",
     hideCode: "Masquer le code",
-    libTitle: "Visualiser",
+    libTitle: "Visualiser un algorithme",
     groups: { tris: "Tris", recherche: "Recherche", tableaux: "Tableaux" },
   },
   ar: {
