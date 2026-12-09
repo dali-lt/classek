@@ -10,7 +10,7 @@
    The page chrome is in the student's language (EN / AR); the course content is French. */
 
 import { lintWeb } from "./weblint.js?v=2";
-import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kindForCode, registerAnimations } from "./algoviz.js?v=68";
+import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kindForCode, registerAnimations } from "./algoviz.js?v=69";
 import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOfName } from "./webfiles.js?v=3";
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
@@ -26,6 +26,9 @@ var STR = {
     back: "Retour à {name}",
     allSubjects: "Toutes les matières",
     tabChapters: "Chapitres",
+    tabChaptersHint: "Le cours, chapitre par chapitre",
+    tabSeriesHint: "Les exercices, du facile au niveau Bac",
+    tabDevoirsHint: "Les sujets d’examen, avec correction",
     svIntro: "Suis le cours série par série, du plus simple au sujet de Bac.",
     svIntro_sti: "Révise chapitre par chapitre, puis passe aux sujets de Bac.",
     pyRun: "Exécuter",
@@ -51,6 +54,16 @@ var STR = {
     ppResult: "Résultat",
     ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
     ppStart: "Lancer le chronomètre · {t}",
+    ppRunNoteTrain: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Quand tu as fini, ouvre la correction.",
+    ppModeTrain: "Entraînement",
+    ppModeTrainSub: "Sans chrono",
+    ppModeBac: "Mode Bac · {t}",
+    ppModeBacSub: "Chrono comme à l’examen",
+    ppDoneBtn: "J’ai terminé · voir la correction",
+    ppTrainDone: "Compare avec ton travail, puis recommence si tu veux.",
+    tmTrain: "Entraînement : pas de chrono",
+    tmToBac: "Mode Bac · {t}",
+    tmToTrain: "Entraînement",
     ppStop: "Arrêter",
     ppLeft: "Temps restant",
     ppCorrTitle: "Correction",
@@ -286,6 +299,8 @@ var STR = {
     reindent: "Tout indenter",
     skeleton: "Squelette HTML",
     skeletonTitle: "Insérer la structure de base d’une page HTML",
+    linkFiles: "Relier CSS/JS",
+    linkFilesTitle: "Ajouter les liens vers tes fichiers CSS et JavaScript",
     outdent: "Désindenter",
     showSolution: "Afficher la solution",
     solution: "Solution",
@@ -351,6 +366,9 @@ var STR = {
     back: "رجوع إلى {name}",
     allSubjects: "كل المواد",
     tabChapters: "الدروس",
+    tabChaptersHint: "الدرس، فصل بفصل",
+    tabSeriesHint: "التمارين، من السهل لمستوى الباك",
+    tabDevoirsHint: "مواضيع الامتحان مع التصحيح",
     svIntro: "تبع الدرس سيري بسيري، من الأسهل لموضوع الباك.",
     svIntro_sti: "راجع درس بدرس، وبعدها اعمل مواضيع الباك.",
     pyRun: "تشغيل",
@@ -376,6 +394,16 @@ var STR = {
     ppResult: "النتيجة",
     ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
     ppStart: "شغّل المؤقّت · {t}",
+    ppRunNoteTrain: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. كي تكمّل، افتح التصحيح.",
+    ppModeTrain: "تدريب",
+    ppModeTrainSub: "بلا مؤقّت",
+    ppModeBac: "وضع الباك · {t}",
+    ppModeBacSub: "مؤقّت كيما في الامتحان",
+    ppDoneBtn: "كمّلت · شوف التصحيح",
+    ppTrainDone: "قارن بخدمتك، وعاود كان تحب.",
+    tmTrain: "تدريب: بلا مؤقّت",
+    tmToBac: "وضع الباك · {t}",
+    tmToTrain: "تدريب",
     ppStop: "إيقاف",
     ppLeft: "الوقت المتبقّي",
     ppCorrTitle: "التصحيح",
@@ -611,6 +639,8 @@ var STR = {
     reindent: "ترتيب الكود",
     skeleton: "هيكل HTML",
     skeletonTitle: "إدراج هيكل صفحة HTML الأساسي",
+    linkFiles: "ربط CSS/JS",
+    linkFilesTitle: "زيد روابط ملفات CSS وJavaScript متاعك",
     outdent: "تراجع",
     showSolution: "شوف الحل",
     solution: "الحل",
@@ -1836,6 +1866,36 @@ function skeletonButton(ta, getTitle) {
   });
   return btn;
 }
+// adds the <link> / <script> lines for the other CSS and JS files of the exam (before </head> when there is one)
+function linkFilesButton(ta, refs) {
+  var btn = el("button", "ex-tool is-reindent is-skel", "⟨/⟩ " + t("linkFiles"));
+  btn.type = "button";
+  btn.title = t("linkFilesTitle");
+  btn.setAttribute("aria-label", t("linkFilesTitle"));
+  btn.addEventListener("pointerdown", function (e) {
+    e.preventDefault();
+  });
+  btn.addEventListener("click", function () {
+    var v = ta.value;
+    var lines = refs
+      .filter(function (r) {
+        return v.indexOf(r.name) < 0; // already linked
+      })
+      .map(function (r) {
+        return r.lang === "css" ? '<link rel="stylesheet" href="' + r.name + '">' : '<script src="' + r.name + '"></script>';
+      });
+    if (!lines.length) return;
+    ta.focus();
+    var i = v.search(/<\/head>/i);
+    if (i >= 0) {
+      ta.setSelectionRange(i, i);
+      editText(ta, "  " + lines.join("\n  ") + "\n");
+    } else {
+      editText(ta, lines.join("\n") + "\n");
+    }
+  });
+  return btn;
+}
 // CSS / JS file: one level per open { ( [
 function reindentBraces(code) {
   var depth = 0;
@@ -1878,7 +1938,13 @@ function fileTools(files, getTitle, extra) {
       });
       tools.append(btn);
     });
-    if (f.lang === "html") tools.append(skeletonButton(f.ta, getTitle));
+    if (f.lang === "html") {
+      tools.append(skeletonButton(f.ta, getTitle));
+      var refs = files.filter(function (x) {
+        return x !== f && (x.lang === "css" || x.lang === "js") && x.name;
+      });
+      if (refs.length) tools.append(linkFilesButton(f.ta, refs));
+    }
     if (f.lang !== "python") tools.append(reindentButton(f.ta, f.lang === "html" ? null : reindentBraces)); // Python: the indentation is the syntax, no automatic re-indent
     if (extra) extra(f, tools);
   }
@@ -2131,6 +2197,19 @@ function openPlayground(opts) {
       var left = tmr.left();
       bar.hidden = false;
       ov.classList.add("has-timebar");
+      if (tmr.mode && tmr.mode() === "train") {
+        // training: no timer. A small chip says so and offers the exam mode
+        bar.className = "pg-timebar is-train";
+        var tgo = el("button", "pg-timebar-go");
+        tgo.type = "button";
+        tgo.append(el("span", "", tf("tmToBac", { t: clock(tmr.total) })));
+        tgo.addEventListener("click", function () {
+          tmr.setMode("bac");
+          paintBar();
+        });
+        bar.append(el("span", "pg-timebar-t", t("tmTrain")), tgo);
+        return;
+      }
       if (!e) {
         bar.className = "pg-timebar is-warn";
         var go = el("button", "pg-timebar-go");
@@ -2143,7 +2222,14 @@ function openPlayground(opts) {
         });
         var wico = el("span", "pg-timebar-ico");
         wico.innerHTML = SW_ICON.clock; // static, trusted SVG
-        bar.append(wico, el("span", "pg-timebar-t", t("tmWarn")), go);
+        var back = el("button", "pg-timebar-go is-ghost");
+        back.type = "button";
+        back.append(el("span", "", t("tmToTrain")));
+        back.addEventListener("click", function () {
+          tmr.setMode("train");
+          paintBar();
+        });
+        bar.append(wico, el("span", "pg-timebar-t", t("tmWarn")), go, back);
       } else if (left > 0) {
         // started: it runs in the background, nothing more to show inside the editor
         bar.className = "pg-timebar is-run";
@@ -3247,7 +3333,8 @@ function subjectCard(sub) {
     card.append(bar, el("small", "sc-meta", tf("progress", { done: done, total: total })));
   }
   card.addEventListener("click", function () {
-    openSubject(sub);
+    // the séries are the guided path (easy to Bac level): they open first when the subject has some; the chapters stay one tab away
+    openSubject(sub, extrasOf(sub, "serie").length ? "series" : "");
   });
   return card;
 }
@@ -3460,6 +3547,7 @@ function svTabs(sub, view) {
     b.setAttribute("role", "tab");
     b.setAttribute("aria-selected", on ? "true" : "false");
     b.append(icon(x[2], "sv-tab-ico"), el("span", "", t(x[1])));
+    b.title = t(x[1] + "Hint");
     b.addEventListener("click", function () {
       if (!on) openSubject(sub, x[0]);
     });
@@ -6547,6 +6635,34 @@ function dvTimer(ch) {
       var e = this.end();
       return e ? Math.ceil((e - Date.now()) / 1000) : total;
     },
+    // "train" (default: no timer, the student opens the correction when done) or "bac" (the exam timer, the correction waits for it)
+    mode: function () {
+      try {
+        return window.localStorage.getItem("cl.dvMode." + ch.id) === "bac" ? "bac" : "train";
+      } catch (e) {
+        return "train";
+      }
+    },
+    setMode: function (m) {
+      try {
+        window.localStorage.setItem("cl.dvMode." + ch.id, m === "bac" ? "bac" : "train");
+      } catch (e) {}
+      window.dispatchEvent(new CustomEvent("cl-dvtimer", { detail: ch.id }));
+    },
+    done: function () {
+      try {
+        return window.localStorage.getItem("cl.dvDone." + ch.id) === "1";
+      } catch (e) {
+        return false;
+      }
+    },
+    setDone: function (v) {
+      try {
+        if (v) window.localStorage.setItem("cl.dvDone." + ch.id, "1");
+        else window.localStorage.removeItem("cl.dvDone." + ch.id);
+      } catch (e) {}
+      window.dispatchEvent(new CustomEvent("cl-dvtimer", { detail: ch.id }));
+    },
   };
 }
 // under the paper of a practical exam: how to work, the timer, and the correction once the time is over
@@ -6571,20 +6687,56 @@ function practiceRun(ch, exs, corrOut) {
     if (timer) window.clearInterval(timer);
     timer = null;
   }
+  // the two ways to work: training (no timer) or the exam timer; the choice is remembered for this devoir
+  function modeSwitch() {
+    var sw = el("div", "pp-mode");
+    sw.setAttribute("role", "group");
+    var cur = tm.mode();
+    [
+      ["train", t("ppModeTrain"), t("ppModeTrainSub")],
+      ["bac", tf("ppModeBac", { t: clock(total) }), t("ppModeBacSub")],
+    ].forEach(function (o) {
+      var b = el("button", "pp-mode-b" + (cur === o[0] ? " is-on" : ""));
+      b.type = "button";
+      b.setAttribute("aria-pressed", cur === o[0] ? "true" : "false");
+      b.append(el("b", "", o[1]), el("small", "", o[2]));
+      b.addEventListener("click", function () {
+        if (cur !== o[0]) tm.setMode(o[0]);
+      });
+      sw.append(b);
+    });
+    return sw;
+  }
   function paint() {
     stop();
     wrap.textContent = "";
     if (corrOut) corrOut.textContent = "";
+    var train = tm.mode() === "train";
     var end = read();
     var left = end ? Math.ceil((end - Date.now()) / 1000) : total;
     // the note: words only (the editor button is in the toolbar of the sheet)
     var note = el("div", "pp-run-note");
     var noteRow = el("div", "pp-run-text");
-    noteRow.append(el("span", "pp-run-ico", "!"), el("p", "", t("ppRunNote")));
+    noteRow.append(el("span", "pp-run-ico", "!"), el("p", "", t(train ? "ppRunNoteTrain" : "ppRunNote")));
     note.append(noteRow);
-    wrap.append(note);
+    wrap.append(note, modeSwitch());
+    if (train) {
+      if (tm.done()) {
+        (corrOut || wrap).append(correction(true));
+        return;
+      }
+      var trow = el("div", "pp-run-row");
+      var fin = el("button", "pp-done-btn", t("ppDoneBtn"));
+      fin.type = "button";
+      fin.addEventListener("click", function () {
+        tm.setDone(true);
+      });
+      trow.append(fin);
+      wrap.append(trow);
+      return;
+    }
     if (end && left <= 0) {
-      (corrOut || wrap).append(correction());
+      (corrOut || wrap).append(correction(false));
       return;
     }
     var row = el("div", "pp-run-row");
@@ -6617,13 +6769,14 @@ function practiceRun(ch, exs, corrOut) {
     }
     wrap.append(row);
   }
-  function correction() {
+  function correction(train) {
     var box = el("div", "pp-corr-box");
     var head = el("div", "pp-corr-head");
-    head.append(el("h3", "", t("ppCorrTitle")), el("p", "", t("ppTimeUp")));
+    head.append(el("h3", "", t("ppCorrTitle")), el("p", "", t(train ? "ppTrainDone" : "ppTimeUp")));
     var again = el("button", "pp-timer-stop", t("ppRestart"));
     again.type = "button";
     again.addEventListener("click", function () {
+      if (train) return tm.setDone(false);
       write(0);
       paint();
     });
@@ -7752,6 +7905,11 @@ function render() {
   var subs = subjectList();
   var inSubject = !opening && subs.length > 1 && subs.indexOf(route.s) >= 0;
   var onHome = !opening && !inSubject;
+  // the tab title says where the student is (several tabs open on Classek stay tellable apart)
+  try {
+    var pageT = ch ? chapterTitle(ch) : inSubject ? t("s_" + route.s) : "";
+    document.title = pageT ? pageT + " · Classek" : "Classek";
+  } catch (e) {}
   var week = $("sWeek");
   if (homeGrid) {
     homeGrid.hidden = !!opening;

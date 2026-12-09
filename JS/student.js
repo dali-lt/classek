@@ -3,7 +3,7 @@
    The profile card ("My account") reuses the teacher app's modal look (style.css)
    and saves to users/{uid}/meta/profile. */
 
-import { Chapters } from "./chapters.js?v=127";
+import { Chapters } from "./chapters.js?v=128";
 import * as Cy from "./cycle.js?v=68";
 import {
   MAX_SHOWN,
@@ -1648,7 +1648,7 @@ function renderPlacementCard() {
     if (trend) text.append(trend);
   } else {
     var halo = el("div", "pc-alert");
-    halo.append(ico(I_BELL, "pc-bell"));
+    halo.append(ico(I_TARGET, "pc-bell"));
     var tt = el("div", "pc-head-text");
     var badge = el("span", "pc-new", t("pNewBadge"));
     tt.append(badge, el("h3", "", t("pCardTodoTitle")), el("p", "", t("pCardTodoText")));
