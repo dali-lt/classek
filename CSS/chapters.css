@@ -5524,3 +5524,18 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 :is(.pp-sheet, .dv-split-r) .test-code .tk-com { color: #7a8bab; }
 :is(.pp-sheet, .dv-split-r) .test-code .code-run { background: #e6f0fc; color: #032c7b; border-color: #cfdaea; }
 :is(.pp-sheet, .dv-split-r) .test-code .code-run:hover { background: #0464de; color: #fff; }
+
+/* practical devoir: the two modes share the width; icon on its own top line; the active one is green, the other one is off */
+.pp-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 20px; background: #eef1f6; }
+.pp-mode-b { flex-direction: column; gap: 4px; padding: 14px 6px 12px; border-radius: 16px; color: #8a97b3; min-width: 0; }
+.pp-mode-ico { display: grid; place-items: center; width: 100%; opacity: 0.55; }
+.pp-mode-b b { font-size: 14px; font-weight: 800; }
+.pp-mode-b small { font-size: 12px; font-weight: 600; opacity: 0.8; font-variant-numeric: tabular-nums; }
+.pp-mode-b.is-on { background: #aee37b; color: #10260a; box-shadow: 0 2px 8px -3px rgba(63, 120, 20, 0.5); }
+.pp-mode-b.is-on .pp-mode-ico { opacity: 1; }
+.pp-mode-b:not(.is-on):hover { background: rgba(255, 255, 255, 0.7); color: #5b6785; }
+
+/* "Visualiser un algorithme": at the far right of the page, like in a theory devoir */
+#sChapterView.ch-grid.has-side { position: relative; }
+#sChapterView.ch-grid.has-side .ch-back-slot .ch-algo { position: absolute; inset-inline-end: 0; top: 0; }
+@media (max-width: 1100px) { #sChapterView.ch-grid.has-side .ch-back-slot .ch-algo { position: static; } }
