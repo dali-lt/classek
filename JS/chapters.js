@@ -7690,9 +7690,14 @@ function renderView(view, ch) {
         aside.style.marginTop = "0px";
         var d = target.getBoundingClientRect().top - aside.getBoundingClientRect().top;
         aside.style.marginTop = Math.max(0, Math.round(d)) + "px";
+        // same height as the sheet box
+        if (runHost0) runHost0.style.height = Math.round(target.getBoundingClientRect().height) + "px";
       };
+      var runHost0 = runHost;
       window.requestAnimationFrame(alignSide);
       window.setTimeout(alignSide, 400);
+      var boxEl = main.querySelector(".pp-box");
+      if (boxEl && window.ResizeObserver) new ResizeObserver(alignSide).observe(boxEl);
     }
   }
   runHost = null;
