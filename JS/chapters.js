@@ -3558,6 +3558,23 @@ function extrasOf(sub, kind) {
 function exTotal(ch) {
   return Number(ch.exerciseCount) || 0;
 }
+// a text kept on one line: "…" when it does not fit, and the full text in a small box above it on hover / focus
+function clipText(tag, cls, text) {
+  var wrap = el("span", "clip-wrap");
+  var inner = el(tag, (cls ? cls + " " : "") + "clip-txt", text);
+  inner.setAttribute("dir", "auto");
+  var tip = el("span", "clip-tip", text);
+  tip.setAttribute("role", "tooltip");
+  tip.setAttribute("dir", "auto");
+  function measure() {
+    wrap.classList.toggle("is-clipped", inner.scrollWidth > inner.clientWidth + 1);
+  }
+  wrap.addEventListener("mouseenter", measure);
+  wrap.addEventListener("focusin", measure);
+  inner.tabIndex = 0;
+  wrap.append(inner, tip);
+  return wrap;
+}
 function titleOf(ch) {
   return ctx.getLang() === "ar" && ch.title_ar ? ch.title_ar : ch.title || "";
 }
@@ -7626,7 +7643,7 @@ function renderView(view, ch) {
   subLink.addEventListener("click", goSub);
   var sep = ctx.getLang() === "ar" ? "‹" : "›";
   var title = ctx.getLang() === "ar" && ch.title_ar ? ch.title_ar : ch.title;
-  crumb.append(home, el("span", "sv-crumb-sep", sep), subLink, el("span", "sv-crumb-sep", sep), el("b", "", title || ""));
+  crumb.append(home, el("span", "sv-crumb-sep", sep), subLink, el("span", "sv-crumb-sep", sep), clipText("b", "", title || ""));
 
   var hero;
   if (ch.kind === "serie") hero = serieHero(ch, title);
@@ -7634,7 +7651,7 @@ function renderView(view, ch) {
     hero = el("header", "sv-head ch-head");
     var htext = el("div", "sv-head-text");
     var total = Number(ch.exerciseCount) || 0;
-    htext.append(el("h1", "sv-head-title", title || ""));
+    htext.append(ch.kind === "devoir" ? clipText("h1", "sv-head-title", title || "") : el("h1", "sv-head-title", title || ""));
     if (total && ch.kind === "devoir" && ch.session !== "pratique") htext.append(el("p", "sv-head-intro", tf("dvPctDone", { p: dvPct(ch) }) + " · " + tf("dvStCount", { n: total })));
     else if (total && ch.session !== "pratique") htext.append(el("p", "sv-head-intro", tf("progress", { done: doneCount(ch), total: total })));
     hero.append(htext);
