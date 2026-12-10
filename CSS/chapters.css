@@ -5436,3 +5436,49 @@ html:not([data-code="dark"]) .fx-hint { border-top-color: #e3eaf3; color: #5b678
 
 .pp-done-btn, .pp-run-row .pg-timebar-go { background: #aee37b; color: #10260a; }
 .pp-done-btn:hover { background: #9bd665; color: #10260a; }
+
+/* ---------------- devoir: one-line titles with a small box on hover ---------------- */
+.clip-wrap { position: relative; display: block; min-width: 0; max-width: 100%; }
+.clip-txt { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; outline-offset: 3px; }
+.clip-tip {
+  position: absolute; inset-inline-start: 0; bottom: calc(100% + 8px); z-index: 70; width: max-content; max-width: min(380px, 86vw);
+  padding: 8px 12px; border-radius: 12px; background: #fff; color: #01092d; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1.4; letter-spacing: 0; text-transform: none; white-space: normal;
+  box-shadow: 0 0 0 1px rgba(1, 9, 45, 0.08), 0 12px 28px -10px rgba(1, 9, 45, 0.3);
+  opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.14s ease, transform 0.14s ease; visibility: hidden;
+}
+.clip-wrap.is-clipped:hover .clip-tip, .clip-wrap.is-clipped:focus-within .clip-tip { opacity: 1; transform: none; visibility: visible; }
+.sv-crumb { overflow: visible; }
+.sv-crumb .clip-wrap { flex: 0 1 auto; min-width: 0; max-width: 100%; }
+.sv-crumb .clip-tip { font-family: inherit; }
+.ch-head .clip-wrap { display: block; }
+.ch-head .clip-txt.sv-head-title { font-size: clamp(24px, 3.6vw, 36px); line-height: 1.2; }
+
+/* ---------------- practical paper: light top bar, no side scrollbar ---------------- */
+.pp-box { border-color: #dce6f0; }
+.pp-bar { background: #f6f8fc; color: #01092d; border-bottom: 1px solid #e3eaf3; }
+.pp-title { color: #01092d; font-weight: 800; }
+.pp-chip { background: #e6f0fc; color: #032c7b; }
+.pp-page { color: #0464de; }
+.pp-tb, .pp-edit { color: #032c7b; }
+.pp-tb:hover, .pp-edit:hover, .pp-tb:focus-visible, .pp-edit:focus-visible { background: #e6f0fc; }
+.pp-edit { background: #fff; box-shadow: inset 0 0 0 1.5px #cfdaea; }
+.pp-view, .pg-task-body, .dv-split-r { scrollbar-width: none; -ms-overflow-style: none; }
+.pp-view::-webkit-scrollbar, .pg-task-body::-webkit-scrollbar, .dv-split-r::-webkit-scrollbar { display: none; width: 0; height: 0; }
+
+/* ---------------- theoretical devoir: the answer form ---------------- */
+.dv-split-r .ex-card.ex-solo {
+  border: 1px solid #e3eaf3; border-radius: 22px; background: #fff; box-shadow: 0 10px 28px -20px rgba(1, 9, 45, 0.35);
+}
+.dv-split-r .ex-label { gap: 8px; color: #01092d; font-size: 13.5px; font-weight: 700; }
+.dv-split-r .ex-answer {
+  min-height: 132px; padding: 12px 14px; border: 1px solid #cfdaea; border-radius: 12px; background: #fff;
+  font-family: inherit; font-size: 14.5px; line-height: 1.55;
+}
+.dv-split-r .ex-answer::placeholder { color: #9aa8c4; }
+.dv-split-r .ex-answer:focus { border-color: #0464de; box-shadow: 0 0 0 3px rgba(4, 100, 222, 0.14); }
+.dv-split-r .ex-actions .btn, .dv-split-r .ex-actions button { border-radius: 999px; }
+
+/* modal: the remaining dark pieces turn light */
+.pg-vw[aria-pressed="true"] { background: #fff; color: #032c7b; box-shadow: 0 1px 3px rgba(1, 9, 45, 0.14), inset 0 0 0 1.5px #0464de; }
+.pg-timebar.is-run { background: #fff; color: #01092d; box-shadow: 0 0 0 1px #dce6f0, 0 8px 22px -10px rgba(1, 9, 45, 0.3); }
+.pg-timebar.is-run .pg-timebar-v { color: #0464de; }
