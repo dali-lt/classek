@@ -52,9 +52,9 @@ var STR = {
     ppDevoir: "Devoir",
     ppEditor: "Éditeur",
     ppResult: "Résultat",
-    ppRunNote: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Lance le chronomètre quand tu commences : à la fin du temps, la correction s’affiche ici.",
+    ppRunNote: "Ouvre l’éditeur et écris tes fichiers. La correction s’affiche ici à la fin du temps. (PHP : à tester en local.)",
     ppStart: "Lancer le chronomètre · {t}",
-    ppRunNoteTrain: "Pour faire ce devoir, ouvre l’éditeur et écris tes fichiers (HTML, CSS, JavaScript, PHP, SQL). Les pages PHP s’écrivent ici mais ne s’exécutent pas dans l’aperçu : teste-les sur ton serveur local. Quand tu as fini, ouvre la correction.",
+    ppRunNoteTrain: "Ouvre l’éditeur et écris tes fichiers. Clique sur « J’ai terminé » pour voir la correction. (PHP : à tester en local.)",
     ppStep: "Étape {n}/2",
     ppWizTitle: "Comment veux-tu faire ce devoir ?",
     ppDur: "Durée de l’épreuve : {t}",
@@ -62,7 +62,7 @@ var STR = {
     codeThemeLight: "Passer le code en clair",
     ppModeTrain: "Entraînement",
     ppModeTrainSub: "Sans chrono",
-    ppModeBac: "Mode Bac · {t}",
+    ppModeBac: "Mode Bac",
     ppModeBacSub: "Chrono comme à l’examen",
     ppDoneBtn: "J’ai terminé · voir la correction",
     ppTrainDone: "Compare avec ton travail, puis recommence si tu veux.",
@@ -397,9 +397,9 @@ var STR = {
     ppDevoir: "الفرض",
     ppEditor: "المحرر",
     ppResult: "النتيجة",
-    ppRunNote: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. شغّل المؤقّت كي تبدا: وقت ما يخلص الوقت يظهر التصحيح هنا.",
+    ppRunNote: "افتح المحرّر واكتب ملفاتك. التصحيح يظهر هنا كي يخلص الوقت. (PHP جرّبو في السيرفر المحلّي.)",
     ppStart: "شغّل المؤقّت · {t}",
-    ppRunNoteTrain: "باش تعمل الفرض هذا، افتح المحرّر واكتب ملفاتك (HTML وCSS وJavaScript وPHP وSQL). صفحات PHP تتكتب هنا لكن ما تتنفّذش في المعاينة: جرّبها في السيرفر المحلّي متاعك. كي تكمّل، افتح التصحيح.",
+    ppRunNoteTrain: "افتح المحرّر واكتب ملفاتك. كي تكمّل اضغط « كمّلت » باش تشوف التصحيح. (PHP جرّبو في السيرفر المحلّي.)",
     ppStep: "المرحلة {n}/2",
     ppWizTitle: "كيفاش تحب تعمل الفرض هذا؟",
     ppDur: "مدّة الاختبار: {t}",
@@ -407,7 +407,7 @@ var STR = {
     codeThemeLight: "الكود بالوضع الفاتح",
     ppModeTrain: "تدريب",
     ppModeTrainSub: "بلا مؤقّت",
-    ppModeBac: "وضع الباك · {t}",
+    ppModeBac: "وضع الباك",
     ppModeBacSub: "مؤقّت كيما في الامتحان",
     ppDoneBtn: "كمّلت · شوف التصحيح",
     ppTrainDone: "قارن بخدمتك، وعاود كان تحب.",
@@ -6762,23 +6762,26 @@ function practiceRun(ch, exs, corrOut) {
     var sw = el("div", "pp-mode");
     sw.setAttribute("role", "group");
     var cur = tm.mode();
+    var ICO_TRAIN = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 5h11a3 3 0 0 1 3 3v11H7a3 3 0 0 1-3-3z"/><path d="M8 9h6M8 13h4"/></svg>';
+    var ICO_BAC = '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="13.5" r="7"/><path d="M12 9.5v4l2.5 1.5M9.5 3h5"/></svg>';
     var opts = [
-      ["train", t("ppModeTrain"), t("ppModeTrainSub")],
-      ["bac", tf("ppModeBac", { t: clock(total) }), t("ppModeBacSub")],
+      ["train", t("ppModeTrain"), t("ppModeTrainSub"), ICO_TRAIN],
+      ["bac", t("ppModeBac"), clock(total), ICO_BAC],
     ];
     opts.forEach(function (o) {
-      var b = el("button", "pp-mode-b" + (cur === o[0] ? " is-on" : ""));
+      var on = cur === o[0];
+      var b = el("button", "pp-mode-b" + (on ? " is-on" : ""));
       b.type = "button";
-      b.setAttribute("aria-pressed", cur === o[0] ? "true" : "false");
-      b.append(el("span", "pp-mode-ck", cur === o[0] ? "✓" : ""), el("b", "", o[1]));
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+      var ic = el("span", "pp-mode-ico");
+      ic.innerHTML = o[3]; // static, trusted SVG
+      b.append(ic, el("b", "", o[1]), el("small", "", o[2]));
       b.addEventListener("click", function () {
         if (cur !== o[0]) tm.setMode(o[0]);
       });
       sw.append(b);
     });
-    var desc = el("p", "pp-mode-desc", opts[cur === "bac" ? 1 : 0][2]);
-    card.append(step, prog, el("h3", "pp-wiz-title", t("ppWizTitle")), sw, desc);
-    if (cur === "bac") card.append(el("p", "pp-wiz-dur", tf("ppDur", { t: clock(total) })));
+    card.append(step, prog, el("h3", "pp-wiz-title", t("ppWizTitle")), sw);
     return card;
   }
   function paint() {
