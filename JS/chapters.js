@@ -7688,8 +7688,12 @@ function renderView(view, ch) {
     if (prat) {
       // same top line as the sheet box
       var alignSide = function () {
+        if (!aside.isConnected) {
+          window.removeEventListener("resize", alignSide);
+          return;
+        }
         var target = main.querySelector(".pp-box");
-        if (!target || !aside.isConnected) return;
+        if (!target) return;
         aside.style.marginTop = "0px";
         var d = target.getBoundingClientRect().top - aside.getBoundingClientRect().top;
         aside.style.marginTop = Math.max(0, Math.round(d)) + "px";
@@ -7699,8 +7703,9 @@ function renderView(view, ch) {
       var runHost0 = runHost;
       window.requestAnimationFrame(alignSide);
       window.setTimeout(alignSide, 400);
-      var boxEl = main.querySelector(".pp-box");
-      if (boxEl && window.ResizeObserver) new ResizeObserver(alignSide).observe(boxEl);
+      // the sheet box arrives after the exercises are loaded and changes size with the window: follow the whole main column
+      if (window.ResizeObserver) new ResizeObserver(alignSide).observe(main);
+      window.addEventListener("resize", alignSide);
     }
   }
   runHost = null;
