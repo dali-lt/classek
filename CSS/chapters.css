@@ -5495,9 +5495,14 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 }
 .dv-split-r .ex-actions .pc-btn:hover:not(:disabled) { background: #e6f0fc; border-color: #0464de; }
 .dv-split-r .ex-actions .pc-btn:disabled { opacity: 0.55; cursor: not-allowed; }
+/* one panel behind the whole answer area; the footer is its own part, closed off by a line */
+.dv-split-r .ex-detail.is-paper {
+  padding: 14px 14px 0; border: 1px solid #dce6f0; border-radius: 26px; background: #eaf0f8; gap: 12px; overflow: hidden;
+}
+.dv-split-r .ex-detail.is-paper > * { margin: 0; }
 .dv-split-r .dv-foot {
-  position: sticky; bottom: 0; z-index: 4; margin-top: 12px; padding: 10px; border-radius: 24px; background: #fff;
-  border: 1px solid #e3eaf3; box-shadow: 0 -6px 24px -14px rgba(1, 9, 45, 0.3), 0 8px 22px -14px rgba(1, 9, 45, 0.25);
+  position: sticky; bottom: 0; z-index: 4; margin: 2px -14px 0; padding: 14px; border-radius: 0; background: #fff;
+  border-top: 1px solid #cfdaea; box-shadow: 0 -10px 18px -14px rgba(1, 9, 45, 0.25);
 }
 .dv-split-r .dv-btn { min-height: 46px; font-size: 14px; }
 .dv-split-r .dv-next { background: #aee37b; border-color: #aee37b; color: #10260a; }
@@ -5511,3 +5516,11 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 }
 .ch-side-run .pp-run::-webkit-scrollbar { display: none; }
 .ch-side-run .pp-wiz { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
+
+/* the code block printed in the exam paper (and in a theory devoir): always light */
+:is(.pp-sheet, .dv-split-r) .test-code { background: #f6f8fc; color: #1b2a4a; box-shadow: inset 0 0 0 1px #dce6f0; }
+:is(.pp-sheet, .dv-split-r) .test-code .cl::before { color: #9aa8c4; }
+:is(.pp-sheet, .dv-split-r) .test-code .tk-kw, :is(.pp-sheet, .dv-split-r) .test-code.code-python .tk-kw { color: #0b57c9; }
+:is(.pp-sheet, .dv-split-r) .test-code .tk-com { color: #7a8bab; }
+:is(.pp-sheet, .dv-split-r) .test-code .code-run { background: #e6f0fc; color: #032c7b; border-color: #cfdaea; }
+:is(.pp-sheet, .dv-split-r) .test-code .code-run:hover { background: #0464de; color: #fff; }
