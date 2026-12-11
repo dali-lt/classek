@@ -253,3 +253,34 @@
 .dt-chk { font-size: 13.5px; }
 .dt-chk input { width: 18px; height: 18px; flex: none; }
 .dt-ta { min-height: 64px; }
+
+/* Data tab: answer fields editor, preview */
+.dt-qe { display: grid; gap: 10px; padding: 12px; border: 1.5px dashed var(--color-border); border-radius: 14px; background: var(--color-sunken); }
+.dt-qe-h { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px; }
+.dt-qe-list { display: grid; gap: 8px; }
+.dt-q { border: 1.5px solid var(--color-border); border-radius: 14px; padding: 10px 12px; display: grid; gap: 10px; background: var(--color-surface); }
+.dt-q > summary { cursor: pointer; font-weight: 700; font-size: 13.5px; display: flex; align-items: center; gap: 8px; }
+.dt-q-tools { margin-inline-start: auto; display: inline-flex; gap: 4px; }
+.dt-mini { width: 28px; height: 28px; border: 1.5px solid var(--color-border); border-radius: 8px; background: var(--color-surface); font: inherit; font-weight: 800; cursor: pointer; color: var(--color-navy); }
+.dt-mini:hover { border-color: var(--color-primary); }
+.dt-mini.is-danger { color: var(--color-danger); }
+.dt-qe-body { display: grid; gap: 10px; }
+.dt-ans { display: grid; gap: 8px; padding: 10px; border-radius: 12px; background: #f3fbe9; border: 1.5px solid #cfe9b8; }
+.dt-multi { display: grid; gap: 6px; }
+.dt-qe-prev { padding: 10px; border-radius: 12px; background: #f6f8fc; }
+.dt-qe-prev .dv-q { margin: 0; }
+.dt-sheet { padding: 20px 24px; border-radius: 6px; background: #fff; color: #111; border: 1px solid #dce6f0; box-shadow: 0 2px 8px -4px rgba(1, 9, 45, 0.2); }
+.dt-sheet-n { margin-bottom: 8px; font-size: 11px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--color-text-muted); }
+.dt-md { font-size: 14px; line-height: 1.55; }
+.dt-md p { margin: 0 0 8px; }
+.dt-md h3, .dt-md h4, .dt-md h5, .dt-md h6 { margin: 12px 0 6px; }
+.dt-md ul { margin: 0 0 8px; padding-inline-start: 20px; }
+.dt-md table { border-collapse: collapse; margin: 6px 0 10px; font-size: 13px; }
+.dt-md th, .dt-md td { border: 1px solid #333; padding: 4px 8px; }
+.dt-md th { background: #eef3fb; }
+.dt-md code { background: #f1f4f9; padding: 1px 5px; border-radius: 5px; font-size: .92em; }
+.dt-code { margin: 6px 0 10px; padding: 12px 14px; border-radius: 12px; background: #f6f8fc; border: 1px solid #dce6f0; overflow-x: auto; font-size: 12.5px; line-height: 1.5; color: #1b2a4a; }
+.dt-code code { background: none; padding: 0; }
+.dt-pv-ex { display: grid; gap: 10px; padding: 14px; border: 1.5px solid var(--color-border); border-radius: 16px; }
+.dt-pv-ex h4 { margin: 0; font-size: 15px; }
+.dt-pv-head h3 { margin: 0; }
