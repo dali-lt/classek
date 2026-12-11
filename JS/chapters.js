@@ -5597,30 +5597,68 @@ function exerciseCard(ch, ex, index) {
         card.replaceWith(exerciseCard(ch, ex, index));
       });
   }
-  // theory devoir with a field per question: the fields are the answers, no extra free box
-  var hasQ = ch.kind === "devoir" && Array.isArray(ex.questions) && ex.questions.length > 0;
+  // a field per question (set in the data): the fields are the answers, no extra free box
+  var hasQ = Array.isArray(ex.questions) && ex.questions.length > 0;
   var boxes = [];
   var wraps = [];
   var refresh = function () {};
   var onType = function () {
     refresh(); // writing an attempt can open the solution right away
   };
-  if (hasQ) {
+  // chapters and series: the questions are read first (text only), then ONE outer box "Mes réponses" with an answer place per question, then the correction
+  var newAnsBox = function () {
+    var ab = el("section", "dv-ansbox");
+    ab.append(el("h3", "dv-ansbox-h", t("dvAnswers")));
+    return ab;
+  };
+  if (hasQ && ch.kind === "devoir") {
     // nothing here: the fields of the answers panel are the answers
+  } else if (hasQ) {
+    if (split) {
+      var qList0 = el("div", "ex-qlist");
+      split.questions.forEach(function (q) {
+        var item0 = el("div", "ex-q");
+        var qh0 = el("div", "ex-q-head");
+        qh0.append(el("span", "ex-q-n", String(q.n)), md(q.text, { cells: false }));
+        item0.append(qh0);
+        qList0.append(item0);
+      });
+      work.append(qList0);
+    }
+    var qf2 = dvQuestions(ch, ex);
+    var ab2 = newAnsBox();
+    ab2.append(qf2);
+    if (qf2.chk) {
+      var ft2 = el("div", "dv-foot");
+      ft2.append(qf2.chk);
+      ab2.append(ft2);
+    }
+    work.append(ab2);
   } else if (split) {
+    var qList = el("div", "ex-qlist");
+    var ab = newAnsBox();
+    var cards = el("div", "dv-qs");
     split.questions.forEach(function (q) {
       var item = el("div", "ex-q");
       var qh = el("div", "ex-q-head");
       qh.append(el("span", "ex-q-n", String(q.n)), md(q.text, { cells: cellsOn }));
-      var bx = answerBox(ch, ex, String(q.n), tf("qPlaceholder", { n: q.n }), onType, undefined, asksForCode(q.text) || (introCode && !/\|[ \t]*\|[ \t]*(\n|$)/.test(q.text)));
-      item.append(qh, bx.wrap);
-      work.append(item);
+      item.append(qh);
+      qList.append(item);
+      var isCodeQ = asksForCode(q.text) || (introCode && !/\|[ \t]*\|[ \t]*(\n|$)/.test(q.text));
+      var bx = answerBox(ch, ex, String(q.n), tf("qPlaceholder", { n: q.n }), onType, undefined, isCodeQ);
+      var qc = el("div", "dv-q dv-q-free" + (isCodeQ ? " is-editor" : ""));
+      var qhd = el("h4", "dv-q-h");
+      qhd.append(el("span", "dv-q-n", "Q" + q.n), el("span", "dv-q-type", t(isCodeQ ? "dvTyCode" : "dvTyText")));
+      qc.append(qhd, bx.wrap);
+      cards.append(qc);
       boxes.push(bx.ta);
       wraps.push(bx.wrap);
       bindCells(qh, bx.ta, !!st);
       // a question answered in the cells of its table needs no separate box (the box stays, hidden, as the stored answer)
-      if (qh.querySelector("input.ch-cell") && !asksForCode(q.text)) bx.wrap.style.display = "none";
+      if (qh.querySelector("input.ch-cell") && !asksForCode(q.text)) qc.style.display = "none";
     });
+    ab.append(cards);
+    work.append(qList, ab);
   } else {
     var labelText = t("answerLabel") + (CODE_LABEL[ex.lang] ? " · " + CODE_LABEL[ex.lang] : "");
     var label = isWeb ? el("div", "pg-code-wrap") : el("label", "ex-label", labelText);
@@ -7564,29 +7602,14 @@ function exercisesPart(ch) {
       // the arrows and "Exercice i / n" are enough: no row of numbers
       if (exs[selIdx] && exs[selIdx].label) det.append(el("h4", "pp-part", exs[selIdx].label));
     }
-    var qf = dvQuestions(ch, exs[selIdx]);
     var foot = null;
-    if (isDv) {
-      if (qf) det.append(qf);
-      det.append(exerciseCard(ch, exs[selIdx], selIdx));
-      if (qf && qf.chk) {
-        foot = el("div", "dv-foot");
-        foot.append(qf.chk);
-        det.append(foot);
-      }
-    } else {
-      // chapters and series: the exercise and its questions first, then one outer box with an answer place per question
-      det.append(exerciseCard(ch, exs[selIdx], selIdx));
-      if (qf) {
-        var ansBox = el("section", "dv-ansbox");
-        ansBox.append(el("h3", "dv-ansbox-h", t("dvAnswers")), qf);
-        if (qf.chk) {
-          foot = el("div", "dv-foot");
-          foot.append(qf.chk);
-          ansBox.append(foot);
-        }
-        det.append(ansBox);
-      }
+    var qf = isDv ? dvQuestions(ch, exs[selIdx]) : null;
+    if (qf) det.append(qf);
+    det.append(exerciseCard(ch, exs[selIdx], selIdx));
+    if (qf && qf.chk) {
+      foot = el("div", "dv-foot");
+      foot.append(qf.chk);
+      det.append(foot);
     }
     if (isDv && selIdx < exs.length - 1) {
       var nextBtn = el("button", "dv-btn dv-next");
