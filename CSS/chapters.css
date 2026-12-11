@@ -5566,3 +5566,9 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .test-code .tk-str { color: #a15c00; }
 .test-code .tk-num { color: #c2410c; }
 .test-code.code-python .tk-kw { color: #0b57c9; }
+
+/* correction: no green edge, a soft green-to-blue gradient; one white box per question like the answers */
+.ex-solution { border-inline-start: 0; background: linear-gradient(135deg, #e3f6d3 0%, #e9f2e6 35%, #e8eff8 100%); border-radius: 22px; }
+.ex-sol-q { position: relative; display: grid; gap: 6px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 1px 0 rgba(1, 9, 45, 0.04); }
+.ex-sol-qn { justify-self: start; padding: 2px 9px; border-radius: 999px; background: #01092d; color: #fff; font-size: 11.5px; font-weight: 800; }
+.ex-sol-q > .ch-content, .ex-sol-q > .ch-p { margin: 0; }

@@ -5793,7 +5793,17 @@ function exerciseCard(ch, ex, index) {
     } else work.append(actions);
   } else {
     var sol = el("div", "ex-solution");
-    sol.append(el("div", "ex-sol-title", t("solution")), md(solutions[key], { noRun: true }));
+    sol.append(el("div", "ex-sol-title", t("solution")));
+    // a solution written "1) … 2) …" shows one box per question, like the answers
+    var solSplit = splitQuestions(solutions[key]);
+    if (solSplit) {
+      if (solSplit.intro) sol.append(md(solSplit.intro, { noRun: true }));
+      solSplit.questions.forEach(function (q) {
+        var sq = el("div", "ex-sol-q");
+        sq.append(el("span", "ex-sol-qn", "Q" + q.n), md(q.text, { noRun: true }));
+        sol.append(sq);
+      });
+    } else sol.append(md(solutions[key], { noRun: true }));
     var mark = el("div", "ex-actions");
     function choose(value, auto) {
       return async function () {

@@ -234,6 +234,64 @@ function previewQuestion(q, n, ans, showAnswer) {
   return row;
 }
 
+// a correction written "1) … 2) …" is cut per question (same rule as the site); returns null when it is not
+function splitSol(text) {
+  var intro = [];
+  var qs = [];
+  var cur = null;
+  var fence = false;
+  String(text || "")
+    .split("\n")
+    .forEach(function (line) {
+      if (/^\s*```/.test(line)) fence = !fence;
+      var m = !fence ? /^\s*(?:\*\*)?(\d+)\)(?:\*\*)?\s+(.*)$/.exec(line) : null;
+      if (m && Number(m[1]) === qs.length + 1) {
+        cur = { n: qs.length + 1, lines: [m[2]] };
+        qs.push(cur);
+        return;
+      }
+      (cur ? cur.lines : intro).push(line);
+    });
+  if (qs.length < 2) return null;
+  return {
+    intro: intro.join("\n").trim(),
+    parts: qs.map(function (q) {
+      return q.lines.join("\n").trim();
+    }),
+  };
+}
+// the correction of one exercise: one box per question when it has some (same look as on the site), else one text
+function solutionEditor(text) {
+  var sp = splitSol(text);
+  var root = el("div", "dt-sol");
+  if (!sp) {
+    var one = area(text || "", 8);
+    root.append(one);
+    return { node: root, get: function () { return one.value; } };
+  }
+  var intro = area(sp.intro, 3);
+  var boxes = sp.parts.map(function (ptxt, i) {
+    var card = el("div", "dt-sol-q");
+    card.append(el("span", "dt-sol-qn", "Q" + (i + 1)));
+    var ta = area(ptxt, 5);
+    card.append(ta);
+    root.append(card);
+    return ta;
+  });
+  root.prepend(field("Introduction de la correction (facultatif)", intro));
+  return {
+    node: root,
+    get: function () {
+      var out = [];
+      if (intro.value.trim()) out.push(intro.value.trim());
+      boxes.forEach(function (b, i) {
+        out.push(i + 1 + ") " + b.value.trim());
+      });
+      return out.join("\n\n");
+    },
+  };
+}
+
 // the right-answer control that fits a question type (it.ans is the answer: index, [indexes], true/false, text(s), [index per row])
 function answerControl(it, onChange) {
   var q = it.q;
@@ -1320,7 +1378,7 @@ export function initDataAdmin(ctx) {
       e.hints = [0, 1].map(function (n) {
         return area(hints[n] || "", 3);
       });
-      e.solution = area(r.sol.text, 8);
+      e.solution = solutionEditor(r.sol.text);
       e.qe = questionEditor(r.ex.questions, r.sol.answers);
       // Sujet / Exercices tab
       var d1 = el("details", "dt-ex");
@@ -1331,7 +1389,7 @@ export function initDataAdmin(ctx) {
       sujExs.append(d1);
       // Correction tab
       var d2 = el("details", "dt-ex");
-      d2.append(el("summary", "", i + 1 + ". " + (r.ex.label || r.id)), e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), field(k === "devoir" ? "Correction" : "Solution", e.solution));
+      d2.append(el("summary", "", i + 1 + ". " + (r.ex.label || r.id)), e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), el("div", "dt-fl", k === "devoir" ? "Correction (une boîte par question)" : "Solution (une boîte par question)"), e.solution.node);
       corrExs.append(d2);
       edits.push(e);
     });
@@ -1388,7 +1446,7 @@ export function initDataAdmin(ctx) {
           var qd = e.qe.get();
           if (qd.problem) throw new Error((e.label.value.trim() || e.id) + " — " + qd.problem);
           b.update(exRef, { label: e.label.value.trim(), difficulty: e.diff.value, statement: e.statement.value, hints: hs, hint: hs[0] || "", questions: qd.questions.slice(0, 40) });
-          b.update(sdk.doc(exRef, "private", "solution"), { text: e.solution.value, answers: qd.answers });
+          b.update(sdk.doc(exRef, "private", "solution"), { text: e.solution.get(), answers: qd.answers });
         });
         await b.commit();
         Object.assign(c.d, upd);
