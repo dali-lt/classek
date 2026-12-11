@@ -5539,3 +5539,12 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 #sChapterView.ch-grid.has-side { position: relative; }
 #sChapterView.ch-grid.has-side .ch-back-slot .ch-algo { position: absolute; inset-inline-end: 0; top: 0; }
 @media (max-width: 1100px) { #sChapterView.ch-grid.has-side .ch-back-slot .ch-algo { position: static; } }
+
+/* chapters & series: one outer box under the exercise, an answer place per question */
+.dv-ansbox { margin-top: 14px; padding: 18px; border-radius: 26px; background: #eaf0f8; display: grid; gap: 12px; }
+.dv-ansbox-h { margin: 0; font-size: 15px; font-weight: 800; color: var(--color-navy, #01092d); }
+.dv-ansbox .dv-qs { margin: 0; gap: 12px; }
+.dv-ansbox .dv-q { background: #fff; border-radius: 18px; }
+.dv-ansbox .dv-code { background: #f6f8fc; color: #1b2440; border: 1.5px solid #d6deec; }
+.dv-ansbox .dv-code::placeholder { color: #8a94ad; }
+.dv-ansbox .dv-foot { margin-top: 4px; padding-top: 12px; border-top: 1px solid #d3dcec; }

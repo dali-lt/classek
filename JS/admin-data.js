@@ -165,7 +165,7 @@ var Q_TYPES = [
   ["multi", "Cases à cocher"],
   ["tf", "Vrai / Faux"],
   ["text", "Réponse courte (texte)"],
-  ["code", "Zone de code"],
+  ["code", "Éditeur de code"],
   ["grid", "Tableau à cocher"],
 ];
 function lines(v) {

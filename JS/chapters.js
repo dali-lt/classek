@@ -94,7 +94,7 @@ var STR = {
     dvTyRadio: "Un seul choix",
     dvTyTf: "Vrai / Faux",
     dvTyText: "Réponse courte",
-    dvTyCode: "Code",
+    dvTyCode: "Éditeur",
     dvTyGrid: "Tableau à cocher",
     dvPrev: "Étape précédente",
     dvNext: "Étape suivante",
@@ -7565,13 +7565,28 @@ function exercisesPart(ch) {
       if (exs[selIdx] && exs[selIdx].label) det.append(el("h4", "pp-part", exs[selIdx].label));
     }
     var qf = dvQuestions(ch, exs[selIdx]);
-    if (qf) det.append(qf);
-    det.append(exerciseCard(ch, exs[selIdx], selIdx));
     var foot = null;
-    if (qf && qf.chk) {
-      foot = el("div", "dv-foot");
-      foot.append(qf.chk);
-      det.append(foot);
+    if (isDv) {
+      if (qf) det.append(qf);
+      det.append(exerciseCard(ch, exs[selIdx], selIdx));
+      if (qf && qf.chk) {
+        foot = el("div", "dv-foot");
+        foot.append(qf.chk);
+        det.append(foot);
+      }
+    } else {
+      // chapters and series: the exercise and its questions first, then one outer box with an answer place per question
+      det.append(exerciseCard(ch, exs[selIdx], selIdx));
+      if (qf) {
+        var ansBox = el("section", "dv-ansbox");
+        ansBox.append(el("h3", "dv-ansbox-h", t("dvAnswers")), qf);
+        if (qf.chk) {
+          foot = el("div", "dv-foot");
+          foot.append(qf.chk);
+          ansBox.append(foot);
+        }
+        det.append(ansBox);
+      }
     }
     if (isDv && selIdx < exs.length - 1) {
       var nextBtn = el("button", "dv-btn dv-next");
