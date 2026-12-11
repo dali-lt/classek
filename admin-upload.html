@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="CSS/style.css?v=49" />
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=73" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=74" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -698,7 +698,7 @@
       async function openData() {
         try {
           if (!dataUi) {
-            var m = await import("./JS/admin-data.js?v=4");
+            var m = await import("./JS/admin-data.js?v=5");
             dataUi = m.initDataAdmin({
               sdk: sdk,
               db: db,

@@ -234,25 +234,114 @@ function previewQuestion(q, n, ans, showAnswer) {
   return row;
 }
 
-// editor for the "questions" of one exercise. get() returns { questions, answers, problem }
+// the right-answer control that fits a question type (it.ans is the answer: index, [indexes], true/false, text(s), [index per row])
+function answerControl(it, onChange) {
+  var q = it.q;
+  var box = el("div", "dt-ans");
+  if (q.type === "select" || q.type === "radio") {
+    var sa = el("select", "dt-in");
+    var n0 = el("option", "", "— pas de correction automatique —");
+    n0.value = "";
+    sa.append(n0);
+    (q.options || []).forEach(function (o, k) {
+      var op = el("option", "", o || "(vide)");
+      op.value = String(k);
+      sa.append(op);
+    });
+    sa.value = it.ans === undefined || it.ans === null ? "" : String(it.ans);
+    sa.addEventListener("change", function () {
+      it.ans = sa.value === "" ? undefined : Number(sa.value);
+      onChange();
+    });
+    box.append(field("Bonne réponse", sa));
+  } else if (q.type === "multi") {
+    var cur = Array.isArray(it.ans) ? it.ans.slice() : [];
+    var wrap = el("div", "dt-multi");
+    (q.options || []).forEach(function (o, k) {
+      var l = el("label", "dt-chk");
+      var c = el("input");
+      c.type = "checkbox";
+      c.checked = cur.indexOf(k) >= 0;
+      c.addEventListener("change", function () {
+        cur = cur.filter(function (x) {
+          return x !== k;
+        });
+        if (c.checked) cur.push(k);
+        cur.sort();
+        it.ans = cur.length ? cur.slice() : undefined;
+        onChange();
+      });
+      l.append(c, el("span", "", o || "(vide)"));
+      wrap.append(l);
+    });
+    box.append(field("Bonnes réponses (cocher toutes les bonnes)", wrap));
+  } else if (q.type === "tf") {
+    var st = el("select", "dt-in");
+    [["", "— pas de correction automatique —"], ["true", "Vrai"], ["false", "Faux"]].forEach(function (p) {
+      var op = el("option", "", p[1]);
+      op.value = p[0];
+      st.append(op);
+    });
+    st.value = it.ans === true ? "true" : it.ans === false ? "false" : "";
+    st.addEventListener("change", function () {
+      it.ans = st.value === "" ? undefined : st.value === "true";
+      onChange();
+    });
+    box.append(field("Bonne réponse", st));
+  } else if (q.type === "text") {
+    var tt = area(Array.isArray(it.ans) ? it.ans.join("\n") : it.ans || "", 3);
+    tt.addEventListener("input", function () {
+      var l2 = lines(tt.value);
+      it.ans = l2.length ? (l2.length === 1 ? l2[0] : l2) : undefined;
+      onChange();
+    });
+    box.append(field("Réponses acceptées (une par ligne ; majuscules et espaces ignorés)", tt));
+  } else if (q.type === "grid") {
+    var cur2 = Array.isArray(it.ans) ? it.ans.slice() : [];
+    var gw = el("div", "dt-multi");
+    (q.rows || []).forEach(function (rt, ri) {
+      var sr = el("select", "dt-in");
+      var z = el("option", "", "—");
+      z.value = "";
+      sr.append(z);
+      (q.cols || []).forEach(function (cn, ci) {
+        var op = el("option", "", cn);
+        op.value = String(ci);
+        sr.append(op);
+      });
+      sr.value = cur2[ri] === undefined || cur2[ri] === null ? "" : String(cur2[ri]);
+      sr.addEventListener("change", function () {
+        cur2[ri] = sr.value === "" ? null : Number(sr.value);
+        var done = (q.rows || []).every(function (_, x) {
+          return cur2[x] !== undefined && cur2[x] !== null;
+        });
+        it.ans = done ? cur2.slice(0, (q.rows || []).length) : undefined;
+        onChange();
+      });
+      var l3 = el("label", "dt-f");
+      l3.append(el("span", "dt-fl", ri + 1 + ". " + (rt || "")), sr);
+      gw.append(l3);
+    });
+    box.append(el("div", "dt-fl", "Bonne réponse de chaque ligne"), gw);
+  } else {
+    box.append(el("p", "up-hint", "Une zone de code n’est pas corrigée automatiquement : l’élève la compare à la correction."));
+  }
+  return box;
+}
+
+// editor for the "questions" of one exercise, in two views:
+//   .structure  (tab Sujet / Exercices): which fields the student gets, their style and choices
+//   .answers    (tab Correction): the right answers; call refreshAnswers() when it is shown
+// get() returns { questions, answers, problem }
 function questionEditor(questions, answers) {
-  var root = el("div", "dt-qe");
   var items = (Array.isArray(questions) ? questions : []).map(function (q) {
     return { q: JSON.parse(JSON.stringify(q)), ans: answers && answers[q.id] !== undefined ? JSON.parse(JSON.stringify(answers[q.id])) : undefined };
   });
-  var showAns = false;
-  var head = el("div", "dt-qe-h");
-  head.append(el("b", "", "Champs de réponse"));
-  var tog = el("label", "dt-chk");
-  var cb = el("input");
-  cb.type = "checkbox";
-  tog.append(cb, el("span", "", "Montrer les bonnes réponses dans l’aperçu"));
-  cb.addEventListener("change", function () {
-    showAns = cb.checked;
-    paint();
-  });
-  head.append(tog);
-  var list = el("div", "dt-qe-list");
+  var OPT = ["select", "radio", "multi"];
+  var structure = el("div", "dt-qe");
+  var sHead = el("div", "dt-qe-h");
+  sHead.append(el("b", "", "Champs de réponse (ce que l’élève remplit)"));
+  var sList = el("div", "dt-qe-list");
   var add = btn("+ Ajouter un champ", "", function () {
     var n = 1;
     var ids = items.map(function (x) {
@@ -260,13 +349,19 @@ function questionEditor(questions, answers) {
     });
     while (ids.indexOf("q" + n) >= 0) n++;
     items.push({ q: { id: "q" + n, type: "radio", label: "", options: ["", ""] }, ans: undefined });
-    paint();
+    paintStruct();
   });
-  root.append(head, list, add);
+  structure.append(sHead, sList, add);
+  var answersRoot = el("div", "dt-qe");
 
-  function paint() {
-    list.textContent = "";
-    if (!items.length) list.append(el("p", "up-hint", "Aucun champ : l’élève ne voit que l’énoncé et la correction."));
+  function typeName(t) {
+    return (Q_TYPES.filter(function (x) {
+      return x[0] === t;
+    })[0] || [0, t])[1];
+  }
+  function paintStruct() {
+    sList.textContent = "";
+    if (!items.length) sList.append(el("p", "up-hint", "Aucun champ : l’élève voit seulement l’énoncé (et sa zone de réponse libre). Ajoute un champ pour lui donner un QCM, une liste, un tableau à cocher, un texte court…"));
     items.forEach(function (it, idx) {
       var q = it.q;
       var box = el("details", "dt-q");
@@ -274,7 +369,7 @@ function questionEditor(questions, answers) {
       box.addEventListener("toggle", function () {
         it.open = box.open;
       });
-      var sum = el("summary", "", "Q" + (idx + 1) + " · " + ((Q_TYPES.filter(function (t) { return t[0] === q.type; })[0] || [0, q.type])[1]) + (q.label ? " · " + q.label.slice(0, 50) : ""));
+      var sum = el("summary", "", "Q" + (idx + 1) + " · " + typeName(q.type) + (q.label ? " · " + q.label.slice(0, 50) : ""));
       var tools = el("span", "dt-q-tools");
       [["↑", -1], ["↓", 1]].forEach(function (d) {
         var b = el("button", "dt-mini", d[0]);
@@ -285,7 +380,7 @@ function questionEditor(questions, answers) {
           var to = idx + d[1];
           if (to < 0 || to >= items.length) return;
           items.splice(to, 0, items.splice(idx, 1)[0]);
-          paint();
+          paintStruct();
         });
         tools.append(b);
       });
@@ -296,12 +391,11 @@ function questionEditor(questions, answers) {
         e.preventDefault();
         if (!confirm("Supprimer ce champ de réponse ?")) return;
         items.splice(idx, 1);
-        paint();
+        paintStruct();
       });
       tools.append(rm);
       sum.append(tools);
       box.append(sum);
-
       var g = el("div", "dt-grid");
       var label = input(q.label);
       var type = el("select", "dt-in");
@@ -312,13 +406,12 @@ function questionEditor(questions, answers) {
       });
       type.value = q.type;
       g.append(field("Intitulé du champ", label), field("Style de réponse", type));
-      box.append(g);
       var body = el("div", "dt-qe-body");
       var prev = el("div", "dt-qe-prev");
-      box.append(body, el("div", "dt-fl", "Aperçu côté élève"), prev);
+      box.append(g, body, el("div", "dt-fl", "Aperçu côté élève"), prev);
       function refreshPrev() {
         prev.textContent = "";
-        prev.append(previewQuestion(q, idx + 1, it.ans, showAns));
+        prev.append(previewQuestion(q, idx + 1, undefined, false));
       }
       label.addEventListener("input", function () {
         q.label = label.value;
@@ -327,26 +420,23 @@ function questionEditor(questions, answers) {
       type.addEventListener("change", function () {
         var old = q.type;
         q.type = type.value;
-        var optT = ["select", "radio", "multi"];
-        if (optT.indexOf(q.type) >= 0 && !(q.options || []).length) q.options = ["", ""];
+        if (OPT.indexOf(q.type) >= 0 && !(q.options || []).length) q.options = ["", ""];
         if (q.type === "grid") {
           q.cols = q.cols && q.cols.length ? q.cols : ["Valide", "Invalide"];
           q.rows = q.rows && q.rows.length ? q.rows : [""];
         }
-        // keep the answer only when its shape still fits
-        if (old !== q.type && !(optT.indexOf(old) >= 0 && optT.indexOf(q.type) >= 0 && q.type !== "multi" && old !== "multi")) it.ans = undefined;
-        paint();
+        // the right answer stays only when it still fits the new style
+        var keep = old !== q.type && OPT.indexOf(old) >= 0 && OPT.indexOf(q.type) >= 0 && old !== "multi" && q.type !== "multi";
+        if (old !== q.type && !keep) it.ans = undefined;
+        paintStruct();
       });
       function bodyOptions() {
         body.textContent = "";
-        if (["select", "radio", "multi"].indexOf(q.type) >= 0) {
+        if (OPT.indexOf(q.type) >= 0) {
           var ta = area((q.options || []).join("\n"), 4);
           ta.addEventListener("input", function () {
             q.options = lines(ta.value);
             refreshPrev();
-          });
-          ta.addEventListener("change", function () {
-            bodyOptions();
           });
           body.append(field("Choix (un par ligne)", ta));
         }
@@ -361,113 +451,47 @@ function questionEditor(questions, answers) {
             q.rows = lines(tr.value);
             refreshPrev();
           });
-          tc.addEventListener("change", bodyOptions);
-          tr.addEventListener("change", bodyOptions);
           var gg = el("div", "dt-grid");
           gg.append(field("Colonnes (un choix par ligne)", tc), field("Lignes du tableau (une par ligne)", tr));
           body.append(gg);
         }
-        // the right answer
-        var ansBox = el("div", "dt-ans");
-        if (q.type === "select" || q.type === "radio") {
-          var sa = el("select", "dt-in");
-          var n0 = el("option", "", "— pas de correction automatique —");
-          n0.value = "";
-          sa.append(n0);
-          (q.options || []).forEach(function (o, k) {
-            var op = el("option", "", o || "(vide)");
-            op.value = String(k);
-            sa.append(op);
-          });
-          sa.value = it.ans === undefined || it.ans === null ? "" : String(it.ans);
-          sa.addEventListener("change", function () {
-            it.ans = sa.value === "" ? undefined : Number(sa.value);
-            refreshPrev();
-          });
-          ansBox.append(field("Bonne réponse", sa));
-        } else if (q.type === "multi") {
-          var cur = Array.isArray(it.ans) ? it.ans.slice() : [];
-          var wrap = el("div", "dt-multi");
-          (q.options || []).forEach(function (o, k) {
-            var l = el("label", "dt-chk");
-            var c = el("input");
-            c.type = "checkbox";
-            c.checked = cur.indexOf(k) >= 0;
-            c.addEventListener("change", function () {
-              cur = cur.filter(function (x) {
-                return x !== k;
-              });
-              if (c.checked) cur.push(k);
-              cur.sort();
-              it.ans = cur.length ? cur.slice() : undefined;
-              refreshPrev();
-            });
-            l.append(c, el("span", "", o || "(vide)"));
-            wrap.append(l);
-          });
-          ansBox.append(field("Bonnes réponses (cocher toutes les bonnes)", wrap));
-        } else if (q.type === "tf") {
-          var st = el("select", "dt-in");
-          [["", "— pas de correction automatique —"], ["true", "Vrai"], ["false", "Faux"]].forEach(function (p) {
-            var op = el("option", "", p[1]);
-            op.value = p[0];
-            st.append(op);
-          });
-          st.value = it.ans === true ? "true" : it.ans === false ? "false" : "";
-          st.addEventListener("change", function () {
-            it.ans = st.value === "" ? undefined : st.value === "true";
-            refreshPrev();
-          });
-          ansBox.append(field("Bonne réponse", st));
-        } else if (q.type === "text") {
-          var tt = area(Array.isArray(it.ans) ? it.ans.join("\n") : it.ans || "", 3);
-          tt.addEventListener("input", function () {
-            var l2 = lines(tt.value);
-            it.ans = l2.length ? (l2.length === 1 ? l2[0] : l2) : undefined;
-            refreshPrev();
-          });
-          ansBox.append(field("Réponses acceptées (une par ligne ; majuscules et espaces ignorés)", tt));
-        } else if (q.type === "grid") {
-          var cur2 = Array.isArray(it.ans) ? it.ans.slice() : [];
-          var gw = el("div", "dt-multi");
-          (q.rows || []).forEach(function (rt, ri) {
-            var sr = el("select", "dt-in");
-            var z = el("option", "", "—");
-            z.value = "";
-            sr.append(z);
-            (q.cols || []).forEach(function (cn, ci) {
-              var op = el("option", "", cn);
-              op.value = String(ci);
-              sr.append(op);
-            });
-            sr.value = cur2[ri] === undefined || cur2[ri] === null ? "" : String(cur2[ri]);
-            sr.addEventListener("change", function () {
-              cur2[ri] = sr.value === "" ? null : Number(sr.value);
-              var done = (q.rows || []).every(function (_, x) {
-                return cur2[x] !== undefined && cur2[x] !== null;
-              });
-              it.ans = done ? cur2.slice(0, (q.rows || []).length) : undefined;
-              refreshPrev();
-            });
-            var l3 = el("label", "dt-f");
-            l3.append(el("span", "dt-fl", (ri + 1) + ". " + (rt || "")), sr);
-            gw.append(l3);
-          });
-          ansBox.append(el("div", "dt-fl", "Bonne réponse de chaque ligne"), gw);
-        } else {
-          ansBox.append(el("p", "up-hint", "Une zone de code n’est pas corrigée automatiquement : l’élève la compare à la correction."));
-        }
-        body.append(ansBox);
+        if (q.type === "code" || q.type === "text" || q.type === "tf") body.append(el("p", "up-hint", q.type === "tf" ? "Deux boutons : Vrai / Faux." : q.type === "text" ? "Une ligne de texte court, corrigée automatiquement si tu donnes les réponses acceptées (onglet Correction)." : "Une zone de code : pas de correction automatique."));
       }
       bodyOptions();
       refreshPrev();
-      list.append(box);
+      sList.append(box);
     });
   }
-  paint();
+
+  function refreshAnswers() {
+    answersRoot.textContent = "";
+    var head = el("div", "dt-qe-h");
+    head.append(el("b", "", "Bonnes réponses"));
+    answersRoot.append(head);
+    if (!items.length) {
+      answersRoot.append(el("p", "up-hint", "Pas de champ de réponse pour cet exercice. Ajoute-en dans l’onglet précédent pour pouvoir donner des bonnes réponses."));
+      return;
+    }
+    items.forEach(function (it, idx) {
+      var card = el("div", "dt-q dt-q-ans");
+      card.append(el("div", "dt-q-t", "Q" + (idx + 1) + " · " + typeName(it.q.type) + (it.q.label ? " · " + it.q.label.slice(0, 60) : "")));
+      var prev = el("div", "dt-qe-prev");
+      function refreshPrev() {
+        prev.textContent = "";
+        prev.append(previewQuestion(it.q, idx + 1, it.ans, true));
+      }
+      card.append(answerControl(it, refreshPrev), prev);
+      refreshPrev();
+      answersRoot.append(card);
+    });
+  }
+  paintStruct();
+  refreshAnswers();
 
   return {
-    node: root,
+    structure: structure,
+    answers: answersRoot,
+    refreshAnswers: refreshAnswers,
     get: function () {
       var problem = "";
       var qs = [];
@@ -478,24 +502,28 @@ function questionEditor(questions, answers) {
         var tag = "Q" + (i + 1) + " : ";
         if (!q.id || ids[q.id]) q.id = "q" + (i + 1) + "-" + Math.random().toString(36).slice(2, 5);
         ids[q.id] = true;
-        if (["select", "radio", "multi"].indexOf(q.type) >= 0) {
+        if (OPT.indexOf(q.type) >= 0) {
           q.options = (q.options || []).filter(Boolean);
           if (q.options.length < 2 && !problem) problem = tag + "au moins 2 choix";
           if (it.ans !== undefined && !problem) {
             var arr = Array.isArray(it.ans) ? it.ans : [it.ans];
-            if (arr.some(function (k) { return k >= q.options.length; })) problem = tag + "la bonne réponse ne correspond plus à un choix";
+            if (
+              arr.some(function (k) {
+                return k >= q.options.length;
+              })
+            )
+              problem = tag + "la bonne réponse ne correspond plus à un choix";
           }
         }
         if (q.type === "grid") {
           q.cols = (q.cols || []).filter(Boolean);
           q.rows = (q.rows || []).filter(Boolean);
           if ((q.cols.length < 2 || !q.rows.length) && !problem) problem = tag + "un tableau a besoin d’au moins 2 colonnes et 1 ligne";
-        }
-        if (q.type !== "grid") {
+        } else {
           delete q.cols;
           delete q.rows;
         }
-        if (["select", "radio", "multi"].indexOf(q.type) < 0) delete q.options;
+        if (OPT.indexOf(q.type) < 0) delete q.options;
         qs.push(q);
         if (it.ans !== undefined && it.ans !== null) an[q.id] = it.ans;
       });
@@ -1073,12 +1101,79 @@ export function initDataAdmin(ctx) {
     document.body.append(back);
     return { back: back, body: body, foot: foot };
   }
+  // the lesson ("rappel") is cut in sections by "## Title" lines, like on the site: one block per section
+  function splitLesson(text) {
+    var out = [];
+    var cur = null;
+    var fence = false;
+    String(text || "")
+      .split("\n")
+      .forEach(function (ln) {
+        if (/^```/.test(ln)) fence = !fence;
+        if (!fence && ln.slice(0, 3) === "## ") {
+          cur = { title: ln.slice(3).trim(), lines: [] };
+          out.push(cur);
+          return;
+        }
+        if (!cur) {
+          cur = { title: "", lines: [] };
+          out.push(cur);
+        }
+        cur.lines.push(ln);
+      });
+    return out
+      .map(function (x) {
+        return { title: x.title, body: x.lines.join("\n").trim() };
+      })
+      .filter(function (x) {
+        return x.title || x.body;
+      });
+  }
+  function joinLesson(secs) {
+    return secs
+      .map(function (x) {
+        return (x.title ? "## " + x.title + "\n\n" : "") + x.body;
+      })
+      .join("\n\n");
+  }
+
   async function openEditor(c) {
     var d = c.d;
     var k = kindOf(d);
     var m = openModal("Modifier · " + (d.title || c.id));
-    var msg = el("p", "up-msg");
-    m.body.append(el("p", "up-hint", "Modifications simples. Pour changer beaucoup de choses (questions à cocher, tableaux, figures…), télécharge le JSON, modifie-le, puis « Remplacer par un fichier »."));
+    var msg = el("p", "up-msg dt-foot-msg");
+    // tabs: Infos · [Cours] · Sujet (devoir) / Exercices · Correction
+    var defs = [["info", "Infos"]];
+    if (k === "chapter") defs.push(["cours", "Cours"]);
+    defs.push(["sujet", k === "devoir" ? "Sujet" : "Exercices"]);
+    defs.push(["corr", "Correction"]);
+    var tabBar = el("div", "dt-tabs");
+    var panes = {};
+    var tabBtns = {};
+    var onShow = {};
+    function show(id) {
+      defs.forEach(function (df) {
+        panes[df[0]].hidden = df[0] !== id;
+        tabBtns[df[0]].setAttribute("aria-pressed", df[0] === id ? "true" : "false");
+      });
+      if (onShow[id]) onShow[id]();
+    }
+    defs.forEach(function (df) {
+      var b = el("button", "", df[1]);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        show(df[0]);
+      });
+      tabBtns[df[0]] = b;
+      tabBar.append(b);
+      panes[df[0]] = el("div", "dt-pane");
+    });
+    m.body.append(tabBar);
+    defs.forEach(function (df) {
+      m.body.append(panes[df[0]]);
+    });
+
+    /* --- Infos --- */
     var f = {};
     f.title = input(d.title);
     f.title_ar = input(d.title_ar);
@@ -1110,43 +1205,107 @@ export function initDataAdmin(ctx) {
       f.think = input(d.think || 0, "number");
       grid.append(field("Session", f.session), field("Durée (h)", f.hours), field("Points", f.points), field("Temps de réflexion avant la correction (s)", f.think));
     }
-    m.body.append(grid);
+    panes.info.append(el("p", "up-hint", "Modifications simples. Pour changer beaucoup de choses d’un coup (figures, en-tête d’examen…), télécharge le JSON, modifie-le, puis « Remplacer par un fichier »."), grid);
+
+    /* --- Cours: one block per section --- */
+    var secs = [];
     if (k === "chapter") {
-      f.rappel = area(d.rappel, 5);
-      m.body.append(field("Rappel (à retenir)", f.rappel));
+      var secBox = el("div", "dt-exs");
+      var secs0 = splitLesson(d.rappel);
+      secs = secs0.map(function (x) {
+        return { title: x.title, body: x.body };
+      });
+      var paintSecs = function () {
+        secBox.textContent = "";
+        if (!secs.length) secBox.append(el("p", "up-hint", "Pas de cours pour l’instant."));
+        secs.forEach(function (x, i) {
+          var det = el("details", "dt-ex");
+          det.open = x.open !== false && secs.length <= 6;
+          det.addEventListener("toggle", function () {
+            x.open = det.open;
+          });
+          var sum = el("summary", "", i + 1 + ". " + (x.title || "(introduction)"));
+          var tools = el("span", "dt-q-tools");
+          [["↑", -1], ["↓", 1]].forEach(function (dd) {
+            var b = el("button", "dt-mini", dd[0]);
+            b.type = "button";
+            b.addEventListener("click", function (e) {
+              e.preventDefault();
+              var to = i + dd[1];
+              if (to < 0 || to >= secs.length) return;
+              secs.splice(to, 0, secs.splice(i, 1)[0]);
+              paintSecs();
+            });
+            tools.append(b);
+          });
+          var rm = el("button", "dt-mini is-danger", "✕");
+          rm.type = "button";
+          rm.addEventListener("click", function (e) {
+            e.preventDefault();
+            if (!confirm("Supprimer cette section du cours ?")) return;
+            secs.splice(i, 1);
+            paintSecs();
+          });
+          tools.append(rm);
+          sum.append(tools);
+          var ti = input(x.title);
+          var ta = area(x.body, 10);
+          var pv = el("div", "dt-sheet");
+          var upd = function () {
+            pv.textContent = "";
+            pv.append(mdLite(x.body));
+          };
+          ti.addEventListener("input", function () {
+            x.title = ti.value;
+            sum.firstChild.textContent = i + 1 + ". " + (x.title || "(introduction)");
+          });
+          ta.addEventListener("input", function () {
+            x.body = ta.value;
+            upd();
+          });
+          upd();
+          det.append(sum, field("Titre de la section", ti), field("Texte (markdown)", ta), el("div", "dt-fl", "Aperçu"), pv);
+          secBox.append(det);
+        });
+      };
+      paintSecs();
+      panes.cours.append(el("p", "up-hint", "Le cours est découpé en sections (les titres « ## » du texte). Chaque section se modifie séparément."), secBox, btn("+ Ajouter une section", "", function () {
+        secs.push({ title: "", body: "" });
+        paintSecs();
+      }));
     }
-    // printed paper of a devoir: one box per page, or the single "paper" text
+
+    /* --- exercises (loaded from Firestore) --- */
     f.sheets = [];
     if (k === "devoir") {
       if (Array.isArray(d.sheets) && d.sheets.length) {
-        d.sheets.forEach(function (s, i) {
-          var a = area(s, 8);
+        d.sheets.forEach(function (sh, i) {
+          var a = area(sh, 8);
           f.sheets.push(a);
-          m.body.append(field("Feuille " + (i + 1) + " du sujet (markdown)", a));
+          panes.sujet.append(field("Feuille " + (i + 1) + " du sujet (markdown)", a));
         });
       } else if (d.paper) {
         f.paper = area(d.paper, 14);
-        m.body.append(field("Sujet (markdown)", f.paper));
+        panes.sujet.append(field("Sujet (markdown)", f.paper));
       }
     }
-    // exercises (+ their private solution)
-    var exWrap = el("div", "dt-exs");
-    m.body.append(el("h4", "dt-h", k === "devoir" ? "Exercices et correction" : "Exercices"), exWrap, msg);
-    exWrap.append(el("p", "up-hint", "Chargement des exercices…"));
+    var sujExs = el("div", "dt-exs");
+    var corrExs = el("div", "dt-exs");
+    panes.sujet.append(el("h4", "dt-h", "Exercices : énoncé et champs de réponse"), sujExs);
+    panes.corr.append(el("h4", "dt-h", k === "devoir" ? "Correction de chaque exercice" : "Solutions et bonnes réponses"), corrExs);
+    sujExs.append(el("p", "up-hint", "Chargement des exercices…"));
     var full;
     try {
       full = await readFull(c);
     } catch (e) {
-      exWrap.textContent = "";
-      exWrap.append(el("p", "up-msg is-error", "Impossible de lire les exercices : " + (e.code || e.message)));
+      sujExs.textContent = "";
+      sujExs.append(el("p", "up-msg is-error", "Impossible de lire les exercices : " + (e.code || e.message)));
+      show("info");
       return;
     }
-    exWrap.textContent = "";
+    sujExs.textContent = "";
     var edits = [];
     full.rows.forEach(function (r, i) {
-      var det = el("details", "dt-ex");
-      var sum = el("summary", "", (i + 1) + ". " + (r.ex.label || r.id));
-      det.append(sum);
       var e = { id: r.id, r: r };
       e.label = input(r.ex.label);
       e.diff = el("select", "dt-in");
@@ -1162,19 +1321,33 @@ export function initDataAdmin(ctx) {
         return area(hints[n] || "", 3);
       });
       e.solution = area(r.sol.text, 8);
+      e.qe = questionEditor(r.ex.questions, r.sol.answers);
+      // Sujet / Exercices tab
+      var d1 = el("details", "dt-ex");
+      d1.append(el("summary", "", i + 1 + ". " + (r.ex.label || r.id)));
       var g = el("div", "dt-grid");
       g.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
-      det.append(g, field("Énoncé (markdown)", e.statement), field("Indice", e.hints[0]), field("Méthode", e.hints[1]), field(k === "devoir" ? "Correction" : "Solution", e.solution));
-      e.qe = questionEditor(r.ex.questions, r.sol.answers);
-      det.append(e.qe.node);
+      d1.append(g, field("Énoncé (markdown)", e.statement), e.qe.structure);
+      sujExs.append(d1);
+      // Correction tab
+      var d2 = el("details", "dt-ex");
+      d2.append(el("summary", "", i + 1 + ". " + (r.ex.label || r.id)), e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), field(k === "devoir" ? "Correction" : "Solution", e.solution));
+      corrExs.append(d2);
       edits.push(e);
-      exWrap.append(det);
     });
-    if (!edits.length) exWrap.append(el("p", "up-hint", "Aucun exercice."));
+    if (!edits.length) {
+      sujExs.append(el("p", "up-hint", "Aucun exercice."));
+      corrExs.append(el("p", "up-hint", "Aucun exercice."));
+    }
+    onShow.corr = function () {
+      edits.forEach(function (e) {
+        e.qe.refreshAnswers();
+      });
+    };
 
     var save = btn("Enregistrer", "is-save", async function () {
       save.disabled = true;
-      msg.className = "up-msg";
+      msg.className = "up-msg dt-foot-msg";
       msg.textContent = "Enregistrement…";
       try {
         var upd = {
@@ -1184,7 +1357,7 @@ export function initDataAdmin(ctx) {
           published: f.published.checked,
           updatedAt: sdk.serverTimestamp(),
         };
-        if (f.rappel) upd.rappel = f.rappel.value;
+        if (k === "chapter") upd.rappel = joinLesson(secs);
         if (k === "serie") {
           var lv = Math.round(Number(f.serieLevel.value));
           if (!(lv >= 1 && lv <= 4)) throw new Error("le niveau d’une série va de 1 à 4");
@@ -1197,9 +1370,10 @@ export function initDataAdmin(ctx) {
           upd.hours = Number(f.hours.value) > 0 ? Number(f.hours.value) : 0;
           upd.points = Number(f.points.value) > 0 ? Number(f.points.value) : 0;
           upd.think = Math.max(0, Math.round(Number(f.think.value) || 0));
-          if (f.sheets.length) upd.sheets = f.sheets.map(function (a) {
-            return a.value;
-          });
+          if (f.sheets.length)
+            upd.sheets = f.sheets.map(function (a) {
+              return a.value;
+            });
           if (f.paper) upd.paper = f.paper.value;
         }
         var b = sdk.writeBatch(db);
@@ -1219,12 +1393,12 @@ export function initDataAdmin(ctx) {
         await b.commit();
         Object.assign(c.d, upd);
         c.d.updatedAt = null;
-        msg.className = "up-msg is-ok";
-        msg.textContent = "Enregistré. Clique « Aperçu » pour vérifier le rendu.";
+        msg.className = "up-msg is-ok dt-foot-msg";
+        msg.textContent = "Enregistré. Clique « Aperçu » pour voir le résultat.";
         render();
       } catch (e) {
         console.warn(e);
-        msg.className = "up-msg is-error";
+        msg.className = "up-msg is-error dt-foot-msg";
         msg.textContent = "Échec : " + (e.code || e.message);
       }
       save.disabled = false;
@@ -1232,7 +1406,8 @@ export function initDataAdmin(ctx) {
     var pv = btn("Aperçu", "is-main", function () {
       openPreview(c, readFull, openModal);
     });
-    m.foot.append(pv, save);
+    m.foot.append(msg, pv, save);
+    show("info");
   }
 
   function openQuizEditor(c) {
