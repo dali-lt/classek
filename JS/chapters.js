@@ -7742,14 +7742,14 @@ function renderView(view, ch) {
       if (runHost) aside.append(runHost);
     } else aside.append(notesSection(ch, true));
     view.append(aside);
-    if (prat) {
-      // same top line as the sheet box
+    if (true) {
+      // same top line as the first box of the page (sheet box, "Ton parcours", the lesson)
       var alignSide = function () {
         if (!aside.isConnected) {
           window.removeEventListener("resize", alignSide);
           return;
         }
-        var target = main.querySelector(".pp-box");
+        var target = main.querySelector(prat ? ".pp-box" : ".ex-parcours, .ch-block, .ch-lesson, .ch-content");
         if (!target) return;
         aside.style.marginTop = "0px";
         var d = target.getBoundingClientRect().top - aside.getBoundingClientRect().top;
