@@ -5548,3 +5548,10 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .dv-ansbox .dv-code { background: #f6f8fc; color: #1b2440; border: 1.5px solid #d6deec; }
 .dv-ansbox .dv-code::placeholder { color: #8a94ad; }
 .dv-ansbox .dv-foot { margin-top: 4px; padding-top: 12px; border-top: 1px solid #d3dcec; }
+.ex-qlist { display: grid; gap: 10px; margin: 4px 0 12px; }
+.dv-ansbox { margin-top: 6px; }
+.ex-work .dv-ansbox { margin: 8px 0 14px; }
+.dv-q-free { padding: 12px 14px; }
+.dv-q-free.is-editor { padding: 10px; }
+.dv-q-free .ex-box, .dv-q-free .pg-code-wrap { margin: 0; }
+.dv-ansbox .dv-q-free.is-editor { background: transparent; padding: 0; box-shadow: none; border: 0; }
