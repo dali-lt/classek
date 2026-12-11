@@ -5599,6 +5599,7 @@ function exerciseCard(ch, ex, index) {
   }
   // a field per question (set in the data): the fields are the answers, no extra free box
   var hasQ = Array.isArray(ex.questions) && ex.questions.length > 0;
+  var ansHost = null; // the "Mes réponses" box: the thinking-timer button sits right above it
   var boxes = [];
   var wraps = [];
   var refresh = function () {};
@@ -5634,6 +5635,7 @@ function exerciseCard(ch, ex, index) {
       ab2.append(ft2);
     }
     work.append(ab2);
+    ansHost = ab2;
   } else if (split) {
     var qList = el("div", "ex-qlist");
     var ab = newAnsBox();
@@ -5659,6 +5661,7 @@ function exerciseCard(ch, ex, index) {
     });
     ab.append(cards);
     work.append(qList, ab);
+    ansHost = ab;
   } else {
     var labelText = t("answerLabel") + (CODE_LABEL[ex.lang] ? " · " + CODE_LABEL[ex.lang] : "");
     var label = isWeb ? el("div", "pg-code-wrap") : el("label", "ex-label", labelText);
@@ -5784,7 +5787,10 @@ function exerciseCard(ch, ex, index) {
       card.replaceWith(exerciseCard(ch, ex, index));
     });
     actions.append(show, stopBtn);
-    work.append(actions);
+    if (ansHost && ansHost.parentNode === work) {
+      actions.classList.add("is-top");
+      work.insertBefore(actions, ansHost);
+    } else work.append(actions);
   } else {
     var sol = el("div", "ex-solution");
     sol.append(el("div", "ex-sol-title", t("solution")), md(solutions[key], { noRun: true }));
@@ -7388,6 +7394,19 @@ function dvQuestions(ch, ex) {
       row.append(tfBox);
     } else {
       var isCode = q.type === "code";
+      if (isCode) {
+        // the code type is the real editor window (same one as everywhere), its text kept with the other answers
+        drafts[ch.id + "/" + ex.id + "#q-" + q.id] = mine[q.id] || drafts[ch.id + "/" + ex.id + "#q-" + q.id] || "";
+        var cbx = answerBox(ch, ex, "q-" + q.id, t("dvTypeHere"), function () {}, undefined, true);
+        cbx.ta.addEventListener("input", function () {
+          mine[q.id] = cbx.ta.value;
+          changed();
+        });
+        row.classList.add("is-editor");
+        row.append(cbx.wrap);
+        box.append(row);
+        return;
+      }
       var inp = el(isCode ? "textarea" : "input", isCode ? "dv-code" : "dv-input");
       if (!isCode) inp.type = "text";
       else inp.rows = 5;

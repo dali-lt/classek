@@ -5555,3 +5555,7 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .dv-q-free.is-editor { padding: 10px; }
 .dv-q-free .ex-box, .dv-q-free .pg-code-wrap { margin: 0; }
 .dv-ansbox .dv-q-free.is-editor { background: transparent; padding: 0; box-shadow: none; border: 0; }
+.ex-actions.is-top { margin: 4px 0 6px; }
+.ex-actions.is-top .pc-btn { flex: 1 1 100%; width: 100%; justify-content: center; text-align: center; }
+.dv-q.is-editor { background: transparent; padding: 0; box-shadow: none; border: 0; }
+.dv-q.is-editor .dv-q-h { padding: 0 2px 8px; }
