@@ -5518,12 +5518,12 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .ch-side-run .pp-wiz { margin: 0; padding: 0; border: 0; border-radius: 0; box-shadow: none; background: transparent; }
 
 /* the code block printed in the exam paper (and in a theory devoir): always light */
-:is(.pp-sheet, .dv-split-r) .test-code { background: #f6f8fc; color: #1b2a4a; box-shadow: inset 0 0 0 1px #dce6f0; }
-:is(.pp-sheet, .dv-split-r) .test-code .cl::before { color: #9aa8c4; }
-:is(.pp-sheet, .dv-split-r) .test-code .tk-kw, :is(.pp-sheet, .dv-split-r) .test-code.code-python .tk-kw { color: #0b57c9; }
-:is(.pp-sheet, .dv-split-r) .test-code .tk-com { color: #7a8bab; }
-:is(.pp-sheet, .dv-split-r) .test-code .code-run { background: #e6f0fc; color: #032c7b; border-color: #cfdaea; }
-:is(.pp-sheet, .dv-split-r) .test-code .code-run:hover { background: #0464de; color: #fff; }
+:is(html, .pp-sheet, .dv-split-r) .test-code { background: #f6f8fc; color: #1b2a4a; box-shadow: inset 0 0 0 1px #dce6f0; }
+:is(html, .pp-sheet, .dv-split-r) .test-code .cl::before { color: #9aa8c4; }
+:is(html, .pp-sheet, .dv-split-r) .test-code .tk-kw, :is(html, .pp-sheet, .dv-split-r) .test-code.code-python .tk-kw { color: #0b57c9; }
+:is(html, .pp-sheet, .dv-split-r) .test-code .tk-com { color: #7a8bab; }
+:is(html, .pp-sheet, .dv-split-r) .test-code .code-run { background: #e6f0fc; color: #032c7b; border-color: #cfdaea; }
+:is(html, .pp-sheet, .dv-split-r) .test-code .code-run:hover { background: #0464de; color: #fff; }
 
 /* practical devoir: the two modes share the width; icon on its own top line; the active one is green, the other one is off */
 .pp-mode { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; padding: 4px; border-radius: 20px; background: #eef1f6; }
@@ -5559,3 +5559,10 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .ex-actions.is-top .pc-btn { flex: 1 1 100%; width: 100%; justify-content: center; text-align: center; }
 .dv-q.is-editor { background: transparent; padding: 0; box-shadow: none; border: 0; }
 .dv-q.is-editor .dv-q-h { padding: 0 2px 8px; }
+
+/* every code block of the site is light (token colours for a light background) */
+.test-code .tk-fn, .test-code .tk-attr { color: #5a3fc0; }
+.test-code .tk-cls { color: #b4234f; }
+.test-code .tk-str { color: #a15c00; }
+.test-code .tk-num { color: #c2410c; }
+.test-code.code-python .tk-kw { color: #0b57c9; }
