@@ -810,6 +810,13 @@ export function initDataAdmin(ctx) {
       list.append(el("li", "up-hint", loaded ? "Rien dans cette catégorie." : "Chargement…"));
       return;
     }
+    if (kind !== "quiz") {
+      var th = el("li", "dt-th");
+      ["", "Titre", "Exercices", "Matière", "Détail", "État", "Mise à jour", ""].forEach(function (x) {
+        th.append(el("span", "", x));
+      });
+      list.append(th);
+    }
     rows.forEach(function (c) {
       list.append(kind === "quiz" ? quizRow(c) : itemRow(c));
     });
@@ -819,47 +826,73 @@ export function initDataAdmin(ctx) {
   function pill(text, cls) {
     return el("span", "up-pill" + (cls ? " " + cls : ""), text);
   }
+  // "⋮" menu: the rare actions
+  function kebab(items) {
+    var wrap = el("div", "dt-kebab");
+    var b = el("button", "dt-round", "⋮");
+    b.type = "button";
+    b.title = "Plus d’actions";
+    b.setAttribute("aria-haspopup", "true");
+    var menu = el("div", "dt-menu");
+    menu.hidden = true;
+    items.forEach(function (it) {
+      var m;
+      if (it.href) {
+        m = el("a", "dt-menu-i", it.label);
+        m.href = it.href;
+        m.target = "_blank";
+        m.rel = "noopener";
+        if (it.title) m.title = it.title;
+      } else {
+        m = el("button", "dt-menu-i" + (it.danger ? " is-danger" : ""), it.label);
+        m.type = "button";
+        m.addEventListener("click", function () {
+          menu.hidden = true;
+          it.fn();
+        });
+      }
+      menu.append(m);
+    });
+    b.addEventListener("click", function (e) {
+      e.stopPropagation();
+      var willOpen = menu.hidden;
+      Array.prototype.forEach.call(document.querySelectorAll(".dt-menu"), function (x) {
+        x.hidden = true;
+      });
+      menu.hidden = !willOpen;
+    });
+    document.addEventListener("click", function off() {
+      if (!wrap.isConnected) return document.removeEventListener("click", off);
+      menu.hidden = true;
+    });
+    wrap.append(b, menu);
+    return wrap;
+  }
   function itemRow(c) {
     var d = c.d;
-    var row = el("li", "up-row dt-row");
-    row.append(el("span", "up-badge", String(d.order || "·")));
-    var info = el("div", "up-info");
-    info.append(el("div", "up-title", d.title || c.id));
-    var meta = el("div", "up-meta");
-    meta.append(el("span", "dt-id", c.id), el("span", "", (d.exerciseCount || 0) + " exercices"), el("span", "", scopeOf(d)));
-    if (d.kind === "serie") meta.append(el("span", "", "niveau " + (d.serieLevel || "?")));
-    if (d.kind === "devoir") meta.append(el("span", "", [d.session, d.hours ? d.hours + " h" : "", d.points ? d.points + " pts" : ""].filter(Boolean).join(" · ")));
-    meta.append(d.published ? pill("Publié", "is-pub") : pill("Masqué", "is-draft"));
-    if (when(d.updatedAt)) meta.append(el("span", "", "maj " + when(d.updatedAt)));
-    info.append(meta);
+    var row = el("li", "dt-row dt-trow");
+    row.append(el("span", "dt-n", String(d.order || "·")));
+    var tt = el("div", "dt-tt");
+    tt.append(el("b", "", d.title || c.id), el("small", "", c.id));
+    var extra = "";
+    if (d.kind === "serie") extra = "niveau " + (d.serieLevel || "?");
+    else if (d.kind === "devoir") extra = [d.session, d.hours ? d.hours + " h" : "", d.points ? d.points + " pts" : ""].filter(Boolean).join(" · ");
+    var st = d.published ? pill("Publié", "is-pub") : pill("Masqué", "is-draft");
     var acts = el("div", "dt-acts");
-    var view = el("a", "an-btn", "Ouvrir sur le site");
-    view.href = "student.html#c=" + encodeURIComponent(c.id);
-    view.target = "_blank";
-    view.rel = "noopener";
-    view.title = d.published ? "Ouvre la page telle que l’élève la voit" : "Masqué : l’élève ne le voit pas. Publie-le d’abord pour le tester, puis masque-le à nouveau.";
     acts.append(
-      btn("Aperçu", "is-main", function () {
-        openPreview(c, readFull, openModal);
-      }),
-      btn("Modifier", "", function () {
+      btn("Ouvrir", "is-main", function () {
         openEditor(c);
       }),
-      btn("Remplacer par un fichier", "", function () {
-        replaceChapter(c);
-      }),
-      btn("↓ JSON", "", function () {
-        exportChapter(c);
-      }),
-      btn(d.published ? "Masquer" : "Publier", "", function () {
-        setPublished(c, !d.published);
-      }),
-      btn("Supprimer", "is-danger", function () {
-        removeChapter(c);
-      }),
-      view
+      kebab([
+        { label: "Aperçu côté élève", fn: function () { openPreview(c, readFull, openModal); } },
+        { label: "Remplacer par un fichier", fn: function () { replaceChapter(c); } },
+        { label: "Télécharger le JSON", fn: function () { exportChapter(c); } },
+        { label: d.published ? "Masquer" : "Publier", fn: function () { setPublished(c, !d.published); } },
+        { label: "Ouvrir sur le site", href: "student.html#c=" + encodeURIComponent(c.id), title: d.published ? "La page telle que l’élève la voit" : "Masqué : l’élève ne le voit pas" },
+        { label: "Supprimer", danger: true, fn: function () { removeChapter(c); } },
+      ])
     );
-    row.append(info, acts);
+    row.append(tt, el("span", "dt-c", (d.exerciseCount || 0) + " exercices"), el("span", "dt-c", scopeOf(d)), el("span", "dt-c", extra), st, el("span", "dt-c dt-mute", when(d.updatedAt) || ""), acts);
     return row;
   }
   function quizRow(c) {
@@ -1195,41 +1228,107 @@ export function initDataAdmin(ctx) {
       .join("\n\n");
   }
 
+  // full-screen "post": ✕ on one side, ← → to move between pages on the other. Pages: Infos · Cours · one per exercise.
+  // Each exercise page = the exercise (statement + style of every answer field) beside its correction (right answers, hints, solution per question).
+  // A devoir keeps its sheets (the paper) on the left the whole time.
   async function openEditor(c) {
     var d = c.d;
     var k = kindOf(d);
-    var m = openModal("Modifier · " + (d.title || c.id));
-    var msg = el("p", "up-msg dt-foot-msg");
-    // tabs: Infos · [Cours] · Sujet (devoir) / Exercices · Correction
-    var defs = [["info", "Infos"]];
-    if (k === "chapter") defs.push(["cours", "Cours"]);
-    defs.push(["sujet", k === "devoir" ? "Sujet" : "Exercices"]);
-    defs.push(["corr", "Correction"]);
-    var tabBar = el("div", "dt-tabs");
-    var panes = {};
-    var tabBtns = {};
-    var onShow = {};
-    function show(id) {
-      defs.forEach(function (df) {
-        panes[df[0]].hidden = df[0] !== id;
-        tabBtns[df[0]].setAttribute("aria-pressed", df[0] === id ? "true" : "false");
-      });
-      if (onShow[id]) onShow[id]();
+    var back = el("div", "dt-stage");
+    var dirty = false;
+    var closed = false;
+    function close(force) {
+      if (!force && dirty && !confirm("Fermer sans enregistrer ? Les modifications seront perdues.")) return;
+      closed = true;
+      document.removeEventListener("keydown", onKey);
+      document.body.classList.remove("dt-lock");
+      back.remove();
     }
-    defs.forEach(function (df) {
-      var b = el("button", "", df[1]);
-      b.type = "button";
-      b.addEventListener("click", function () {
-        show(df[0]);
+    var bar = el("div", "dt-stage-bar");
+    var closeB = el("button", "dt-round", "✕");
+    closeB.type = "button";
+    closeB.title = "Fermer";
+    closeB.setAttribute("aria-label", "Fermer");
+    closeB.addEventListener("click", function () {
+      close(false);
+    });
+    var ttl = el("div", "dt-stage-t");
+    ttl.append(el("b", "", d.title || c.id), el("span", "dt-stage-k", k === "devoir" ? "Devoir" : k === "serie" ? "Série" : "Chapitre"));
+    var nav = el("div", "dt-stage-nav");
+    var prevB = el("button", "dt-round", "←");
+    var nextB = el("button", "dt-round", "→");
+    prevB.type = nextB.type = "button";
+    prevB.title = "Page précédente";
+    nextB.title = "Page suivante";
+    var pg = el("span", "dt-stage-pg", "");
+    nav.append(prevB, pg, nextB);
+    var msg = el("span", "up-msg dt-stage-msg");
+    var save = btn("Enregistrer", "is-save", function () {
+      doSave();
+    });
+    var pv = btn("Aperçu", "", function () {
+      openPreview(c, readFull, openModal);
+    });
+    bar.append(closeB, ttl, nav, msg, pv, save);
+    var dots = el("div", "dt-dots");
+    var body = el("div", "dt-stage-body" + (k === "devoir" ? " is-devoir" : ""));
+    var left = el("aside", "dt-stage-left");
+    var main = el("div", "dt-stage-main");
+    main.append(el("p", "up-hint", "Chargement des exercices…"));
+    body.append(left, main);
+    left.hidden = k !== "devoir";
+    back.append(bar, dots, body);
+    back.addEventListener("input", function () {
+      dirty = true;
+    });
+    back.addEventListener("change", function () {
+      dirty = true;
+    });
+    document.body.classList.add("dt-lock");
+    document.body.append(back);
+
+    var pages = [];
+    var cur = 0;
+    function go(i) {
+      if (i < 0 || i >= pages.length) return;
+      cur = i;
+      var p = pages[i];
+      main.textContent = "";
+      main.append(p.node);
+      if (p.onShow) p.onShow();
+      pg.textContent = p.label + "  ·  " + (i + 1) + " / " + pages.length;
+      prevB.disabled = i === 0;
+      nextB.disabled = i === pages.length - 1;
+      Array.prototype.forEach.call(dots.children, function (b, n) {
+        b.setAttribute("aria-pressed", n === i ? "true" : "false");
       });
-      tabBtns[df[0]] = b;
-      tabBar.append(b);
-      panes[df[0]] = el("div", "dt-pane");
+      main.scrollTop = 0;
+      body.scrollTop = 0;
+    }
+    prevB.addEventListener("click", function () {
+      go(cur - 1);
     });
-    m.body.append(tabBar);
-    defs.forEach(function (df) {
-      m.body.append(panes[df[0]]);
+    nextB.addEventListener("click", function () {
+      go(cur + 1);
     });
+    function onKey(e) {
+      if (closed) return;
+      var tag = (document.activeElement && document.activeElement.tagName) || "";
+      var typing = /INPUT|TEXTAREA|SELECT/.test(tag);
+      if (e.key === "Escape") close(false);
+      else if (!typing && e.key === "ArrowRight") go(cur + 1);
+      else if (!typing && e.key === "ArrowLeft") go(cur - 1);
+    }
+    document.addEventListener("keydown", onKey);
+
+    function card(title, sub, cls) {
+      var cd = el("section", "dt-pcard" + (cls ? " " + cls : ""));
+      var h = el("header", "dt-pcard-h");
+      h.append(el("h4", "", title));
+      if (sub) h.append(el("small", "", sub));
+      cd.append(h);
+      return cd;
+    }
 
     /* --- Infos --- */
     var f = {};
@@ -1263,14 +1362,17 @@ export function initDataAdmin(ctx) {
       f.think = input(d.think || 0, "number");
       grid.append(field("Session", f.session), field("Durée (h)", f.hours), field("Points", f.points), field("Temps de réflexion avant la correction (s)", f.think));
     }
-    panes.info.append(el("p", "up-hint", "Modifications simples. Pour changer beaucoup de choses d’un coup (figures, en-tête d’examen…), télécharge le JSON, modifie-le, puis « Remplacer par un fichier »."), grid);
+    var infoCard = card("Informations", "Titre, ordre, visibilité");
+    infoCard.append(grid, el("p", "up-hint", "Pour changer beaucoup de choses d’un coup (figures, en-tête d’examen…), télécharge le JSON, modifie-le, puis « Remplacer par un fichier »."));
+    var infoNode = el("div", "dt-one");
+    infoNode.append(infoCard);
+    pages.push({ key: "info", label: "Infos", node: infoNode });
 
     /* --- Cours: one block per section --- */
     var secs = [];
     if (k === "chapter") {
       var secBox = el("div", "dt-exs");
-      var secs0 = splitLesson(d.rappel);
-      secs = secs0.map(function (x) {
+      secs = splitLesson(d.rappel).map(function (x) {
         return { title: x.title, body: x.body };
       });
       var paintSecs = function () {
@@ -1292,6 +1394,7 @@ export function initDataAdmin(ctx) {
               var to = i + dd[1];
               if (to < 0 || to >= secs.length) return;
               secs.splice(to, 0, secs.splice(i, 1)[0]);
+              dirty = true;
               paintSecs();
             });
             tools.append(b);
@@ -1302,16 +1405,17 @@ export function initDataAdmin(ctx) {
             e.preventDefault();
             if (!confirm("Supprimer cette section du cours ?")) return;
             secs.splice(i, 1);
+            dirty = true;
             paintSecs();
           });
           tools.append(rm);
           sum.append(tools);
           var ti = input(x.title);
           var ta = area(x.body, 10);
-          var pv = el("div", "dt-sheet");
+          var pvw = el("div", "dt-sheet");
           var upd = function () {
-            pv.textContent = "";
-            pv.append(mdLite(x.body));
+            pvw.textContent = "";
+            pvw.append(mdLite(x.body));
           };
           ti.addEventListener("input", function () {
             x.title = ti.value;
@@ -1322,46 +1426,55 @@ export function initDataAdmin(ctx) {
             upd();
           });
           upd();
-          det.append(sum, field("Titre de la section", ti), field("Texte (markdown)", ta), el("div", "dt-fl", "Aperçu"), pv);
+          det.append(sum, field("Titre de la section", ti), field("Texte (markdown)", ta), el("div", "dt-fl", "Aperçu"), pvw);
           secBox.append(det);
         });
       };
       paintSecs();
-      panes.cours.append(el("p", "up-hint", "Le cours est découpé en sections (les titres « ## » du texte). Chaque section se modifie séparément."), secBox, btn("+ Ajouter une section", "", function () {
-        secs.push({ title: "", body: "" });
-        paintSecs();
-      }));
+      var coursCard = card("Cours", "Chaque section (titre « ## ») se modifie séparément");
+      coursCard.append(
+        secBox,
+        btn("+ Ajouter une section", "", function () {
+          secs.push({ title: "", body: "" });
+          dirty = true;
+          paintSecs();
+        })
+      );
+      var coursNode = el("div", "dt-one");
+      coursNode.append(coursCard);
+      pages.push({ key: "cours", label: "Cours", node: coursNode });
+    }
+
+    /* --- the sheets of a devoir (left, all the time) --- */
+    f.sheets = [];
+    if (k === "devoir") {
+      left.append(el("div", "dt-left-h", "Sujet (feuilles)"));
+      if (Array.isArray(d.sheets) && d.sheets.length) {
+        d.sheets.forEach(function (sh, i) {
+          var paper = el("section", "dt-paper");
+          var a = area(sh, 16);
+          f.sheets.push(a);
+          paper.append(el("div", "dt-paper-n", "Feuille " + (i + 1) + " / " + d.sheets.length), a);
+          left.append(paper);
+        });
+      } else if (d.paper) {
+        f.paper = area(d.paper, 24);
+        var paper1 = el("section", "dt-paper");
+        paper1.append(el("div", "dt-paper-n", "Sujet"), f.paper);
+        left.append(paper1);
+      } else left.append(el("p", "up-hint", "Ce devoir n’a pas de feuille de sujet."));
     }
 
     /* --- exercises (loaded from Firestore) --- */
-    f.sheets = [];
-    if (k === "devoir") {
-      if (Array.isArray(d.sheets) && d.sheets.length) {
-        d.sheets.forEach(function (sh, i) {
-          var a = area(sh, 8);
-          f.sheets.push(a);
-          panes.sujet.append(field("Feuille " + (i + 1) + " du sujet (markdown)", a));
-        });
-      } else if (d.paper) {
-        f.paper = area(d.paper, 14);
-        panes.sujet.append(field("Sujet (markdown)", f.paper));
-      }
-    }
-    var sujExs = el("div", "dt-exs");
-    var corrExs = el("div", "dt-exs");
-    panes.sujet.append(el("h4", "dt-h", "Exercices : énoncé et champs de réponse"), sujExs);
-    panes.corr.append(el("h4", "dt-h", k === "devoir" ? "Correction de chaque exercice" : "Solutions et bonnes réponses"), corrExs);
-    sujExs.append(el("p", "up-hint", "Chargement des exercices…"));
     var full;
     try {
       full = await readFull(c);
     } catch (e) {
-      sujExs.textContent = "";
-      sujExs.append(el("p", "up-msg is-error", "Impossible de lire les exercices : " + (e.code || e.message)));
-      show("info");
+      main.textContent = "";
+      main.append(el("p", "up-msg is-error", "Impossible de lire les exercices : " + (e.code || e.message)));
       return;
     }
-    sujExs.textContent = "";
+    if (closed) return;
     var edits = [];
     full.rows.forEach(function (r, i) {
       var e = { id: r.id, r: r };
@@ -1373,39 +1486,51 @@ export function initDataAdmin(ctx) {
         e.diff.append(o);
       });
       e.diff.value = r.ex.difficulty || "easy";
-      e.statement = area(r.ex.statement, 8);
+      e.statement = area(r.ex.statement, 9);
       var hints = Array.isArray(r.ex.hints) ? r.ex.hints : r.ex.hint ? [r.ex.hint] : [];
       e.hints = [0, 1].map(function (n) {
         return area(hints[n] || "", 3);
       });
-      e.solution = solutionEditor(r.sol.text);
       e.qe = questionEditor(r.ex.questions, r.sol.answers);
-      // Sujet / Exercices tab
-      var d1 = el("details", "dt-ex");
-      d1.append(el("summary", "", i + 1 + ". " + (r.ex.label || r.id)));
-      var g = el("div", "dt-grid");
-      g.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
-      d1.append(g, field("Énoncé (markdown)", e.statement), e.qe.structure);
-      sujExs.append(d1);
-      // Correction tab
-      var d2 = el("details", "dt-ex");
-      d2.append(el("summary", "", i + 1 + ". " + (r.ex.label || r.id)), e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), el("div", "dt-fl", k === "devoir" ? "Correction (une boîte par question)" : "Solution (une boîte par question)"), e.solution.node);
-      corrExs.append(d2);
+      e.solution = solutionEditor(r.sol.text);
+      var sg = el("div", "dt-grid");
+      sg.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
+      var cEx = card(k === "devoir" ? "Réponse · " + (r.ex.label || "exercice " + (i + 1)) : "Exercice " + (i + 1), "Énoncé et style de chaque champ de réponse");
+      cEx.append(sg, field("Énoncé (markdown)", e.statement), e.qe.structure);
+      var cCo = card("Correction", "Bonnes réponses, indices, correction par question", "is-corr");
+      cCo.append(e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), el("div", "dt-fl", "Correction (une boîte par question)"), e.solution.node);
+      var node = el("div", k === "devoir" ? "dt-one" : "dt-two");
+      node.append(cEx, cCo);
       edits.push(e);
+      pages.push({
+        key: "ex" + i,
+        label: (r.ex.label ? r.ex.label.slice(0, 28) : "Exercice " + (i + 1)),
+        node: node,
+        onShow: function () {
+          e.qe.refreshAnswers();
+        },
+      });
     });
     if (!edits.length) {
-      sujExs.append(el("p", "up-hint", "Aucun exercice."));
-      corrExs.append(el("p", "up-hint", "Aucun exercice."));
+      var none = el("div", "dt-one");
+      none.append(card("Exercices", "").appendChild(el("p", "up-hint", "Aucun exercice.")).parentNode);
+      pages.push({ key: "none", label: "Exercices", node: none });
     }
-    onShow.corr = function () {
-      edits.forEach(function (e) {
-        e.qe.refreshAnswers();
+    // chips under the bar: quick jump
+    pages.forEach(function (p, i) {
+      var b = el("button", "dt-dot", p.key === "info" || p.key === "cours" || p.key === "none" ? p.label : String(i - (k === "chapter" ? 1 : 0)));
+      b.type = "button";
+      b.title = p.label;
+      b.addEventListener("click", function () {
+        go(i);
       });
-    };
+      dots.append(b);
+    });
+    go(0);
 
-    var save = btn("Enregistrer", "is-save", async function () {
+    async function doSave() {
       save.disabled = true;
-      msg.className = "up-msg dt-foot-msg";
+      msg.className = "up-msg dt-stage-msg";
       msg.textContent = "Enregistrement…";
       try {
         var upd = {
@@ -1436,7 +1561,7 @@ export function initDataAdmin(ctx) {
         }
         var b = sdk.writeBatch(db);
         b.update(sdk.doc(db, "chapters", c.id), upd);
-        edits.forEach(function (e) {
+        edits.forEach(function (e, n) {
           var hs = e.hints
             .map(function (a) {
               return a.value.trim();
@@ -1444,28 +1569,29 @@ export function initDataAdmin(ctx) {
             .filter(Boolean);
           var exRef = sdk.doc(db, "chapters", c.id, "exercises", e.id);
           var qd = e.qe.get();
-          if (qd.problem) throw new Error((e.label.value.trim() || e.id) + " — " + qd.problem);
+          if (qd.problem) {
+            var er = new Error((e.label.value.trim() || e.id) + " — " + qd.problem);
+            er.page = (k === "chapter" ? 2 : 1) + n;
+            throw er;
+          }
           b.update(exRef, { label: e.label.value.trim(), difficulty: e.diff.value, statement: e.statement.value, hints: hs, hint: hs[0] || "", questions: qd.questions.slice(0, 40) });
           b.update(sdk.doc(exRef, "private", "solution"), { text: e.solution.get(), answers: qd.answers });
         });
         await b.commit();
         Object.assign(c.d, upd);
         c.d.updatedAt = null;
-        msg.className = "up-msg is-ok dt-foot-msg";
-        msg.textContent = "Enregistré. Clique « Aperçu » pour voir le résultat.";
+        dirty = false;
+        msg.className = "up-msg is-ok dt-stage-msg";
+        msg.textContent = "Enregistré ✓";
         render();
       } catch (e) {
         console.warn(e);
-        msg.className = "up-msg is-error dt-foot-msg";
+        if (e.page !== undefined && pages[e.page]) go(e.page);
+        msg.className = "up-msg is-error dt-stage-msg";
         msg.textContent = "Échec : " + (e.code || e.message);
       }
       save.disabled = false;
-    });
-    var pv = btn("Aperçu", "is-main", function () {
-      openPreview(c, readFull, openModal);
-    });
-    m.foot.append(msg, pv, save);
-    show("info");
+    }
   }
 
   function openQuizEditor(c) {
