@@ -5577,3 +5577,38 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .av-win { background: #f6f8fc; box-shadow: inset 0 0 0 1.5px #dfe6f2; }
 .av-dots { background: #fff; padding-bottom: 10px; border-bottom: 1px solid #e3e9f3; }
 .av-win .test-code { background: transparent; color: #1b2440; }
+
+/* ================= subject cards v2: big white cards, text top-left, arrow, progress, illustration ================= */
+.student-chapters.is-subjects { padding: 0; border: 0; background: none; gap: 20px; }
+.subject-card, .subject-card:nth-child(odd), .subject-card:nth-child(even) {
+  position: relative; overflow: hidden; isolation: isolate;
+  display: flex; flex-direction: column; align-items: flex-start; justify-content: flex-start; gap: 0;
+  min-height: 380px; padding: 30px 30px 26px; border: 0; border-radius: 34px; background: #fff; text-align: start; transform: none;
+  box-shadow: 0 24px 60px -40px rgba(1, 9, 45, 0.45);
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
+}
+.subject-card::before { content: ""; position: absolute; inset: 0; z-index: -2; background: radial-gradient(120% 80% at 100% 100%, var(--sc-glow, #dbe9ff) 0%, transparent 60%); }
+.subject-card.is-prog { --sc-glow: #dbe9ff; }
+.subject-card.is-sti { --sc-glow: #e0f6cf; }
+.subject-card:hover, .subject-card:focus-visible { transform: translateY(-4px); box-shadow: 0 34px 70px -38px rgba(4, 100, 222, 0.55); outline: none; }
+.subject-card .sc-title { font-size: 32px; line-height: 1.05; letter-spacing: -0.6px; font-weight: 800; max-width: calc(100% - 64px); }
+.subject-card .sc-desc { margin-top: 10px; max-width: 290px; font-size: 15px; line-height: 1.4; }
+.subject-card .sc-pill { margin-top: 18px; }
+.subject-card .sc-go { position: absolute; top: 28px; inset-inline-end: 28px; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--color-navy, #01092d); color: #fff; font-size: 20px; transition: background 0.2s, transform 0.25s; }
+.subject-card:hover .sc-go { background: var(--color-primary, #0464de); transform: translateX(3px); }
+[dir="rtl"] .subject-card .sc-go { transform: scaleX(-1); }
+[dir="rtl"] .subject-card:hover .sc-go { transform: scaleX(-1) translateX(3px); }
+.subject-card .sc-foot { display: grid; gap: 8px; margin-top: auto; width: 100%; max-width: 250px; position: relative; z-index: 2; }
+.subject-card .sc-bar { width: 100%; max-width: none; margin: 0; }
+.subject-card .sc-ico { display: none; }
+.sc-art { position: absolute; inset-inline-end: -6px; bottom: -4px; width: 58%; height: 68%; z-index: -1; transition: transform 0.35s ease; pointer-events: none; }
+.sc-art svg { width: 100%; height: 100%; overflow: visible; }
+[dir="rtl"] .sc-art { transform: scaleX(-1); }
+.subject-card:hover .sc-art { transform: translate(-6px, -6px) scale(1.02); }
+[dir="rtl"] .subject-card:hover .sc-art { transform: scaleX(-1) translate(-6px, -6px) scale(1.02); }
+@media (max-width: 720px) {
+  .subject-card, .subject-card:nth-child(odd), .subject-card:nth-child(even) { min-height: 340px; padding: 22px 22px 20px; border-radius: 28px; }
+  .subject-card .sc-title { font-size: 26px; }
+  .sc-art { width: 62%; height: 58%; }
+}
+@media (prefers-reduced-motion: reduce) { .subject-card, .sc-art, .sc-go { transition: none; } }
