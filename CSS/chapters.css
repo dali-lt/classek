@@ -5612,3 +5612,24 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
   .sc-art { width: 62%; height: 58%; }
 }
 @media (prefers-reduced-motion: reduce) { .subject-card, .sc-art, .sc-go { transition: none; } }
+
+/* subject cards v3: no overlaps. Text, then the progress, then the illustration in the free space at the bottom */
+.subject-card, .subject-card:nth-child(odd), .subject-card:nth-child(even) { container-type: inline-size; min-height: 400px; padding: 26px 26px 0; }
+.subject-card .sc-title { font-size: clamp(20px, 6.4cqw, 30px); max-width: calc(100% - 62px); overflow-wrap: anywhere; }
+.subject-card .sc-desc { max-width: min(290px, 100%); font-size: 14.5px; }
+.subject-card .sc-pill { margin-top: 14px; }
+.subject-card .sc-foot { margin-top: 18px; max-width: none; }
+.subject-card .sc-go { top: 24px; inset-inline-end: 24px; width: 42px; height: 42px; }
+.subject-card .sc-go i { display: block; font-style: normal; transform: rotate(-45deg); transition: transform 0.25s ease; }
+.subject-card:hover .sc-go { transform: none; }
+.subject-card:hover .sc-go i { transform: rotate(-45deg) translateX(3px); }
+[dir="rtl"] .subject-card .sc-go { transform: scaleX(-1); }
+[dir="rtl"] .subject-card:hover .sc-go { transform: scaleX(-1); }
+.sc-art { position: relative; inset: auto; z-index: 0; align-self: flex-end; flex: 1 1 auto; width: min(100%, 320px); min-height: 150px; height: auto; margin: 10px -26px 0 0; display: flex; align-items: flex-end; justify-content: flex-end; transform: none; }
+[dir="rtl"] .sc-art { margin: 10px 0 0 -26px; align-self: flex-start; transform: scaleX(-1); }
+.sc-art svg { width: 100%; height: 100%; max-height: 190px; margin-bottom: -6px; }
+.subject-card:hover .sc-art { transform: translateY(-4px); }
+[dir="rtl"] .subject-card:hover .sc-art { transform: scaleX(-1) translateY(-4px); }
+@media (max-width: 720px) { .subject-card, .subject-card:nth-child(odd), .subject-card:nth-child(even) { min-height: 380px; padding: 22px 22px 0; } .sc-art { margin-right: -22px; } }
+.subject-card .sc-desc { padding-inline-end: 56px; }
+.subject-card .sc-meta { text-align: start; display: block; }
