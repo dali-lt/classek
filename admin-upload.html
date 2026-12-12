@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="CSS/style.css?v=49" />
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=76" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=77" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -27,12 +27,15 @@
         <button type="button" class="student-out" id="out" style="display: none">Sign out</button>
       </header>
 
-      <section class="up-card">
+      <section class="up-headbox">
         <div class="up-head">
           <h1>Admin</h1>
           <p>Upload chapters and read feedback from students.</p>
           <span class="up-uid" id="uidRow" hidden>Admin uid <code id="uid"></code></span>
         </div>
+      </section>
+
+      <section class="up-card">
 
         <div class="up-signin" id="signedOut">
           <p class="up-msg">Admin only. Only the uid written in <code class="ch-inline-code">firestore.rules</code> can write.</p>
