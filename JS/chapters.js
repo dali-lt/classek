@@ -3354,6 +3354,13 @@ function segBar(bar, pct) {
   if (pct < 100) bar.append(el("b", "seg-rest"));
 }
 
+/* big flat illustrations of the subject cards (Classek colours) */
+var SUBJECT_ART = {
+  prog:
+    '<svg viewBox="0 0 330 260" fill="none"><rect x="60" y="70" width="270" height="190" rx="22" fill="#fff" stroke="#dbe5f6" stroke-width="2"/><circle cx="86" cy="94" r="6" fill="#0464de"/><circle cx="106" cy="94" r="6" fill="#aee37b"/><circle cx="126" cy="94" r="6" fill="#e64d6b"/><g font-family="ui-monospace,Menlo,Consolas,monospace" font-size="15" fill="#032c7b"><text x="84" y="132" font-weight="700">Pour i de 1 à n</text><text x="104" y="158" fill="#5d6a8c">T[i] ← 0</text><text x="84" y="184" font-weight="700">FinPour</text></g><rect x="84" y="206" width="9" height="18" rx="2" fill="#0464de"/><g transform="translate(40 8) rotate(-7 120 60)"><rect width="150" height="46" rx="16" fill="url(#scg-prog)"/><circle cx="124" cy="23" r="10" fill="#ffffff55"/><path d="M120 23h8m-3-4 4 4-4 4" stroke="#fff" stroke-width="2" fill="none" stroke-linecap="round"/><rect x="20" y="19" width="70" height="8" rx="4" fill="#ffffffcc"/></g><g transform="translate(176 206)"><rect width="30" height="42" rx="7" fill="#032c7b"/><text x="15" y="29" text-anchor="middle" font-weight="700" font-size="20" fill="#fff">5</text><rect x="34" width="30" height="42" rx="7" fill="#aee37b"/><text x="49" y="29" text-anchor="middle" font-weight="700" font-size="20" fill="#01092d">3</text><rect x="68" width="30" height="42" rx="7" fill="#e64d6b"/><text x="83" y="29" text-anchor="middle" font-weight="700" font-size="20" fill="#fff">8</text></g><defs><linearGradient id="scg-prog" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0464de"/><stop offset="1" stop-color="#5aa0f5"/></linearGradient></defs></svg>',
+  sti:
+    '<svg viewBox="0 0 330 260" fill="none"><rect x="50" y="60" width="280" height="200" rx="22" fill="#fff" stroke="#dbe5f6" stroke-width="2"/><rect x="50" y="60" width="280" height="40" rx="22" fill="#eef3fc"/><rect x="50" y="80" width="280" height="20" fill="#eef3fc"/><circle cx="74" cy="80" r="6" fill="#0464de"/><circle cx="94" cy="80" r="6" fill="#aee37b"/><circle cx="114" cy="80" r="6" fill="#e64d6b"/><rect x="140" y="71" width="150" height="18" rx="9" fill="#fff"/><rect x="72" y="122" width="96" height="40" rx="10" fill="#aee37b"/><rect x="178" y="122" width="130" height="40" rx="10" fill="#dbe9ff"/><rect x="72" y="174" width="236" height="60" rx="12" fill="#0464de"/><text x="190" y="214" text-anchor="middle" font-family="ui-monospace,Menlo,Consolas,monospace" font-weight="700" font-size="30" fill="#fff">&lt;/&gt;</text><g transform="translate(26 24) rotate(-6 100 20)"><rect width="150" height="44" rx="15" fill="url(#scg-sti)"/><rect x="20" y="18" width="80" height="8" rx="4" fill="#01092dcc"/></g><path d="M262 178l36 14-15 5-6 15z" fill="#01092d" stroke="#fff" stroke-width="3" stroke-linejoin="round"/><defs><linearGradient id="scg-sti" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#aee37b"/><stop offset="1" stop-color="#d6f5b6"/></linearGradient></defs></svg>',
+};
 function subjectCard(sub) {
   var chs = S.chapters.filter(function (c) {
     return c.subject === sub;
@@ -3366,21 +3373,27 @@ function subjectCard(sub) {
   });
   var card = el("button", "subject-card is-" + sub);
   card.type = "button";
-  var ic = el("span", "sc-ico");
-  ic.innerHTML = ctx.subjectIcon ? ctx.subjectIcon(sub) : ""; // static, trusted SVG
   var label =
     chs.length === 1
       ? t("chaptersOne")
       : chs.length
         ? tf("chaptersCount", { n: chs.length })
         : t("soon");
-  card.append(ic, el("b", "sc-title", t("s_" + sub)), el("span", "sc-desc", t("desc_" + sub)));
+  var go = el("span", "sc-go", "→");
+  go.setAttribute("aria-hidden", "true");
+  card.append(el("b", "sc-title", t("s_" + sub)), el("span", "sc-desc", t("desc_" + sub)), go);
   card.append(el("span", "sc-pill" + (chs.length ? "" : " is-soon"), label));
+  var foot = el("span", "sc-foot");
   if (total) {
     var bar = el("span", "domain-bar sc-bar");
     segBar(bar, (done / total) * 100);
-    card.append(bar, el("small", "sc-meta", tf("progress", { done: done, total: total })));
+    foot.append(bar, el("small", "sc-meta", tf("progress", { done: done, total: total })));
   }
+  card.append(foot);
+  var art = el("span", "sc-art");
+  art.setAttribute("aria-hidden", "true");
+  art.innerHTML = SUBJECT_ART[sub] || ""; // static, trusted SVG
+  card.append(art);
   card.addEventListener("click", function () {
     // the séries are the guided path (easy to Bac level): they open first when the subject has some; the chapters stay one tab away
     openSubject(sub, extrasOf(sub, "serie").length ? "series" : "");
