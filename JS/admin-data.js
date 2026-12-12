@@ -771,7 +771,7 @@ export function initDataAdmin(ctx) {
       var b = el("button", "", k[1] + " ");
       b.type = "button";
       b.setAttribute("aria-pressed", k[0] === kind ? "true" : "false");
-      b.append(el("span", "dt-n", String(n)));
+      b.append(el("span", "dt-kn", String(n)));
       b.addEventListener("click", function () {
         kind = k[0];
         render();
@@ -1277,7 +1277,12 @@ export function initDataAdmin(ctx) {
     main.append(el("p", "up-hint", "Chargement des exercices…"));
     body.append(left, main);
     left.hidden = k !== "devoir";
-    back.append(bar, dots, body);
+    var stageCard = el("div", "dt-stage-card");
+    stageCard.append(bar, dots, body);
+    back.append(stageCard);
+    back.addEventListener("mousedown", function (e) {
+      if (e.target === back) close(false);
+    });
     back.addEventListener("input", function () {
       dirty = true;
     });
