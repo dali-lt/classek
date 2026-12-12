@@ -3379,7 +3379,8 @@ function subjectCard(sub) {
       : chs.length
         ? tf("chaptersCount", { n: chs.length })
         : t("soon");
-  var go = el("span", "sc-go", "→");
+  var go = el("span", "sc-go");
+  go.append(el("i", "", "→"));
   go.setAttribute("aria-hidden", "true");
   card.append(el("b", "sc-title", t("s_" + sub)), el("span", "sc-desc", t("desc_" + sub)), go);
   card.append(el("span", "sc-pill" + (chs.length ? "" : " is-soon"), label));
