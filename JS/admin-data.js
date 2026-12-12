@@ -177,6 +177,7 @@ function lines(v) {
     .filter(Boolean);
 }
 // the question as the student sees it; showAnswer marks the right answer
+var PV_META = { lang: "algo", subject: "prog" }; // language / subject of the exercise being previewed (for the editor)
 function previewQuestion(q, n, ans, showAnswer) {
   var row = el("div", "dv-q");
   var head = el("h4", "dv-q-h");
@@ -224,6 +225,31 @@ function previewQuestion(q, n, ans, showAnswer) {
     row.append(tfb);
   } else {
     var isCode = q.type === "code";
+    if (isCode) {
+      // the real editor of the site (same code window), loaded on demand
+      var host = el("div", "dt-editor-host");
+      host.append(el("p", "up-hint", "Chargement de l’éditeur…"));
+      import("./chapters.js?v=139")
+        .then(function (m) {
+          host.textContent = "";
+          var w = m.Chapters.previewEditor(PV_META.lang, PV_META.subject, "Ta réponse…");
+          if (showAnswer && has) {
+            var ta = w.querySelector("textarea");
+            if (ta) {
+              ta.value = String(ans);
+              ta.dispatchEvent(new Event("input"));
+            }
+          }
+          host.append(w);
+        })
+        .catch(function (e) {
+          console.warn(e);
+          host.textContent = "";
+          host.append(el("p", "up-hint", "Éditeur indisponible dans l’aperçu."));
+        });
+      row.append(host);
+      return row;
+    }
     var inp = el(isCode ? "textarea" : "input", isCode ? "dv-code" : "dv-input");
     inp.placeholder = "Tape ta réponse…";
     inp.readOnly = true;
@@ -415,7 +441,11 @@ function autoQuestions(statement) {
   }
   return [{ id: "q1", type: asksForCode(statement) ? "code" : "text", label: "" }];
 }
-function questionEditor(questions, answers, statement) {
+function questionEditor(questions, answers, statement, meta) {
+  var pq = function (q, n, a, sh) {
+    PV_META = meta || PV_META;
+    return previewQuestion(q, n, a, sh);
+  };
   var given = Array.isArray(questions) ? questions : [];
   var isAuto = !given.length;
   var src = isAuto ? autoQuestions(statement) : given;
@@ -505,7 +535,7 @@ function questionEditor(questions, answers, statement) {
       box.append(g, body, el("div", "dt-fl", "Aperçu côté élève"), prev);
       function refreshPrev() {
         prev.textContent = "";
-        prev.append(previewQuestion(q, idx + 1, undefined, false));
+        prev.append(pq(q, idx + 1, undefined, false));
       }
       label.addEventListener("input", function () {
         q.label = label.value;
@@ -572,7 +602,7 @@ function questionEditor(questions, answers, statement) {
       var prev = el("div", "dt-qe-prev");
       function refreshPrev() {
         prev.textContent = "";
-        prev.append(previewQuestion(it.q, idx + 1, it.ans, true));
+        prev.append(pq(it.q, idx + 1, it.ans, true));
       }
       card.append(answerControl(it, refreshPrev), prev);
       refreshPrev();
@@ -675,6 +705,7 @@ async function openPreview(c, readFull, openModal) {
       card.append(el("h4", "", (i + 1) + ". " + (r.ex.label || r.id)));
       if (r.ex.statement) card.append(mdLite(r.ex.statement));
       (r.ex.questions || []).forEach(function (q, k) {
+        PV_META = { lang: r.ex.lang, subject: c.d.subject };
         card.append(previewQuestion(q, k + 1, (r.sol.answers || {})[q.id], showCb.checked));
       });
       var hs = Array.isArray(r.ex.hints) ? r.ex.hints : [];
@@ -1565,7 +1596,7 @@ export function initDataAdmin(ctx) {
       e.hints = [0, 1].map(function (n) {
         return area(hints[n] || "", 3);
       });
-      e.qe = questionEditor(r.ex.questions, r.sol.answers, r.ex.statement);
+      e.qe = questionEditor(r.ex.questions, r.sol.answers, r.ex.statement, { lang: r.ex.lang, subject: d.subject });
       e.solution = solutionEditor(r.sol.text);
       var sg = el("div", "dt-grid");
       sg.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
