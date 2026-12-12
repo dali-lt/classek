@@ -379,3 +379,18 @@ body.dt-lock { overflow: hidden; }
 .dt-trow .dt-acts { justify-content: flex-end; }
 .dt-stage-left[hidden], .dt-menu[hidden] { display: none; }
 @media (max-width: 1060px) { .dt-th, .dt-trow { grid-template-columns: 34px minmax(0, 1fr) auto; } }
+
+/* ===== round 2: spacing, header box, fixed rail outside the panel, full-height list ===== */
+.dt-list { max-height: none; overflow: visible; padding: 14px; }
+.up-wrap .student-top { margin-top: 18px; margin-bottom: 14px; }
+.up-headbox { margin-bottom: 14px; padding: 18px 22px; border-radius: 28px; background: #fff; border: 1px solid #e3e9f3; box-shadow: 0 20px 50px -40px rgba(1, 9, 45, 0.35); display: flex; align-items: center; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+.up-headbox .up-head { display: contents; }
+.up-headbox .up-head h1 { flex: 0 0 auto; }
+.up-headbox .up-head p { flex: 1 1 240px; margin: 0; }
+.up-headbox .up-uid { margin: 0; padding: 7px 12px; border-radius: 999px; background: #eef2f9; font-size: 12px; max-width: 100%; }
+@media (min-width: 900px) {
+  .up-wrap { padding-inline-start: 112px; }
+  #signedIn { grid-template-columns: minmax(0, 1fr); }
+  #signedIn > :not(.up-tabs) { grid-column: 1; }
+  #signedIn > .up-tabs { position: fixed; top: 96px; left: max(14px, calc((100vw - 1240px) / 2 + 14px)); width: 84px; grid-column: auto; grid-row: auto; z-index: 20; box-shadow: 0 20px 50px -30px rgba(1, 9, 45, 0.4); }
+}
