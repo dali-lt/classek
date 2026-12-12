@@ -3380,7 +3380,7 @@ function subjectCard(sub) {
         ? tf("chaptersCount", { n: chs.length })
         : t("soon");
   var go = el("span", "sc-go");
-  go.append(el("i", "", "→"));
+  go.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18 18 6"/><path d="M8.5 6H18v9.5"/></svg>';
   go.setAttribute("aria-hidden", "true");
   card.append(el("b", "sc-title", t("s_" + sub)), el("span", "sc-desc", t("desc_" + sub)), go);
   card.append(el("span", "sc-pill" + (chs.length ? "" : " is-soon"), label));
