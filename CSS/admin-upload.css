@@ -445,3 +445,8 @@ body.dt-lock { overflow: hidden; }
 .an-acts .an-btn { height: 34px; padding: 0 16px; border-radius: 999px; }
 @media (max-width: 900px) { .an-item { grid-template-columns: minmax(0, 1fr) auto; } .an-item > .an-c, .an-item > .an-tag { display: none; } }
 .an-item { border: 0; }
+
+.an-headrow { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.an-headrow .an-btn { height: 36px; padding: 0 18px; border-radius: 999px; }
+.an-stage-body { flex: 1; min-height: 0; overflow-y: auto; display: grid; gap: 14px; align-content: start; padding: 18px; border-radius: 26px; background: #f1f4f9; scrollbar-width: none; }
+.an-stage-body::-webkit-scrollbar { display: none; }
