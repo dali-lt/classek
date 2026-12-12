@@ -306,7 +306,7 @@ export function initAnimAdmin(ctx) {
   var btnSave = el("button", "an-btn is-save", "Enregistrer");
   btnSave.type = "button";
   btnSave.disabled = true;
-  var btnNew = el("button", "an-btn", "Nouveau");
+  var btnNew = el("button", "an-btn", "Vider le formulaire");
   btnNew.type = "button";
   var btnImport = el("button", "an-btn", "Importer un fichier JSON");
   btnImport.type = "button";
@@ -339,7 +339,45 @@ export function initAnimAdmin(ctx) {
 
   var head = el("div", "up-field");
   head.append(el("span", "up-label", "Animations enregistrées"), listBox);
-  pane.append(head, el("span", "up-label", "Ajouter ou modifier une animation"), io, ioHint, form);
+  // the list stays on the page; adding / editing happens in a box over it
+  var headRow = el("div", "an-headrow");
+  var btnAdd = el("button", "an-btn is-main", "+ Nouveau");
+  btnAdd.type = "button";
+  var headLabel = head.firstChild;
+  headRow.append(headLabel, btnAdd);
+  head.prepend(headRow);
+  pane.append(head);
+  var stage = el("div", "dt-stage");
+  stage.hidden = true;
+  var stageCard = el("div", "dt-stage-card");
+  var stageBar = el("div", "dt-stage-bar");
+  var stageX = el("button", "dt-round", "✕");
+  stageX.type = "button";
+  stageX.title = "Fermer";
+  var stageT = el("div", "dt-stage-t");
+  stageT.append(el("b", "", "Ajouter ou modifier une animation"));
+  stageBar.append(stageX, stageT);
+  var stageBody = el("div", "an-stage-body");
+  stageBody.append(io, ioHint, form);
+  stageCard.append(stageBar, stageBody);
+  stage.append(stageCard);
+  document.body.append(stage);
+  function openForm() {
+    stage.hidden = false;
+    document.body.classList.add("dt-lock");
+    stageBody.scrollTop = 0;
+  }
+  function closeForm() {
+    stage.hidden = true;
+    document.body.classList.remove("dt-lock");
+  }
+  stageX.addEventListener("click", closeForm);
+  stage.addEventListener("mousedown", function (e) {
+    if (e.target === stage) closeForm();
+  });
+  document.addEventListener("keydown", function (e) {
+    if (e.key === "Escape" && !stage.hidden && !document.querySelector(".av-modal")) closeForm();
+  });
 
   var current = { id: "", steps: null, doc: null };
   function setStatus(msg, kind) {
@@ -685,6 +723,7 @@ export function initAnimAdmin(ctx) {
       listBox.append(el("p", "up-hint", "Impossible de lire la collection « animations » (règles Firestore à publier)."));
       return;
     }
+    listBox.textContent = ""; // cleared again after the await: two loads in a row must not double the rows
     try {
       registerAnimations(stored); // so "Voir" can play the ones saved in Firestore too
     } catch (e) {
@@ -745,7 +784,7 @@ export function initAnimAdmin(ctx) {
               detail: false,
             });
             setStatus("Copie de « " + algoTitle(id, "fr") + " » chargée : change le nom de la fonction (1re ligne), puis Générer l’aperçu.");
-            form.scrollIntoView({ behavior: "smooth", block: "start" });
+            openForm();
           }),
         ],
       });
@@ -763,7 +802,7 @@ export function initAnimAdmin(ctx) {
             loadIntoForm(normalizeAnimJson(d));
             if (d.map && d.map.length) renderMap(d.map);
             setStatus("« " + (d.title_fr || d.id) + " » chargée : modifie puis Générer l’aperçu.");
-            form.scrollIntoView({ behavior: "smooth", block: "start" });
+            openForm();
           }),
           mk("Supprimer", "is-danger", async function () {
             if (!confirm("Supprimer « " + (d.title_fr || d.id) + " » ?")) return;
@@ -780,6 +819,11 @@ export function initAnimAdmin(ctx) {
     if (!stored.length) listBox.append(el("p", "up-hint", "Aucune animation ajoutée pour l’instant : seules les 6 intégrées existent. Ajoute-en avec le formulaire ci-dessous."));
   }
 
+  btnAdd.addEventListener("click", function () {
+    btnNew.click();
+    openForm();
+  });
   fill("sort");
+  loadList();
   return { reload: loadList };
 }

@@ -5572,3 +5572,8 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .ex-sol-q { position: relative; display: grid; gap: 6px; padding: 12px 14px; border-radius: 18px; background: #fff; box-shadow: 0 1px 0 rgba(1, 9, 45, 0.04); }
 .ex-sol-qn { justify-self: start; padding: 2px 9px; border-radius: 999px; background: #01092d; color: #fff; font-size: 11.5px; font-weight: 800; }
 .ex-sol-q > .ch-content, .ex-sol-q > .ch-p { margin: 0; }
+
+/* the algorithm viewer window is light like every other code window */
+.av-win { background: #f6f8fc; box-shadow: inset 0 0 0 1.5px #dfe6f2; }
+.av-dots { background: #fff; padding-bottom: 10px; border-bottom: 1px solid #e3e9f3; }
+.av-win .test-code { background: transparent; color: #1b2440; }
