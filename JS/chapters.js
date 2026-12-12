@@ -3130,6 +3130,7 @@ function paintSaved(key) {
   node.classList.toggle("is-error", st === "error");
 }
 function queueSave(chId, exId) {
+  if (chId === "__preview") return; // the admin preview of the editor never saves
   var key = chId + "/" + exId;
   saveVer[key] = (saveVer[key] || 0) + 1;
   saveState[key] = "saving";
@@ -3140,6 +3141,7 @@ function queueSave(chId, exId) {
   }, 1500);
 }
 async function flushSave(chId, exId) {
+  if (chId === "__preview") return;
   var key = chId + "/" + exId;
   clearTimeout(saveTimers[key]);
   saveTimers[key] = null;
@@ -8108,6 +8110,12 @@ function render() {
 }
 
 export var Chapters = {
+  /* the real answer editor (code window, symbols, "Ouvrir l'éditeur"), for the admin preview: nothing is saved */
+  previewEditor: function (lang, subject, placeholder) {
+    if (!ctx) ctx = { getLang: function () { return "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; } };
+    var bx = answerBox({ id: "__preview", subject: subject || "prog" }, { id: "p" + Math.random().toString(36).slice(2, 6), lang: lang || "algo" }, "q", placeholder || t("dvTypeHere"), function () {}, undefined, true);
+    return bx.wrap;
+  },
   skeleton: skeleton, // grey bars with a light shine: what is shown while something loads (kind: cards | grid | rows | line)
   /* what the weekly bilan needs: chapters (with their quiz banks) and the exercise statuses */
   snapshot: function () {
