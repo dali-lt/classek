@@ -9,7 +9,7 @@
     <link rel="stylesheet" href="CSS/style.css?v=49" />
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=83" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=84" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -392,6 +392,8 @@
           part: data.part || 0,
           part_title: data.part_title || "",
           part_title_ar: data.part_title_ar || "",
+          desc: typeof data.desc === "string" ? data.desc.slice(0, 260) : "",
+          desc_ar: typeof data.desc_ar === "string" ? data.desc_ar.slice(0, 260) : "",
           weight: data.weight || "",
           // série / devoir: shown in their own tab of the subject, not in the chapter list
           kind: data.kind === "serie" || data.kind === "devoir" ? data.kind : "chapter",
@@ -705,7 +707,7 @@
       async function openData() {
         try {
           if (!dataUi) {
-            var m = await import("./JS/admin-data.js?v=11");
+            var m = await import("./JS/admin-data.js?v=12");
             dataUi = m.initDataAdmin({
               sdk: sdk,
               db: db,

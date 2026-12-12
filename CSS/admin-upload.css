@@ -478,3 +478,4 @@ body.dt-lock { overflow: hidden; }
 .st-bar { height: 8px; border-radius: 99px; background: #e6efff; overflow: hidden; }
 .st-bar i { display: block; height: 100%; border-radius: 99px; background: linear-gradient(90deg, #0b5ed7, #a6df6c); }
 @media (max-width: 800px) { .st-row { grid-template-columns: 1fr 1fr; border-radius: 22px; padding: 14px; } .st-row.st-th { display: none; } .st-who, .st-pg { grid-column: 1 / -1; } }
+.dt-grid .dt-wide { grid-column: 1 / -1; }
