@@ -391,10 +391,45 @@ function answerControl(it, onChange) {
 //   .structure  (tab Sujet / Exercices): which fields the student gets, their style and choices
 //   .answers    (tab Correction): the right answers; call refreshAnswers() when it is shown
 // get() returns { questions, answers, problem }
-function questionEditor(questions, answers) {
-  var items = (Array.isArray(questions) ? questions : []).map(function (q) {
+var CODE_VERB = /^(?:(?:\d+|[a-z])[.)]\s*)?(écrivez|ecrivez|écris|ecris|écrire|ecrire|développez|developpez|développer|developper|complétez|completez|compléter|completer|traduisez|traduire|implémentez|implementez|implémenter|implementer|programmez|programmer|codez|coder|réécrivez|reecrivez|réécrire|reecrire|rédigez|redigez|rédiger|rediger|corrigez|corriger|proposez|proposer)\b/i;
+var CODE_OBJECT = /(fonction|proc[eé]dure|module|algorithme|version|programme|\bcode\b|lignes?\b|boucle|instruction|python|\bdef\b|correction|\b[A-Za-z_][A-Za-z_0-9]*\s*\()/i;
+function asksForCode(text) {
+  var t = String(text || "").replace(/```[\s\S]*?```/g, "\n");
+  return t.split(/(?:[.?!:;]\s+|\n)+/).some(function (piece) {
+    piece = piece.trim();
+    return CODE_VERB.test(piece) && CODE_OBJECT.test(piece);
+  });
+}
+// the answer places the site already builds by itself from the statement ("1) … 2) …"): shown here so they can be edited too
+function autoQuestions(statement) {
+  var sp = splitSol(statement);
+  var oneLine = function (t) {
+    return String(t || "").replace(/```[\s\S]*?```/g, " ").replace(/\s+/g, " ").trim().slice(0, 140);
+  };
+  if (sp) {
+    var introCode = asksForCode(sp.intro);
+    return sp.parts.map(function (t, i) {
+      var code = asksForCode(t) || (introCode && !/\|[ \t]*\|[ \t]*(\n|$)/.test(t));
+      return { id: "q" + (i + 1), type: code ? "code" : "text", label: oneLine(t) };
+    });
+  }
+  return [{ id: "q1", type: asksForCode(statement) ? "code" : "text", label: "" }];
+}
+function questionEditor(questions, answers, statement) {
+  var given = Array.isArray(questions) ? questions : [];
+  var isAuto = !given.length;
+  var src = isAuto ? autoQuestions(statement) : given;
+  var items = src.map(function (q) {
     return { q: JSON.parse(JSON.stringify(q)), ans: answers && answers[q.id] !== undefined ? JSON.parse(JSON.stringify(answers[q.id])) : undefined };
   });
+  var sig = function () {
+    return JSON.stringify(
+      items.map(function (x) {
+        return { q: x.q, ans: x.ans };
+      })
+    );
+  };
+  var snap = sig();
   var OPT = ["select", "radio", "multi"];
   var structure = el("div", "dt-qe");
   var sHead = el("div", "dt-qe-h");
@@ -409,6 +444,7 @@ function questionEditor(questions, answers) {
     items.push({ q: { id: "q" + n, type: "radio", label: "", options: ["", ""] }, ans: undefined });
     paintStruct();
   });
+  if (isAuto) structure.append(el("p", "up-hint dt-auto", "Champs détectés automatiquement à partir de l’énoncé (ce que l’élève voit déjà sur le site). Modifie-les ici pour les enregistrer ; tant que tu n’y touches pas, rien ne change."));
   structure.append(sHead, sList, add);
   var answersRoot = el("div", "dt-qe");
 
@@ -551,6 +587,7 @@ function questionEditor(questions, answers) {
     answers: answersRoot,
     refreshAnswers: refreshAnswers,
     get: function () {
+      if (isAuto && sig() === snap) return { questions: [], answers: {}, problem: "" };
       var problem = "";
       var qs = [];
       var an = {};
@@ -1453,20 +1490,51 @@ export function initDataAdmin(ctx) {
     /* --- the sheets of a devoir (left, all the time) --- */
     f.sheets = [];
     if (k === "devoir") {
-      left.append(el("div", "dt-left-h", "Sujet (feuilles)"));
+      left.append(el("div", "dt-left-h", "Sujet · pages A4 (comme sur le site)"));
+      // one A4 page (680 × 962 like the paper of the site): the text is edited right on the page, "Aperçu" shows it laid out
+      var a4 = function (label, ta) {
+        var wrap = el("section", "dt-a4w");
+        var hd = el("div", "dt-a4h");
+        var seg = el("div", "dt-seg");
+        var bt = el("button", "", "Texte");
+        var bp = el("button", "", "Aperçu");
+        bt.type = bp.type = "button";
+        seg.append(bt, bp);
+        hd.append(el("b", "", label), seg);
+        var page = el("div", "dt-a4");
+        var prev = el("div", "dt-a4-prev ch-content");
+        page.append(ta, prev);
+        function mode(m) {
+          bt.setAttribute("aria-pressed", m === "t" ? "true" : "false");
+          bp.setAttribute("aria-pressed", m === "p" ? "true" : "false");
+          ta.hidden = m !== "t";
+          prev.hidden = m !== "p";
+          if (m === "p") {
+            prev.textContent = "";
+            prev.append(mdLite(ta.value));
+          }
+        }
+        bt.addEventListener("click", function () {
+          mode("t");
+        });
+        bp.addEventListener("click", function () {
+          mode("p");
+        });
+        mode("t");
+        wrap.append(hd, page);
+        left.append(wrap);
+      };
       if (Array.isArray(d.sheets) && d.sheets.length) {
         d.sheets.forEach(function (sh, i) {
-          var paper = el("section", "dt-paper");
-          var a = area(sh, 16);
-          f.sheets.push(a);
-          paper.append(el("div", "dt-paper-n", "Feuille " + (i + 1) + " / " + d.sheets.length), a);
-          left.append(paper);
+          var ta = area(sh, 30);
+          ta.className = "dt-a4-ta";
+          f.sheets.push(ta);
+          a4("Page " + (i + 1) + " / " + d.sheets.length, ta);
         });
       } else if (d.paper) {
-        f.paper = area(d.paper, 24);
-        var paper1 = el("section", "dt-paper");
-        paper1.append(el("div", "dt-paper-n", "Sujet"), f.paper);
-        left.append(paper1);
+        f.paper = area(d.paper, 40);
+        f.paper.className = "dt-a4-ta";
+        a4("Sujet", f.paper);
       } else left.append(el("p", "up-hint", "Ce devoir n’a pas de feuille de sujet."));
     }
 
@@ -1481,6 +1549,7 @@ export function initDataAdmin(ctx) {
     }
     if (closed) return;
     var edits = [];
+    var devSide = "a";
     full.rows.forEach(function (r, i) {
       var e = { id: r.id, r: r };
       e.label = input(r.ex.label);
@@ -1496,7 +1565,7 @@ export function initDataAdmin(ctx) {
       e.hints = [0, 1].map(function (n) {
         return area(hints[n] || "", 3);
       });
-      e.qe = questionEditor(r.ex.questions, r.sol.answers);
+      e.qe = questionEditor(r.ex.questions, r.sol.answers, r.ex.statement);
       e.solution = solutionEditor(r.sol.text);
       var sg = el("div", "dt-grid");
       sg.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
@@ -1505,14 +1574,38 @@ export function initDataAdmin(ctx) {
       var cCo = card("Correction", "Bonnes réponses, indices, correction par question", "is-corr");
       cCo.append(e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), el("div", "dt-fl", "Correction (une boîte par question)"), e.solution.node);
       var node = el("div", k === "devoir" ? "dt-one" : "dt-two");
-      node.append(cEx, cCo);
+      if (k === "devoir") {
+        // the A4 paper takes the left: the right shows the answer fields OR the correction, one at a time
+        var sw = el("div", "dt-seg dt-seg-w");
+        var bA = el("button", "", "Réponse");
+        var bC = el("button", "", "Correction");
+        bA.type = bC.type = "button";
+        sw.append(bA, bC);
+        var setSide = function (m) {
+          devSide = m;
+          bA.setAttribute("aria-pressed", m === "a" ? "true" : "false");
+          bC.setAttribute("aria-pressed", m === "c" ? "true" : "false");
+          cEx.hidden = m !== "a";
+          cCo.hidden = m !== "c";
+          if (m === "c") e.qe.refreshAnswers();
+        };
+        bA.addEventListener("click", function () {
+          setSide("a");
+        });
+        bC.addEventListener("click", function () {
+          setSide("c");
+        });
+        node.append(sw, cEx, cCo);
+        e.setSide = setSide;
+      } else node.append(cEx, cCo);
       edits.push(e);
       pages.push({
         key: "ex" + i,
         label: (r.ex.label ? r.ex.label.slice(0, 28) : "Exercice " + (i + 1)),
         node: node,
         onShow: function () {
-          e.qe.refreshAnswers();
+          if (e.setSide) e.setSide(devSide);
+          else e.qe.refreshAnswers();
         },
       });
     });
