@@ -996,6 +996,13 @@ export function makeAlgoViz(kind, opts) {
 }
 
 /* ---------------- launcher card + big split-screen box ---------------- */
+// the source of a built-in animation (pseudo-code, Python, line map), so the admin can show it and copy it as a base for a new one
+export function builtinInfo(id) {
+  var c = CODE[id];
+  var m = META[id];
+  if (!c || c.custom) return null;
+  return { algo: c.algo.join("\n"), python: c.python.join("\n"), map: (c.map || []).slice(), mode: m ? m.mode : "other", start: m && m.start ? m.start.slice() : [], target: m ? m.target : null };
+}
 export function algoTitle(kind, lang) {
   var t = UI[lang === "ar" ? "ar" : "fr"].title[kind];
   return t || kind;

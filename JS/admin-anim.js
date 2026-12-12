@@ -1,7 +1,7 @@
 /* Admin: the "Animations" tab. You write the Algorithme and the Python of a function, the page runs the Python
    in the browser (Pyodide), records every step, shows the animation, and saves it in Firestore "animations".
    Students then get it in the Visualiser box and as a Run button on every code block that starts with that function. */
-import { openAlgoViz, registerAnimations } from "./algoviz.js?v=69";
+import { openAlgoViz, registerAnimations, builtinInfo, algoTitle } from "./algoviz.js?v=70";
 
 var PY_BASE = window.PYODIDE_BASE || "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/";
 var pyReady = null;
@@ -594,6 +594,22 @@ export function initAnimAdmin(ctx) {
     return frag;
   }
   var codeLang = "algo";
+  // plays any animation (built-in or saved) in the same big box the students get
+  function viewAnim(id) {
+    openAlgoViz(id, {
+      el: el,
+      codeLine: plainLine,
+      lang: function () {
+        return "fr";
+      },
+      codeLang: function () {
+        return codeLang;
+      },
+      setCodeLang: function (l) {
+        codeLang = l;
+      },
+    });
+  }
   function showPreview(doc) {
     previewBox.textContent = "";
     var tmp = Object.assign({}, doc, { id: "apercu-" + doc.id });
@@ -669,34 +685,99 @@ export function initAnimAdmin(ctx) {
       listBox.append(el("p", "up-hint", "Impossible de lire la collection « animations » (règles Firestore à publier)."));
       return;
     }
-    if (!stored.length) listBox.append(el("p", "up-hint", "Aucune animation ajoutée pour l’instant. Les 6 animations intégrées restent disponibles."));
-    stored.forEach(function (d) {
-      var row = el("div", "an-item");
+    try {
+      registerAnimations(stored); // so "Voir" can play the ones saved in Firestore too
+    } catch (e) {
+      console.warn(e);
+    }
+    var BUILTIN = ["tri-bulles", "tri-selection", "tri-insertion", "recherche-sequentielle", "recherche-dichotomique", "remplir-tableau"];
+    var GROUP_OF = { sort: "Tris", search: "Recherche", fill: "Tableaux", other: "Tableaux" };
+    function row(o) {
+      var r = el("div", "an-item");
       var t = el("div", "an-item-t");
-      t.append(el("b", "", d.title_fr || d.id), el("small", "", d.id + " · " + (d.group_fr || d.group || "") + " · " + ((d.variants || []).length) + " exemple(s)"));
-      var edit = el("button", "an-btn", "Modifier");
-      edit.type = "button";
-      edit.addEventListener("click", function () {
-        current = { id: d.id, steps: null, doc: null };
-        loadIntoForm(normalizeAnimJson(d));
-        if (d.map && d.map.length) renderMap(d.map);
-        setStatus("« " + (d.title_fr || d.id) + " » chargée : modifie puis Générer l’aperçu.");
-        form.scrollIntoView({ behavior: "smooth", block: "start" });
+      t.append(el("b", "", o.title), el("small", "", o.id));
+      var tag = el("span", "an-tag" + (o.builtin ? " is-builtin" : ""), o.builtin ? "Intégrée" : "Ajoutée");
+      r.append(t, el("span", "an-c", o.group), el("span", "an-c", o.count + " exemple" + (o.count === 1 ? "" : "s")), tag);
+      var acts = el("div", "an-acts");
+      var see = el("button", "an-btn is-main", "Voir");
+      see.type = "button";
+      see.addEventListener("click", function () {
+        viewAnim(o.id);
       });
-      var del = el("button", "an-btn is-danger", "Supprimer");
-      del.type = "button";
-      del.addEventListener("click", async function () {
-        if (!confirm("Supprimer « " + (d.title_fr || d.id) + " » ?")) return;
-        try {
-          await sdk.deleteDoc(sdk.doc(db, "animations", d.id));
-          await loadList();
-        } catch (e) {
-          setStatus("Impossible de supprimer.", "error");
-        }
+      acts.append(see);
+      o.extra.forEach(function (b) {
+        acts.append(b);
       });
-      row.append(t, edit, del);
-      listBox.append(row);
+      r.append(acts);
+      listBox.append(r);
+    }
+    function mk(label, cls, fn) {
+      var b = el("button", "an-btn" + (cls ? " " + cls : ""), label);
+      b.type = "button";
+      b.addEventListener("click", fn);
+      return b;
+    }
+    BUILTIN.forEach(function (id) {
+      var info = builtinInfo(id);
+      if (!info) return;
+      row({
+        id: id,
+        title: algoTitle(id, "fr"),
+        group: GROUP_OF[info.mode] || "Tableaux",
+        count: "∞",
+        builtin: true,
+        extra: [
+          mk("Dupliquer pour modifier", "", function () {
+            current = { id: "", steps: null, doc: null };
+            loadIntoForm({
+              title_fr: algoTitle(id, "fr") + " (copie)",
+              title_ar: "",
+              group: info.mode === "sort" ? "tris" : info.mode === "search" ? "recherche" : "tableaux",
+              group_fr: "",
+              group_ar: "",
+              mode: info.mode === "sort" || info.mode === "search" ? info.mode : "other",
+              python: info.python,
+              algo: info.algo,
+              map: info.map,
+              index_vars: [],
+              zone: [],
+              variantsText: info.start.join(" ") + (info.mode === "search" && info.target != null ? " | x=" + info.target : ""),
+              detail: false,
+            });
+            setStatus("Copie de « " + algoTitle(id, "fr") + " » chargée : change le nom de la fonction (1re ligne), puis Générer l’aperçu.");
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+          }),
+        ],
+      });
     });
+    stored.forEach(function (d) {
+      row({
+        id: d.id,
+        title: d.title_fr || d.id,
+        group: d.group_fr || d.group || "",
+        count: (d.variants || []).length,
+        builtin: false,
+        extra: [
+          mk("Modifier", "", function () {
+            current = { id: d.id, steps: null, doc: null };
+            loadIntoForm(normalizeAnimJson(d));
+            if (d.map && d.map.length) renderMap(d.map);
+            setStatus("« " + (d.title_fr || d.id) + " » chargée : modifie puis Générer l’aperçu.");
+            form.scrollIntoView({ behavior: "smooth", block: "start" });
+          }),
+          mk("Supprimer", "is-danger", async function () {
+            if (!confirm("Supprimer « " + (d.title_fr || d.id) + " » ?")) return;
+            try {
+              await sdk.deleteDoc(sdk.doc(db, "animations", d.id));
+              await loadList();
+            } catch (e) {
+              setStatus("Impossible de supprimer.", "error");
+            }
+          }),
+        ],
+      });
+    });
+    if (!stored.length) listBox.append(el("p", "up-hint", "Aucune animation ajoutée pour l’instant : seules les 6 intégrées existent. Ajoute-en avec le formulaire ci-dessous."));
   }
 
   fill("sort");
