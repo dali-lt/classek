@@ -411,3 +411,22 @@ body.dt-lock { overflow: hidden; }
   #signedIn > .up-tabs { left: 18px; top: 96px; }
 }
 @media (min-width: 900px) and (max-width: 1500px) { .up-wrap { padding-inline-start: 112px; } }
+
+/* ===== A4 pages for a devoir, right side = Réponse | Correction ===== */
+.dt-stage-body.is-devoir { grid-template-columns: minmax(0, 740px) minmax(340px, 1fr); }
+.dt-stage-left { overflow-x: auto; }
+.dt-a4w { display: grid; gap: 8px; width: 680px; max-width: none; margin: 0 auto; }
+.dt-a4h { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 0 4px; font-size: 12.5px; color: #3a4668; }
+.dt-a4 { width: 680px; min-height: 962px; box-sizing: border-box; padding: 36px 46px 40px; background: #fff; color: #111; box-shadow: 0 2px 4px rgba(1, 9, 45, 0.12), 0 14px 34px rgba(1, 9, 45, 0.16); position: relative; }
+.dt-a4-ta { width: 100%; min-height: 880px; border: 0 !important; outline: 0; resize: vertical; background: transparent !important; box-shadow: none !important; padding: 0 !important; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #111; }
+.dt-a4-ta:focus { outline: 0; box-shadow: none; }
+.dt-a4-prev { font-size: 13px; line-height: 1.45; }
+.dt-a4-prev[hidden], .dt-a4-ta[hidden] { display: none; }
+.dt-seg { display: inline-grid; grid-auto-flow: column; gap: 3px; padding: 3px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dfe6f2; }
+.dt-seg button { border: 0; background: none; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 700; color: #3a4668; cursor: pointer; }
+.dt-seg button[aria-pressed="true"] { background: #01092d; color: #fff; }
+.dt-seg-w { justify-self: start; }
+.dt-seg-w button { padding: 8px 20px; font-size: 13.5px; }
+.dt-pcard[hidden] { display: none; }
+.dt-auto { padding: 8px 10px; border-radius: 12px; background: #fff8e1; color: #6a5200; }
+@media (max-width: 1200px) { .dt-stage-body.is-devoir { grid-template-columns: minmax(0, 1fr); overflow-y: auto; } .dt-stage-left { overflow-x: auto; } }
