@@ -156,7 +156,15 @@ export function tableNode(q, vals, onSet, o) {
   rows.forEach(function (rt, ri) {
     var tr = el("tr", "qt-row");
     var th = el("td", "qt-first");
-    th.append(el("span", "qt-n", String(ri + 1)), el("span", "qt-t", rt));
+    var tt = el("span", "qt-t");
+    String(rt == null ? "" : rt)
+      .split(/(`[^`]+`)/)
+      .forEach(function (part) {
+        if (!part) return;
+        if (part[0] === "`" && part.length > 2) tt.append(el("code", "", part.slice(1, -1)));
+        else tt.append(document.createTextNode(part.replace(/\*\*/g, "")));
+      });
+    th.append(el("span", "qt-n", String(ri + 1)), tt);
     tr.append(th);
     cols.forEach(function (c, ci) {
       var idx = ri * cols.length + ci;
