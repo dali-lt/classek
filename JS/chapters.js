@@ -15,6 +15,8 @@ import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOf
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
+import { renderResume, parseResume } from "./resume.js?v=1";
+import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=1";
 
 var STR = {
   fr: {
@@ -96,6 +98,7 @@ var STR = {
     dvTyText: "Réponse courte",
     dvTyCode: "Éditeur",
     dvTyGrid: "Tableau à cocher",
+    dvTyTable: "Tableau",
     dvPrev: "Étape précédente",
     dvNext: "Étape suivante",
     dvTypeHere: "Ta réponse…",
@@ -448,6 +451,7 @@ var STR = {
     dvTyText: "إجابة قصيرة",
     dvTyCode: "كود",
     dvTyGrid: "جدول اختيار",
+    dvTyTable: "جدول",
     dvPrev: "المرحلة السابقة",
     dvNext: "المرحلة التالية",
     dvTypeHere: "إجابتك…",
@@ -910,6 +914,20 @@ var tabs = {}; // chapterId -> "course" | "ex" | "notes": what the middle of the
 var notesWide = window.matchMedia("(min-width: 1101px)"); // wide: notes sit in a column on the right; narrower: they are a third tab
 var lessonOpen = {}; // chapterId -> the lesson is open (it is closed until the student asks)
 var sectionOpen = {}; // "chapterId#index" -> that lesson section is open
+var courseMode = {}; // chapterId -> "resume" | "full": what the Course tab shows when the chapter has a résumé
+var NOTES_OPEN_KEY = "cl.notesOpen";
+function notesOpenGet() {
+  try {
+    return window.localStorage.getItem(NOTES_OPEN_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+function notesOpenSet(on) {
+  try {
+    window.localStorage.setItem(NOTES_OPEN_KEY, on ? "1" : "0");
+  } catch (e) {}
+}
 var revealed = {};
 var solutions = {}; // "chapterId/exId" -> text
 var rowError = {};
@@ -7314,6 +7332,7 @@ function dvAnsWrite(chId, obj) {
 }
 function dvFilled(q, v) {
   if (v === undefined || v === null || v === "") return 0;
+  if (q.type === "table") return tableFilled(q, v);
   if (q.type === "grid") {
     var n = (q.rows || []).length || 1;
     var c = Array.isArray(v) ? v.filter(function (x) { return x !== null && x !== undefined && Number(x) >= 0; }).length : 0;
@@ -7500,6 +7519,10 @@ function dvRight(q, val, ans) {
 function dvQuestions(ch, ex) {
   var qs = ex.questions;
   if (!Array.isArray(qs) || !qs.length) return null;
+  // a "table" whose lines are read from the statement ("- (a) …"): the lines are taken from there
+  qs = qs.map(function (q) {
+    return q && q.type === "table" && !(q.rows || []).length && q.rowsFrom === "statement" ? Object.assign({}, q, { rows: extractRows(ex.statement) }) : q;
+  });
   var ar = ctx.getLang() === "ar";
   var all = dvAnsRead(ch.id);
   var mine = all[ex.id] || {};
@@ -7513,7 +7536,7 @@ function dvQuestions(ch, ex) {
   var clearMarks = function () {
     Object.keys(rows).forEach(function (k) {
       rows[k].classList.remove("is-ok", "is-ko");
-      rows[k].querySelectorAll(".dv-gr-row").forEach(function (g) {
+      rows[k].querySelectorAll(".dv-gr-row, .qt-row").forEach(function (g) {
         g.classList.remove("is-ok", "is-ko");
       });
     });
@@ -7523,7 +7546,7 @@ function dvQuestions(ch, ex) {
     goods.forEach(function (g) {
       g.remove();
     });
-    box.querySelectorAll(".dv-gr-good").forEach(function (g) {
+    box.querySelectorAll(".dv-gr-good, .qt-good").forEach(function (g) {
       g.remove();
     });
     goods = [];
@@ -7532,7 +7555,7 @@ function dvQuestions(ch, ex) {
     save();
     clearMarks();
   };
-  var TYPE_LABEL = { grid: "dvTyGrid", select: "dvTyChoice", multi: "dvTyMulti", radio: "dvTyRadio", tf: "dvTyTf", text: "dvTyText", code: "dvTyCode" };
+  var TYPE_LABEL = { table: "dvTyTable", grid: "dvTyGrid", select: "dvTyChoice", multi: "dvTyMulti", radio: "dvTyRadio", tf: "dvTyTf", text: "dvTyText", code: "dvTyCode" };
   qs.forEach(function (q, i) {
     var row = el("div", "dv-q");
     rows[q.id] = row;
@@ -7587,6 +7610,15 @@ function dvQuestions(ch, ex) {
         list.append(b);
       });
       row.append(list);
+    } else if (q.type === "table") {
+      // a table: the statement of each line, then one typed column per kind of answer
+      var tv = Array.isArray(mine[q.id]) ? mine[q.id].slice() : [];
+      row.append(
+        tableNode(q, tv, function () {
+          mine[q.id] = tv.slice();
+          changed();
+        }, { ar: ar }),
+      );
     } else if (q.type === "grid") {
       // a table to tick: one choice per line (e.g. "Valide / Invalide")
       var cols = (ar && q.cols_ar ? q.cols_ar : q.cols) || [];
@@ -7689,6 +7721,18 @@ function dvQuestions(ch, ex) {
         var n = 0;
         var m = 0;
         qs.forEach(function (q) {
+          if (q.type === "table") {
+            var sc = tableScore(q, mine[q.id], ans[q.id]);
+            if (!sc.m) return;
+            var trs = rows[q.id].querySelectorAll(".qt-row");
+            sc.rows.forEach(function (ok, ri) {
+              if (ok !== null && trs[ri]) trs[ri].classList.add(ok ? "is-ok" : "is-ko");
+            });
+            n += sc.n;
+            m += sc.m;
+            rows[q.id].classList.add(sc.n === sc.m ? "is-ok" : "is-ko");
+            return;
+          }
           if (q.type === "grid") {
             var want = Array.isArray(ans[q.id]) ? ans[q.id] : [];
             var have = Array.isArray(mine[q.id]) ? mine[q.id] : [];
@@ -7729,6 +7773,17 @@ function dvQuestions(ch, ex) {
     qs.forEach(function (q) {
       var a = lastAns[q.id];
       if (a === undefined || a === null || !rows[q.id].classList.contains("is-ko")) return;
+      if (q.type === "table") {
+        rows[q.id].querySelectorAll(".qt-row.is-ko").forEach(function (g) {
+          var ri = Array.prototype.indexOf.call(rows[q.id].querySelectorAll(".qt-row"), g);
+          var gr = el("tr", "qt-good");
+          var gtd = el("td", "", "✓ " + (tableGood(q, a, ri, ar) || "—"));
+          gtd.colSpan = 99;
+          gr.append(gtd);
+          g.after(gr);
+        });
+        return;
+      }
       if (q.type === "grid") {
         var gcols = (ar && q.cols_ar ? q.cols_ar : q.cols) || [];
         rows[q.id].querySelectorAll(".dv-gr-row.is-ko").forEach(function (g) {
@@ -7923,9 +7978,10 @@ function renderView(view, ch) {
   var wide = notesWide.matches;
   var listKind = ch.kind === "serie" || ch.kind === "devoir"; // series and devoirs have no notes column
   var prat = ch.kind === "devoir" && ch.session === "pratique";
-  var side = wide && (!listKind || prat);
-  view.className = "ch-grid" + (side ? " has-side" : "");
   var tab = curTab(ch);
+  // the Course tab: the notes column is optional (a button opens and closes it); elsewhere it stays as before
+  var side = wide && (!listKind || prat) && (tab !== "course" || notesOpenGet());
+  view.className = "ch-grid" + (side ? " has-side" : "");
   syncRail(ch, "chapter");
 
   var main = el("div", "ch-main");
@@ -7968,7 +8024,61 @@ function renderView(view, ch) {
   main.append(slot, hero);
 
   if (tab === "course") {
-    main.append(lessonBlock(ch, true));
+    var rsData = parseResume(ch.resume);
+    var mode = rsData ? courseMode[ch.id] || "resume" : "full";
+    var bar = el("div", "rs-bar");
+    if (rsData) {
+      var seg = el("div", "rs-seg");
+      [
+        ["resume", ctx.getLang() === "ar" ? "ملخص" : "Résumé"],
+        ["full", ctx.getLang() === "ar" ? "الدرس كامل" : "Cours complet"],
+      ].forEach(function (m) {
+        var b = el("button", mode === m[0] ? "is-on" : "", m[1]);
+        b.type = "button";
+        b.setAttribute("aria-pressed", mode === m[0] ? "true" : "false");
+        b.addEventListener("click", function () {
+          courseMode[ch.id] = m[0];
+          render();
+        });
+        seg.append(b);
+      });
+      bar.append(seg);
+    }
+    if (wide && !listKind) {
+      var nb = el("button", "rs-notes-btn" + (side ? " is-on" : ""), t("tabNotes") + " · " + notesOf(ch.id).length);
+      nb.type = "button";
+      nb.setAttribute("aria-pressed", side ? "true" : "false");
+      nb.addEventListener("click", function () {
+        notesOpenSet(!side);
+        render();
+      });
+      bar.append(nb);
+    }
+    if (bar.childNodes.length) main.append(bar);
+    if (mode === "resume") {
+      main.append(
+        renderResume(ch, rsData, {
+          lang: ctx.getLang(),
+          onFull: function (title) {
+            // jump to the matching section of the full lesson, open
+            var secs = lessonSections(ch.rappel);
+            var want = String(title).trim().toLowerCase();
+            for (var i = 0; i < secs.length; i++) {
+              if (lessonKind(secs[i].title, secs[i].body).title.trim().toLowerCase() === want) {
+                sectionOpen[ch.id + "#" + i] = true;
+                break;
+              }
+            }
+            courseMode[ch.id] = "full";
+            render();
+            window.requestAnimationFrame(function () {
+              var o = document.querySelector("details.lesson-card[open]");
+              if (o) o.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          },
+        }),
+      );
+    } else main.append(lessonBlock(ch, true));
   }
   else if (tab === "notes") main.append(notesSection(ch, false));
   else {
@@ -7990,7 +8100,7 @@ function renderView(view, ch) {
           window.removeEventListener("resize", alignSide);
           return;
         }
-        var target = main.querySelector(prat ? ".pp-box" : ".ex-parcours, .ch-block, .ch-lesson, .ch-content");
+        var target = main.querySelector(prat ? ".pp-box" : ".ex-parcours, .rs-root > :first-child, .ch-block, .ch-lesson, .ch-content");
         if (!target) return;
         aside.style.marginTop = "0px";
         var d = target.getBoundingClientRect().top - aside.getBoundingClientRect().top;
