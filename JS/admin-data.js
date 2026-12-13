@@ -2,7 +2,7 @@
    For each item: see it on the site, edit the simple things (titles, order, published, statements, hints, solutions, quiz questions),
    replace it by a new .json file, download it as .json, hide / publish it, delete it.
    Storage (same as the uploader): chapters/{id}, chapters/{id}/exercises/{exId}, chapters/{id}/exercises/{exId}/private/solution, tests/placement. */
-import { TABLE_KINDS, extractRows, tableCols, emptyAnswers, tableNode } from "./qtable.js?v=1";
+import { TABLE_KINDS, extractRows, tableCols, emptyAnswers, tableNode } from "./qtable.js?v=2";
 
 function el(tag, cls, text) {
   var n = document.createElement(tag);
