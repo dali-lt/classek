@@ -1131,6 +1131,8 @@ export function initDataAdmin(ctx) {
         part: d.part,
         part_title: d.part_title,
         part_title_ar: d.part_title_ar,
+        desc: d.desc,
+        desc_ar: d.desc_ar,
         weight: d.weight,
         serieLevel: d.kind === "serie" ? d.serieLevel : undefined,
         topics: d.topics,
@@ -1413,6 +1415,18 @@ export function initDataAdmin(ctx) {
     f.published.checked = !!d.published;
     var grid = el("div", "dt-grid");
     grid.append(field("Titre", f.title), field("Titre (arabe)", f.title_ar), field("Ordre", f.order));
+    if (k === "chapter") {
+      f.desc = area(d.desc, 3);
+      f.desc.maxLength = 260;
+      f.desc_ar = area(d.desc_ar, 3);
+      f.desc_ar.maxLength = 260;
+      f.desc_ar.dir = "rtl";
+      var dW = field("Explication sous le titre (2 à 3 lignes)", f.desc, "Affichée sur la carte du chapitre. Vide : les premières phrases du cours sont utilisées.");
+      dW.classList.add("dt-wide");
+      var dW2 = field("Explication (arabe)", f.desc_ar);
+      dW2.classList.add("dt-wide");
+      grid.append(dW, dW2);
+    }
     var pubW = el("label", "dt-f dt-chk");
     pubW.append(f.published, el("span", "", "Publié (visible par les élèves)"));
     grid.append(pubW);
@@ -1669,7 +1683,11 @@ export function initDataAdmin(ctx) {
           published: f.published.checked,
           updatedAt: sdk.serverTimestamp(),
         };
-        if (k === "chapter") upd.rappel = joinLesson(secs);
+        if (k === "chapter") {
+          upd.rappel = joinLesson(secs);
+          upd.desc = f.desc.value.trim().slice(0, 260);
+          upd.desc_ar = f.desc_ar.value.trim().slice(0, 260);
+        }
         if (k === "serie") {
           var lv = Math.round(Number(f.serieLevel.value));
           if (!(lv >= 1 && lv <= 4)) throw new Error("le niveau d’une série va de 1 à 4");

@@ -256,6 +256,13 @@ var STR = {
     resumeNone: "Les premiers exercices arrivent bientôt.",
     partN: "Partie {n}",
     doneOf: "{d} / {n} exercices",
+    chSearch: "Chercher un chapitre…",
+    chNoMatch: "Aucun chapitre ne correspond.",
+    chGroupCount: "{d} / {n} chapitres",
+    chExN: "{n} exercices",
+    chDoing: "{d} sur {n} exercices faits",
+    chPrev: "Précédent",
+    chNext: "Suivant",
     exLocked: "Termine l’exercice précédent pour débloquer celui-ci",
     weightCore: "Essentiel",
     weightMajor: "Important",
@@ -601,6 +608,13 @@ var STR = {
     resumeNone: "أول التمارين جاية قريب.",
     partN: "الجزء {n}",
     doneOf: "{d} / {n} تمارين",
+    chSearch: "ابحث عن درس…",
+    chNoMatch: "ما فما حتى درس يطابق بحثك.",
+    chGroupCount: "{d} / {n} دروس",
+    chExN: "{n} تمارين",
+    chDoing: "{d} من {n} تمارين مكمّلة",
+    chPrev: "السابق",
+    chNext: "التالي",
     exLocked: "كمّل التمرين اللي قبل باش يتفتح هذا",
     weightCore: "أساسي",
     weightMajor: "مهم",
@@ -3525,6 +3539,220 @@ function chapterCard(ch) {
   return card;
 }
 
+
+/* ---------- chapters as sliders: one row per part of the programme ---------- */
+var TILE_ICON = {
+  book: '<path d="M12 6.4C10.4 5.2 8.3 4.6 5.4 4.6H3.5v13.9h1.9c2.9 0 5 .6 6.6 1.8 1.6-1.2 3.7-1.8 6.6-1.8h1.9V4.6h-1.9c-2.9 0-5 .6-6.6 1.8z"/><path d="M12 6.4v13.9"/>',
+  HTML: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 6l-3 12"/>',
+  CSS: '<path d="M12 3 3 8l9 5 9-5z"/><path d="m3 13 9 5 9-5"/>',
+  JS: '<path d="M13 3 5 13h6l-1 8 8-10h-6z"/>',
+  PHP: '<rect x="4" y="4" width="16" height="6" rx="2"/><rect x="4" y="14" width="16" height="6" rx="2"/><path d="M8 7h.01M8 17h.01"/>',
+  SQL: '<ellipse cx="12" cy="6" rx="7" ry="3"/><path d="M5 6v6c0 1.7 3.1 3 7 3s7-1.3 7-3V6"/><path d="M5 12v6c0 1.7 3.1 3 7 3s7-1.3 7-3v-6"/>',
+  check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  go: '<path d="m9 6 6 6-6 6"/>',
+};
+function tileSvg(name, size) {
+  var span = el("span", "tile-svg");
+  span.innerHTML =
+    '<svg viewBox="0 0 24 24" width="' + size + '" height="' + size + '" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">' +
+    (TILE_ICON[name] || TILE_ICON.book) +
+    "</svg>"; // static, trusted SVG
+  return span;
+}
+/* the short text under the title: written in the admin (desc), otherwise the first sentences of the lesson */
+function chapterBlurb(ch) {
+  var ar = ctx.getLang() === "ar";
+  var own = ar ? ch.desc_ar || "" : ch.desc || "";
+  if (own.trim()) return own.trim();
+  if (ar) return "";
+  var secs = lessonSections(ch.rappel);
+  for (var i = 0; i < secs.length; i++) {
+    var lines = secs[i].body.split("\n");
+    var out = [];
+    var fence = false;
+    for (var j = 0; j < lines.length; j++) {
+      var l = lines[j].trim();
+      if (/^```/.test(l)) {
+        fence = !fence;
+        continue;
+      }
+      if (fence || !l) {
+        if (out.length) break;
+        continue;
+      }
+      if (/^(\||#|>|[-*+]\s|\d+[.)]\s)/.test(l)) {
+        if (out.length) break;
+        continue;
+      }
+      out.push(l.replace(/\*\*/g, "").replace(/`/g, ""));
+    }
+    var txt = out.join(" ").trim();
+    if (txt.length > 20) return txt.length > 150 ? txt.slice(0, 147).trimEnd() + "…" : txt;
+  }
+  return "";
+}
+function chapterTile(ch) {
+  var total = Number(ch.exerciseCount) || 0;
+  var done = doneCount(ch);
+  var nNotes = notesOf(ch.id).length;
+  var title = ctx.getLang() === "ar" && ch.title_ar ? ch.title_ar : ch.title;
+  var soon = total === 0;
+  var state = total > 0 && done >= total ? "is-done" : done > 0 ? "is-doing" : "is-idle";
+  var tile = el("button", "ch-tile " + state + (soon ? " is-soon" : ""));
+  tile.type = "button";
+  tile.disabled = soon;
+  tile.dataset.q = (String(title || "") + " " + String(ch.title || "")).toLowerCase();
+  var tech = techOf(ch);
+  var ic = el("span", "tile-ic");
+  ic.append(tileSvg(tech || "book", 22));
+  var h = el("b", "tile-t", title || "");
+  h.setAttribute("dir", "auto");
+  var blurb = chapterBlurb(ch);
+  var foot = el("span", "tile-ft");
+  var meta;
+  if (soon) meta = el("span", "tile-m", t("soon"));
+  else if (state === "is-doing") meta = el("span", "tile-m tile-pill", tf("chDoing", { d: done, n: total }));
+  else meta = el("span", "tile-m", tf("chExN", { n: total }) + (nNotes ? " · " + notesLabel(nNotes) : ""));
+  var go = el("span", "tile-go");
+  go.append(tileSvg(state === "is-done" ? "check" : "go", 18));
+  foot.append(meta, go);
+  tile.append(ic, h);
+  if (blurb) {
+    var d = el("span", "tile-d", blurb);
+    d.setAttribute("dir", "auto");
+    tile.append(d);
+  }
+  tile.append(foot);
+  tile.addEventListener("click", function () {
+    openChapter(ch.id);
+  });
+  return tile;
+}
+function chapterSlides(host, shown) {
+  host.classList.add("is-slides");
+  var ar = ctx.getLang() === "ar";
+  // groups: by the title of the part (chapters of the same part may not be next to each other in the list)
+  var groups = [];
+  var byKey = {};
+  shown.forEach(function (c) {
+    var pt = ar && c.part_title_ar ? c.part_title_ar : c.part_title || "";
+    var key = String(pt || "").trim().toLowerCase();
+    var g = byKey[key];
+    if (!g) {
+      g = { title: pt, items: [], node: null };
+      byKey[key] = g;
+      groups.push(g);
+    }
+    g.items.push(c);
+  });
+  var bar = el("div", "sl-bar");
+  var search = el("label", "sl-search");
+  var sIn = el("input");
+  sIn.type = "search";
+  sIn.placeholder = t("chSearch");
+  sIn.setAttribute("aria-label", t("chSearch"));
+  search.insertAdjacentHTML(
+    "afterbegin",
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>',
+  );
+  search.append(sIn);
+  var jumps = el("div", "sl-jumps");
+  bar.append(search);
+  if (groups.length > 1) bar.append(jumps);
+  host.append(bar);
+  var empty = el("p", "sl-empty", t("chNoMatch"));
+  empty.hidden = true;
+  var secs = [];
+  groups.forEach(function (g, gi) {
+    var sec = el("section", "sl-sec");
+    var head = el("div", "sl-head");
+    var nn = el("span", "sl-n", String(gi + 1));
+    var doneN = g.items.filter(function (c) {
+      var tot = Number(c.exerciseCount) || 0;
+      return tot > 0 && doneCount(c) >= tot;
+    }).length;
+    var arrows = el("span", "sl-arrows");
+    var prev = el("button", "sl-arrow");
+    prev.type = "button";
+    prev.setAttribute("aria-label", t("chPrev"));
+    prev.append(tileSvg("go", 18));
+    prev.classList.add("is-prev");
+    var next = el("button", "sl-arrow");
+    next.type = "button";
+    next.setAttribute("aria-label", t("chNext"));
+    next.append(tileSvg("go", 18));
+    arrows.append(prev, next);
+    head.append(nn);
+    if (g.title) head.append(el("b", "sl-title", g.title));
+    head.append(el("small", "sl-count", tf("chGroupCount", { d: doneN, n: g.items.length })), el("span", "sl-line"), arrows);
+    var track = el("div", "sl-track");
+    g.items.forEach(function (c) {
+      track.append(chapterTile(c));
+    });
+    function sync() {
+      var max = track.scrollWidth - track.clientWidth - 2;
+      var pos = Math.abs(track.scrollLeft);
+      prev.disabled = pos <= 2;
+      next.disabled = pos >= max;
+      arrows.hidden = max <= 0 && pos <= 2;
+    }
+    function step(dir) {
+      var rtl = getComputedStyle(track).direction === "rtl";
+      track.scrollBy({ left: dir * (rtl ? -1 : 1) * Math.max(240, track.clientWidth * 0.85), behavior: "smooth" });
+    }
+    prev.addEventListener("click", function () {
+      step(-1);
+    });
+    next.addEventListener("click", function () {
+      step(1);
+    });
+    track.addEventListener("scroll", sync, { passive: true });
+    window.addEventListener("resize", sync);
+    sec.append(head, track);
+    host.append(sec);
+    g.node = sec;
+    g.sync = sync;
+    g.track = track;
+    secs.push(g);
+    var jb = el("button", "sl-jump");
+    jb.type = "button";
+    jb.append(el("span", "sl-jn", String(gi + 1)), document.createTextNode(g.title || t("tabChapters")));
+    jb.addEventListener("click", function () {
+      sec.scrollIntoView({ behavior: "smooth", block: "start" });
+    });
+    jumps.append(jb);
+  });
+  host.append(empty);
+  // after layout: arrows state, and the chapter in progress of each row is the first card shown
+  requestAnimationFrame(function () {
+    secs.forEach(function (g) {
+      g.sync();
+      var cur = g.track.querySelector(".ch-tile.is-doing");
+      if (cur && getComputedStyle(g.track).direction !== "rtl") {
+        g.track.scrollLeft = Math.max(0, cur.offsetLeft - g.track.offsetLeft - 4);
+        g.sync();
+      }
+    });
+  });
+  sIn.addEventListener("input", function () {
+    var q = sIn.value.trim().toLowerCase();
+    var any = false;
+    secs.forEach(function (g) {
+      var n = 0;
+      g.track.querySelectorAll(".ch-tile").forEach(function (tl) {
+        var ok = !q || tl.dataset.q.indexOf(q) >= 0;
+        tl.hidden = !ok;
+        if (ok) n++;
+      });
+      g.node.hidden = !n;
+      if (n) any = true;
+      g.track.scrollLeft = 0;
+      g.sync();
+    });
+    empty.hidden = any;
+  });
+}
+
 /* The back row above the list (only shown inside a subject) */
 function setBackRow(host, show) {
   var row = $("sChapterTabs");
@@ -4506,7 +4734,7 @@ function skeleton(kind) {
 
 function renderList(host, route) {
   host.textContent = "";
-  host.classList.remove("is-subjects", "is-sv");
+  host.classList.remove("is-subjects", "is-sv", "is-slides");
   var title = $("sChaptersTitle");
   if (title) title.hidden = false;
   if (S.loading || !ctx.ready()) {
@@ -4559,20 +4787,7 @@ function renderList(host, route) {
     message(host, "emptyTitle", "emptyText", false);
     return;
   }
-  var lastPart = null;
-  shown.forEach(function (c) {
-    // chapters grouped by part of the programme (when the chapter file says which part it belongs to)
-    if (c.part && c.part !== lastPart) {
-      var pt = ctx.getLang() === "ar" && c.part_title_ar ? c.part_title_ar : c.part_title;
-      if (pt) {
-        var head = el("h3", "part-title");
-        head.append(el("span", "part-num", String(c.part)), el("span", "", pt));
-        host.append(head);
-      }
-    }
-    lastPart = c.part || null;
-    host.append(chapterCard(c));
-  });
+  chapterSlides(host, shown);
 }
 
 /* ---------------- chapter page ---------------- */
