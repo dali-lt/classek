@@ -1149,6 +1149,14 @@ export function initDataAdmin(ctx) {
         points: d.points,
         published: !!d.published,
         rappel: d.rappel,
+        resume: (function (r) {
+          if (!r) return undefined;
+          try {
+            return typeof r === "string" ? JSON.parse(r) : r;
+          } catch (e) {
+            return undefined;
+          }
+        })(d.resume),
         intro: d.intro,
         intro_ar: d.intro_ar,
         quiz: d.quiz,
@@ -1426,6 +1434,21 @@ export function initDataAdmin(ctx) {
       var dW2 = field("Explication (arabe)", f.desc_ar);
       dW2.classList.add("dt-wide");
       grid.append(dW, dW2);
+      // résumé of the chapter (cards for the Résumé view): kept as a JSON text, checked when saving
+      var rsTxt = "";
+      if (d.resume) {
+        try {
+          rsTxt = JSON.stringify(typeof d.resume === "string" ? JSON.parse(d.resume) : d.resume, null, 2);
+        } catch (e) {
+          rsTxt = String(d.resume);
+        }
+      }
+      f.resume = area(rsTxt, 10);
+      f.resume.spellcheck = false;
+      f.resume.style.fontFamily = "ui-monospace, Menlo, Consolas, monospace";
+      var dW3 = field("Résumé (JSON, optionnel)", f.resume, "Cartes simples avec dessins pour l’onglet Cours. Vide : l’élève voit seulement le cours complet.");
+      dW3.classList.add("dt-wide");
+      grid.append(dW3);
     }
     var pubW = el("label", "dt-f dt-chk");
     pubW.append(f.published, el("span", "", "Publié (visible par les élèves)"));
@@ -1687,6 +1710,17 @@ export function initDataAdmin(ctx) {
           upd.rappel = joinLesson(secs);
           upd.desc = f.desc.value.trim().slice(0, 260);
           upd.desc_ar = f.desc_ar.value.trim().slice(0, 260);
+          var rsv = f.resume.value.trim();
+          if (rsv) {
+            var rso;
+            try {
+              rso = JSON.parse(rsv);
+            } catch (e) {
+              throw new Error("le résumé n’est pas un JSON valide (" + e.message + ")");
+            }
+            if (!rso || !Array.isArray(rso.sections) || !rso.sections.length) throw new Error("le résumé doit contenir une liste « sections »");
+            upd.resume = JSON.stringify(rso); // Firestore refuses lists inside lists: saved as text
+          } else upd.resume = "";
         }
         if (k === "serie") {
           var lv = Math.round(Number(f.serieLevel.value));

@@ -15,6 +15,7 @@ import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOf
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
+import { renderResume, parseResume } from "./resume.js?v=1";
 
 var STR = {
   fr: {
@@ -910,6 +911,20 @@ var tabs = {}; // chapterId -> "course" | "ex" | "notes": what the middle of the
 var notesWide = window.matchMedia("(min-width: 1101px)"); // wide: notes sit in a column on the right; narrower: they are a third tab
 var lessonOpen = {}; // chapterId -> the lesson is open (it is closed until the student asks)
 var sectionOpen = {}; // "chapterId#index" -> that lesson section is open
+var courseMode = {}; // chapterId -> "resume" | "full": what the Course tab shows when the chapter has a résumé
+var NOTES_OPEN_KEY = "cl.notesOpen";
+function notesOpenGet() {
+  try {
+    return window.localStorage.getItem(NOTES_OPEN_KEY) === "1";
+  } catch (e) {
+    return false;
+  }
+}
+function notesOpenSet(on) {
+  try {
+    window.localStorage.setItem(NOTES_OPEN_KEY, on ? "1" : "0");
+  } catch (e) {}
+}
 var revealed = {};
 var solutions = {}; // "chapterId/exId" -> text
 var rowError = {};
@@ -7923,9 +7938,10 @@ function renderView(view, ch) {
   var wide = notesWide.matches;
   var listKind = ch.kind === "serie" || ch.kind === "devoir"; // series and devoirs have no notes column
   var prat = ch.kind === "devoir" && ch.session === "pratique";
-  var side = wide && (!listKind || prat);
-  view.className = "ch-grid" + (side ? " has-side" : "");
   var tab = curTab(ch);
+  // the Course tab: the notes column is optional (a button opens and closes it); elsewhere it stays as before
+  var side = wide && (!listKind || prat) && (tab !== "course" || notesOpenGet());
+  view.className = "ch-grid" + (side ? " has-side" : "");
   syncRail(ch, "chapter");
 
   var main = el("div", "ch-main");
@@ -7968,7 +7984,61 @@ function renderView(view, ch) {
   main.append(slot, hero);
 
   if (tab === "course") {
-    main.append(lessonBlock(ch, true));
+    var rsData = parseResume(ch.resume);
+    var mode = rsData ? courseMode[ch.id] || "resume" : "full";
+    var bar = el("div", "rs-bar");
+    if (rsData) {
+      var seg = el("div", "rs-seg");
+      [
+        ["resume", ctx.getLang() === "ar" ? "ملخص" : "Résumé"],
+        ["full", ctx.getLang() === "ar" ? "الدرس كامل" : "Cours complet"],
+      ].forEach(function (m) {
+        var b = el("button", mode === m[0] ? "is-on" : "", m[1]);
+        b.type = "button";
+        b.setAttribute("aria-pressed", mode === m[0] ? "true" : "false");
+        b.addEventListener("click", function () {
+          courseMode[ch.id] = m[0];
+          render();
+        });
+        seg.append(b);
+      });
+      bar.append(seg);
+    }
+    if (wide && !listKind) {
+      var nb = el("button", "rs-notes-btn" + (side ? " is-on" : ""), t("tabNotes") + " · " + notesOf(ch.id).length);
+      nb.type = "button";
+      nb.setAttribute("aria-pressed", side ? "true" : "false");
+      nb.addEventListener("click", function () {
+        notesOpenSet(!side);
+        render();
+      });
+      bar.append(nb);
+    }
+    if (bar.childNodes.length) main.append(bar);
+    if (mode === "resume") {
+      main.append(
+        renderResume(ch, rsData, {
+          lang: ctx.getLang(),
+          onFull: function (title) {
+            // jump to the matching section of the full lesson, open
+            var secs = lessonSections(ch.rappel);
+            var want = String(title).trim().toLowerCase();
+            for (var i = 0; i < secs.length; i++) {
+              if (lessonKind(secs[i].title, secs[i].body).title.trim().toLowerCase() === want) {
+                sectionOpen[ch.id + "#" + i] = true;
+                break;
+              }
+            }
+            courseMode[ch.id] = "full";
+            render();
+            window.requestAnimationFrame(function () {
+              var o = document.querySelector("details.lesson-card[open]");
+              if (o) o.scrollIntoView({ behavior: "smooth", block: "start" });
+            });
+          },
+        }),
+      );
+    } else main.append(lessonBlock(ch, true));
   }
   else if (tab === "notes") main.append(notesSection(ch, false));
   else {
@@ -7990,7 +8060,7 @@ function renderView(view, ch) {
           window.removeEventListener("resize", alignSide);
           return;
         }
-        var target = main.querySelector(prat ? ".pp-box" : ".ex-parcours, .ch-block, .ch-lesson, .ch-content");
+        var target = main.querySelector(prat ? ".pp-box" : ".ex-parcours, .rs-root > :first-child, .ch-block, .ch-lesson, .ch-content");
         if (!target) return;
         aside.style.marginTop = "0px";
         var d = target.getBoundingClientRect().top - aside.getBoundingClientRect().top;
