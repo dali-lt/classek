@@ -9,6 +9,7 @@
     <link rel="stylesheet" href="CSS/style.css?v=49" />
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
+    <link rel="stylesheet" href="CSS/qtable.css?v=1" />
     <link rel="stylesheet" href="CSS/admin-upload.css?v=84" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -419,6 +420,8 @@
           points: Number(data.points) > 0 ? Number(data.points) : 0,
           published: opts.published !== undefined ? opts.published : visible(data),
           rappel: data.rappel || "",
+          // the résumé (cards for the Course tab) is saved as text: Firestore refuses lists inside lists
+          resume: data.resume && typeof data.resume === "object" && Array.isArray(data.resume.sections) ? JSON.stringify(data.resume) : "",
           quiz: Array.isArray(data.quiz) ? data.quiz : [],
           exerciseCount: data.exercises.length,
           // série: the intro of its banner and the level of each exercise (the cards show how they are spread)
@@ -707,7 +710,7 @@
       async function openData() {
         try {
           if (!dataUi) {
-            var m = await import("./JS/admin-data.js?v=12");
+            var m = await import("./JS/admin-data.js?v=14");
             dataUi = m.initDataAdmin({
               sdk: sdk,
               db: db,

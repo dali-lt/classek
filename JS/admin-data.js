@@ -2,6 +2,7 @@
    For each item: see it on the site, edit the simple things (titles, order, published, statements, hints, solutions, quiz questions),
    replace it by a new .json file, download it as .json, hide / publish it, delete it.
    Storage (same as the uploader): chapters/{id}, chapters/{id}/exercises/{exId}, chapters/{id}/exercises/{exId}/private/solution, tests/placement. */
+import { TABLE_KINDS, extractRows, tableCols, emptyAnswers, tableNode } from "./qtable.js?v=1";
 
 function el(tag, cls, text) {
   var n = document.createElement(tag);
@@ -166,7 +167,8 @@ var Q_TYPES = [
   ["tf", "Vrai / Faux"],
   ["text", "Réponse courte (texte)"],
   ["code", "Éditeur de code"],
-  ["grid", "Tableau à cocher"],
+  ["table", "Tableau (colonnes au choix)"],
+  ["grid", "Tableau à cocher (simple)"],
 ];
 function lines(v) {
   return String(v || "")
@@ -206,6 +208,9 @@ function previewQuestion(q, n, ans, showAnswer) {
       list.append(b);
     });
     row.append(list);
+  } else if (q.type === "table") {
+    var tvals = showAnswer && Array.isArray(ans) ? ans.slice() : [];
+    row.append(tableNode(q, tvals, function () {}, {}));
   } else if (q.type === "grid") {
     var grid = el("div", "dv-grid");
     (q.rows || []).forEach(function (rt, ri) {
@@ -380,6 +385,16 @@ function answerControl(it, onChange) {
       onChange();
     });
     box.append(field("Réponses acceptées (une par ligne ; majuscules et espaces ignorés)", tt));
+  } else if (q.type === "table") {
+    var nCells = (q.rows || []).length * tableCols(q).length;
+    var tv = Array.isArray(it.ans) && it.ans.length === nCells ? it.ans.slice() : emptyAnswers(q);
+    box.append(
+      el("div", "dt-fl", "Bonne réponse de chaque case (une case texte vide n’est pas corrigée ; « a | b » = deux réponses acceptées)"),
+      tableNode(q, tv, function () {
+        it.ans = tv.slice();
+        onChange();
+      }, {})
+    );
   } else if (q.type === "grid") {
     var cur2 = Array.isArray(it.ans) ? it.ans.slice() : [];
     var gw = el("div", "dt-multi");
@@ -410,6 +425,146 @@ function answerControl(it, onChange) {
   } else {
     box.append(el("p", "up-hint", "Une zone de code n’est pas corrigée automatiquement : l’élève la compare à la correction."));
   }
+  return box;
+}
+
+
+// editor of a "Tableau" field: the lines (typed by hand or read from the statement) and its typed columns
+function tableEditor(q, statement, onChange, onShape) {
+  var box = el("div", "qte");
+  if (!Array.isArray(q.rows)) q.rows = [];
+  if (!q.rows.length && q.rowsFrom === "statement") q.rows = extractRows(statement);
+  if (!q.rows.length) q.rows = ["", ""];
+  var shape = function () {
+    onShape();
+    onChange();
+  };
+  // first column: the statement of each line
+  var hd = input(q.rowHeader || "Énoncé");
+  hd.addEventListener("input", function () {
+    q.rowHeader = hd.value;
+    onChange();
+  });
+  box.append(field("Titre de la 1re colonne (l’énoncé de chaque ligne)", hd));
+
+  /* lines */
+  var rowsBox = el("div", "qte-rows");
+  var src = el("select", "dt-in");
+  [["manual", "À la main (je choisis le nombre)"], ["statement", "Depuis l’énoncé du tableau : - (a) … - (b) …"]].forEach(function (p) {
+    var o = el("option", "", p[1]);
+    o.value = p[0];
+    src.append(o);
+  });
+  src.value = q.rowsFrom === "statement" ? "statement" : "manual";
+  var nIn = input(String((q.rows || []).length), "number");
+  nIn.min = "1";
+  nIn.max = "30";
+  var reread = btn("Relire l’énoncé", "", function () {
+    var got = extractRows(statement);
+    if (!got.length) {
+      hint.textContent = "Aucune ligne trouvée dans l’énoncé (écris-les sous la forme « - (a) … » une par ligne).";
+      return;
+    }
+    q.rows = got;
+    hint.textContent = got.length + " lignes lues dans l’énoncé.";
+    nIn.value = String(got.length);
+    paintRows();
+    shape();
+  });
+  var hint = el("p", "up-hint", "");
+  var srcRow = el("div", "qte-src");
+  srcRow.append(field("Lignes du tableau", src), field("Nombre de lignes", nIn), reread);
+  var syncMode = function () {
+    var st = src.value === "statement";
+    nIn.disabled = st;
+    reread.hidden = !st;
+  };
+  src.addEventListener("change", function () {
+    q.rowsFrom = src.value;
+    syncMode();
+    if (src.value === "statement") reread.click();
+    else onChange();
+  });
+  nIn.addEventListener("change", function () {
+    var n = Math.max(1, Math.min(30, Math.round(Number(nIn.value)) || 1));
+    nIn.value = String(n);
+    while (q.rows.length < n) q.rows.push("");
+    q.rows.length = n;
+    paintRows();
+    shape();
+  });
+  function paintRows() {
+    rowsBox.textContent = "";
+    q.rows.forEach(function (r, i) {
+      var line = el("div", "qte-row");
+      var t = input(r);
+      t.placeholder = "Texte de la ligne " + (i + 1);
+      t.addEventListener("input", function () {
+        q.rows[i] = t.value;
+        onChange();
+      });
+      line.append(el("span", "dv-gr-n", String(i + 1)), t);
+      rowsBox.append(line);
+    });
+  }
+  box.append(srcRow, hint, rowsBox);
+  syncMode();
+  paintRows();
+
+  /* typed columns */
+  var colsBox = el("div", "qte-cols");
+  function paintCols() {
+    colsBox.textContent = "";
+    q.cols.forEach(function (c, i) {
+      var card = el("div", "qte-col");
+      var lab = input(c.label || "");
+      lab.placeholder = "Titre de la colonne " + (i + 2);
+      lab.addEventListener("input", function () {
+        c.label = lab.value;
+        onChange();
+      });
+      var kind = el("select", "dt-in");
+      TABLE_KINDS.forEach(function (k) {
+        var o = el("option", "", k[1]);
+        o.value = k[0];
+        kind.append(o);
+      });
+      kind.value = c.kind || "text";
+      kind.addEventListener("change", function () {
+        c.kind = kind.value;
+        if (c.kind === "select" && !(c.options || []).length) c.options = ["", ""];
+        paintCols();
+        shape();
+      });
+      var rm = el("button", "dt-mini is-danger", "✕");
+      rm.type = "button";
+      rm.title = "Supprimer cette colonne";
+      rm.disabled = q.cols.length <= 1;
+      rm.addEventListener("click", function () {
+        q.cols.splice(i, 1);
+        paintCols();
+        shape();
+      });
+      card.append(lab, kind, rm);
+      if (c.kind === "select") {
+        var ta = area((c.options || []).join("\n"), 3);
+        ta.placeholder = "Un choix par ligne";
+        ta.addEventListener("input", function () {
+          c.options = lines(ta.value);
+          onChange();
+        });
+        card.append(ta);
+      }
+      colsBox.append(card);
+    });
+  }
+  paintCols();
+  var addCol = btn("+ Ajouter une colonne", "", function () {
+    q.cols.push({ label: "", kind: "check" });
+    paintCols();
+    shape();
+  });
+  box.append(el("div", "dt-fl", "Autres colonnes : un titre et un type de réponse pour chacune"), colsBox, addCol);
   return box;
 }
 
@@ -545,9 +700,17 @@ function questionEditor(questions, answers, statement, meta) {
         var old = q.type;
         q.type = type.value;
         if (OPT.indexOf(q.type) >= 0 && !(q.options || []).length) q.options = ["", ""];
+        if (q.type === "table") {
+          var okCols = Array.isArray(q.cols) && q.cols.length && typeof q.cols[0] === "object";
+          q.cols = okCols ? q.cols : [{ label: "Valide", kind: "check" }, { label: "Justification", kind: "text" }];
+          q.rows = Array.isArray(q.rows) && q.rows.length && okCols ? q.rows : extractRows(statement);
+          q.rowsFrom = q.rows.length ? "statement" : "manual";
+          if (!q.rows.length) q.rows = ["", ""];
+          q.rowHeader = q.rowHeader || "Énoncé";
+        }
         if (q.type === "grid") {
-          q.cols = q.cols && q.cols.length ? q.cols : ["Valide", "Invalide"];
-          q.rows = q.rows && q.rows.length ? q.rows : [""];
+          q.cols = q.cols && q.cols.length && typeof q.cols[0] === "string" ? q.cols : ["Valide", "Invalide"];
+          q.rows = q.rows && q.rows.length && typeof q.cols[0] === "string" ? q.rows : [""];
         }
         // the right answer stays only when it still fits the new style
         var keep = old !== q.type && OPT.indexOf(old) >= 0 && OPT.indexOf(q.type) >= 0 && old !== "multi" && q.type !== "multi";
@@ -564,6 +727,12 @@ function questionEditor(questions, answers, statement, meta) {
           });
           body.append(field("Choix (un par ligne)", ta));
         }
+        if (q.type === "table")
+          body.append(
+            tableEditor(q, statement, refreshPrev, function () {
+              it.ans = undefined; // the shape of the table changed: the old right answers no longer fit
+            })
+          );
         if (q.type === "grid") {
           var tc = area((q.cols || []).join("\n"), 3);
           var tr = area((q.rows || []).join("\n"), 4);
@@ -640,13 +809,36 @@ function questionEditor(questions, answers, statement, meta) {
               problem = tag + "la bonne réponse ne correspond plus à un choix";
           }
         }
-        if (q.type === "grid") {
+        if (q.type === "table") {
+          var tcols = tableCols(q);
+          q.cols = tcols;
+          q.rows = (q.rows || []).map(function (r) {
+            return String(r || "").trim();
+          });
+          if (!problem && (!q.rows.length || q.rows.some(function (r) { return !r; }))) problem = tag + "le tableau a besoin d’au moins 1 ligne, sans ligne vide";
+          if (!problem && !tcols.length) problem = tag + "le tableau a besoin d’au moins 1 colonne en plus de l’énoncé";
+          tcols.forEach(function (c) {
+            c.label = String(c.label || "").trim();
+            if (!c.label && !problem) problem = tag + "une colonne n’a pas de titre";
+            if (c.kind === "select") {
+              c.options = (c.options || []).filter(Boolean);
+              if (c.options.length < 2 && !problem) problem = tag + "la colonne « " + c.label + " » (liste) a besoin d’au moins 2 choix";
+            } else delete c.options;
+          });
+          q.rowHeader = String(q.rowHeader || "Énoncé").trim() || "Énoncé";
+          if (q.rowsFrom !== "statement") q.rowsFrom = "manual";
+          if (it.ans !== undefined && (!Array.isArray(it.ans) || it.ans.length !== q.rows.length * tcols.length)) it.ans = undefined;
+        } else if (q.type === "grid") {
           q.cols = (q.cols || []).filter(Boolean);
           q.rows = (q.rows || []).filter(Boolean);
           if ((q.cols.length < 2 || !q.rows.length) && !problem) problem = tag + "un tableau a besoin d’au moins 2 colonnes et 1 ligne";
         } else {
           delete q.cols;
           delete q.rows;
+        }
+        if (q.type !== "table") {
+          delete q.rowHeader;
+          delete q.rowsFrom;
         }
         if (OPT.indexOf(q.type) < 0) delete q.options;
         qs.push(q);
@@ -1149,6 +1341,14 @@ export function initDataAdmin(ctx) {
         points: d.points,
         published: !!d.published,
         rappel: d.rappel,
+        resume: (function (r) {
+          if (!r) return undefined;
+          try {
+            return typeof r === "string" ? JSON.parse(r) : r;
+          } catch (e) {
+            return undefined;
+          }
+        })(d.resume),
         intro: d.intro,
         intro_ar: d.intro_ar,
         quiz: d.quiz,
@@ -1426,6 +1626,21 @@ export function initDataAdmin(ctx) {
       var dW2 = field("Explication (arabe)", f.desc_ar);
       dW2.classList.add("dt-wide");
       grid.append(dW, dW2);
+      // résumé of the chapter (cards for the Résumé view): kept as a JSON text, checked when saving
+      var rsTxt = "";
+      if (d.resume) {
+        try {
+          rsTxt = JSON.stringify(typeof d.resume === "string" ? JSON.parse(d.resume) : d.resume, null, 2);
+        } catch (e) {
+          rsTxt = String(d.resume);
+        }
+      }
+      f.resume = area(rsTxt, 10);
+      f.resume.spellcheck = false;
+      f.resume.style.fontFamily = "ui-monospace, Menlo, Consolas, monospace";
+      var dW3 = field("Résumé (JSON, optionnel)", f.resume, "Cartes simples avec dessins pour l’onglet Cours. Vide : l’élève voit seulement le cours complet.");
+      dW3.classList.add("dt-wide");
+      grid.append(dW3);
     }
     var pubW = el("label", "dt-f dt-chk");
     pubW.append(f.published, el("span", "", "Publié (visible par les élèves)"));
@@ -1687,6 +1902,17 @@ export function initDataAdmin(ctx) {
           upd.rappel = joinLesson(secs);
           upd.desc = f.desc.value.trim().slice(0, 260);
           upd.desc_ar = f.desc_ar.value.trim().slice(0, 260);
+          var rsv = f.resume.value.trim();
+          if (rsv) {
+            var rso;
+            try {
+              rso = JSON.parse(rsv);
+            } catch (e) {
+              throw new Error("le résumé n’est pas un JSON valide (" + e.message + ")");
+            }
+            if (!rso || !Array.isArray(rso.sections) || !rso.sections.length) throw new Error("le résumé doit contenir une liste « sections »");
+            upd.resume = JSON.stringify(rso); // Firestore refuses lists inside lists: saved as text
+          } else upd.resume = "";
         }
         if (k === "serie") {
           var lv = Math.round(Number(f.serieLevel.value));
