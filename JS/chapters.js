@@ -16,7 +16,7 @@ import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
 import { renderResume, parseResume } from "./resume.js?v=4";
-import { mountPostits } from "./postits.js?v=1";
+import { mountPostits } from "./postits.js?v=2";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
 
 var STR = {
@@ -8030,7 +8030,7 @@ var pinMount = null; // the post-its currently on screen
 async function pinWrite(chId, id, d) {
   var sdk = ctx.sdk;
   var color = NOTE_COLORS[d.color] ? d.color : NOTE_ORDER[0];
-  var data = { chapterId: chId, title: "", body: String(d.body || "").slice(0, NOTE_BODY_MAX), color: color, pin: d.pin, updatedAt: Date.now() };
+  var data = { chapterId: chId, title: String(d.title || "").slice(0, NOTE_TITLE_MAX), body: String(d.body || "").slice(0, NOTE_BODY_MAX), color: color, pin: d.pin, updatedAt: Date.now() };
   var ref = id ? sdk.doc(ctx.db, "users", ctx.uid, "notes", id) : sdk.doc(sdk.collection(ctx.db, "users", ctx.uid, "notes"));
   try {
     await sdk.setDoc(ref, data);
@@ -8061,10 +8061,10 @@ function mountPins(rootEl, ch, nbBtn, addBtn) {
   var pm = mountPostits(rootEl, {
     lang: ctx.getLang(),
     notes: pinnedNotes(ch.id).map(function (n) {
-      return { id: n.id, body: n.body, color: noteColorOf(n, 0), pin: pinOf(n) };
+      return { id: n.id, title: n.title, body: n.body, color: noteColorOf(n, 0), pin: pinOf(n), updatedAt: n.updatedAt };
     }),
-    create: function (pin, color, body) {
-      return pinWrite(ch.id, "", { pin: pin, color: color, body: body });
+    create: function (pin, color, body, title) {
+      return pinWrite(ch.id, "", { pin: pin, color: color, body: body, title: title });
     },
     update: function (id, patch) {
       var cur = S.notes.filter(function (n) {
@@ -8072,6 +8072,7 @@ function mountPins(rootEl, ch, nbBtn, addBtn) {
       })[0];
       if (!cur) return Promise.resolve();
       return pinWrite(ch.id, id, {
+        title: patch.title !== undefined ? patch.title : cur.title,
         body: patch.body !== undefined ? patch.body : cur.body,
         color: patch.color || noteColorOf(cur, 0),
         pin: patch.pin || pinOf(cur),

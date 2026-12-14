@@ -14,8 +14,8 @@ function el(tag, cls, text) {
 
 var COLORS = ["lime", "blue", "pink", "azure"]; // the names the notes already use
 var TXT = {
-  fr: { ph: "Écris ta note…", move: "Déplacer", del: "Supprimer", color: "Changer la couleur", add: "Post-it", fail: "Impossible d’enregistrer (réessaie)" },
-  ar: { ph: "اكتب ملاحظتك…", move: "حرّك", del: "حذف", color: "بدّل اللون", add: "ملاحظة", fail: "ما تسجّلتش (عاود)" },
+  fr: { ph: "Écris ta note…", title: "Titre", move: "Déplacer", del: "Supprimer", color: "Changer la couleur", add: "Post-it", fail: "Impossible d’enregistrer (réessaie)" },
+  ar: { ph: "اكتب ملاحظتك…", title: "العنوان", move: "حرّك", del: "حذف", color: "بدّل اللون", add: "ملاحظة", fail: "ما تسجّلتش (عاود)" },
 };
 var MAX = 400;
 var FREE = window.matchMedia("(min-width: 861px)");
@@ -27,6 +27,13 @@ function hash(s) {
 }
 function tiltOf(key) {
   return ((hash(String(key)) % 7) - 3) * 0.9; // -2.7 … +2.7 degrees
+}
+function dateLabel(ms, lang) {
+  try {
+    return new Date(ms || Date.now()).toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", { weekday: "short", day: "numeric", month: "short" });
+  } catch (e) {
+    return "";
+  }
 }
 function validPin(p) {
   return p && typeof p === "object" && isFinite(p.b) && isFinite(p.x) && isFinite(p.y);
@@ -76,8 +83,22 @@ export function mountPostits(root, o) {
     var key = data.id || "t" + ++tmp;
     var node = el("div", "pi pi-" + (COLORS.indexOf(data.color) >= 0 ? data.color : "lime"));
     node.style.setProperty("--tilt", tiltOf(key) + "deg");
-    var grip = el("div", "pi-grip");
+    var grip = el("div", "pi-grip"); // the tape: also the handle to drag the post-it
     grip.title = tx.move;
+    var ti = el("input", "pi-title");
+    ti.type = "text";
+    ti.maxLength = 100;
+    ti.placeholder = tx.title;
+    ti.value = data.title || "";
+    ti.dir = "auto";
+    var ta = el("textarea", "pi-ta");
+    ta.rows = 3;
+    ta.maxLength = MAX;
+    ta.placeholder = tx.ph;
+    ta.value = data.body || "";
+    ta.dir = "auto";
+    var foot = el("div", "pi-foot");
+    var date = el("small", "pi-date", dateLabel(data.updatedAt, o.lang));
     var dot = el("button", "pi-dot");
     dot.type = "button";
     dot.title = tx.color;
@@ -86,15 +107,11 @@ export function mountPostits(root, o) {
     x.type = "button";
     x.title = tx.del;
     x.setAttribute("aria-label", tx.del);
-    grip.append(dot, x);
-    var ta = el("textarea", "pi-ta");
-    ta.rows = 3;
-    ta.maxLength = MAX;
-    ta.placeholder = tx.ph;
-    ta.value = data.body || "";
-    ta.dir = "auto";
-    node.append(grip, ta);
-    var it = { data: data, node: node, ta: ta, timer: 0, saving: null };
+    var tools = el("span", "pi-tools");
+    tools.append(dot, x);
+    foot.append(date, tools);
+    node.append(grip, ti, ta, foot);
+    var it = { data: data, node: node, ta: ta, ti: ti, timer: 0, saving: null };
 
     var fit = function () {
       ta.style.height = "auto";
@@ -106,10 +123,10 @@ export function mountPostits(root, o) {
     var save = function (patch) {
       // the post-it exists in the database only once it has text
       if (!it.data.id) {
-        if (!it.data.body.trim()) return Promise.resolve();
+        if (!it.data.body.trim() && !it.data.title.trim()) return Promise.resolve();
         if (it.saving) return it.saving;
         it.saving = o
-          .create(it.data.pin, it.data.color, it.data.body)
+          .create(it.data.pin, it.data.color, it.data.body, it.data.title)
           .then(function (n) {
             it.data.id = n.id;
             it.saving = null;
@@ -126,7 +143,8 @@ export function mountPostits(root, o) {
     it.flush = function () {
       window.clearTimeout(it.timer);
       it.timer = 0;
-      return save({ body: it.data.body });
+      date.textContent = dateLabel(Date.now(), o.lang);
+      return save({ body: it.data.body, title: it.data.title });
     };
     ta.addEventListener("input", function () {
       it.data.body = ta.value;
@@ -134,11 +152,26 @@ export function mountPostits(root, o) {
       window.clearTimeout(it.timer);
       it.timer = window.setTimeout(it.flush, 700);
     });
-    ta.addEventListener("blur", function () {
-      if (it.timer) it.flush();
-      // an empty post-it that was never saved disappears
-      if (!it.data.id && !it.data.body.trim()) drop(it, true);
+    ti.addEventListener("input", function () {
+      it.data.title = ti.value;
+      window.clearTimeout(it.timer);
+      it.timer = window.setTimeout(it.flush, 700);
     });
+    ti.addEventListener("keydown", function (e) {
+      if (e.key === "Enter") {
+        e.preventDefault();
+        ta.focus();
+      }
+    });
+    var leave = function () {
+      if (it.timer) it.flush();
+      // an empty post-it that was never saved disappears (unless the other field has the focus)
+      window.setTimeout(function () {
+        if (!it.data.id && !it.data.body.trim() && !it.data.title.trim() && !node.contains(document.activeElement)) drop(it, true);
+      }, 0);
+    };
+    ta.addEventListener("blur", leave);
+    ti.addEventListener("blur", leave);
     dot.addEventListener("click", function () {
       var next = COLORS[(COLORS.indexOf(it.data.color) + 1) % COLORS.length];
       node.classList.remove("pi-" + it.data.color);
@@ -152,7 +185,7 @@ export function mountPostits(root, o) {
 
     /* drag (wide screens only) */
     grip.addEventListener("pointerdown", function (e) {
-      if (!FREE.matches || e.target === dot || e.target === x || (e.button !== undefined && e.button !== 0)) return;
+      if (!FREE.matches ||  (e.button !== undefined && e.button !== 0)) return;
       e.preventDefault();
       var rr = root.getBoundingClientRect();
       var nr = node.getBoundingClientRect();
@@ -245,7 +278,7 @@ export function mountPostits(root, o) {
 
   (o.notes || []).forEach(function (n) {
     if (!validPin(n.pin)) return;
-    items.push(build({ id: n.id, body: n.body || "", color: n.color, pin: n.pin }));
+    items.push(build({ id: n.id, title: n.title || "", body: n.body || "", color: n.color, pin: n.pin, updatedAt: n.updatedAt }));
   });
   arrange();
   tell();
@@ -281,7 +314,7 @@ export function mountPostits(root, o) {
       for (var i = 0; i < as.length; i++) if (topOf(as[i]) <= mid) b = i;
       var jitter = (items.length % 5) * 14;
       var pin = { b: b, x: FREE.matches ? 60 + (items.length % 3) * 4 : 0, y: Math.max(0, Math.round(mid - (as[b] ? topOf(as[b]) : 0))) + jitter };
-      var it = build({ id: "", body: "", color: COLORS[items.length % COLORS.length], pin: pin });
+      var it = build({ id: "", title: "", body: "", color: COLORS[items.length % COLORS.length], pin: pin });
       items.push(it);
       visible = true;
       home(it);
@@ -289,7 +322,7 @@ export function mountPostits(root, o) {
       root.querySelectorAll(":scope > .pi-stack").forEach(function (s) {
         s.hidden = false;
       });
-      it.ta.focus();
+      it.ti.focus();
       if (!FREE.matches) it.node.scrollIntoView({ block: "center", behavior: "smooth" });
       return it;
     },
