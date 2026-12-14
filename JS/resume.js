@@ -31,8 +31,8 @@ var ICONS = {
 var TONES = { blue: 1, green: 1, orange: 1, red: 1, navy: 1 };
 
 var L = {
-  fr: { title: "L’essentiel en 30 secondes", kicker: "Résumé", full: "Voir le cours complet", prev: "Précédent", next: "Suivant", step: "Étape {a} / {b}", trace: "Suivi d’exécution", code: "Le code", result: "Résultat à la fin", before: "Avant" },
-  ar: { title: "الخلاصة في 30 ثانية", kicker: "ملخص", full: "شوف الدرس كامل", prev: "السابق", next: "التالي", step: "المرحلة {a} / {b}", trace: "تتبّع التنفيذ", code: "الكود", result: "النتيجة في الآخر", before: "قبل" },
+  fr: { title: "L’essentiel en 30 secondes", kicker: "Résumé", full: "Voir le cours complet", prev: "Précédent", next: "Suivant", step: "Étape {a} / {b}", detail: "Voir le détail", trace: "Suivi d’exécution", code: "Le code", result: "Résultat à la fin", before: "Avant" },
+  ar: { title: "الخلاصة في 30 ثانية", kicker: "ملخص", full: "شوف الدرس كامل", prev: "السابق", next: "التالي", step: "المرحلة {a} / {b}", detail: "شوف التفصيل", trace: "تتبّع التنفيذ", code: "الكود", result: "النتيجة في الآخر", before: "قبل" },
 };
 
 var steps = {}; // "chapterId#index" -> current step of a trace
@@ -77,8 +77,10 @@ export function parseResume(raw) {
       return null;
     }
   }
-  if (!d || typeof d !== "object" || !Array.isArray(d.sections) || !d.sections.length) return null;
-  return d;
+  if (!d || typeof d !== "object") return null;
+  var okSections = Array.isArray(d.sections) && d.sections.length;
+  var okBlocks = Array.isArray(d.blocks) && d.blocks.length;
+  return okSections || okBlocks ? d : null;
 }
 
 function table(cols, rows, cls) {
@@ -253,6 +255,7 @@ export function renderResume(ch, data, opts) {
   opts = opts || {};
   var lang = opts.lang === "ar" ? "ar" : "fr";
   var tx = L[lang];
+  if (Array.isArray(data.blocks) && data.blocks.length) return renderBlocks(ch, data, opts, tx);
   var root = el("div", "rs-root");
   var sum = list(data.summary, 5);
   if (sum.length) {
@@ -320,6 +323,215 @@ export function renderResume(ch, data, opts) {
       card.append(ft);
     }
     root.append(card);
+  });
+  return root;
+}
+
+/* ---------------- version 2: blocks (hub / cards / flow / pairs) ----------------
+   resume = { intro: {fr, ar}, blocks: [
+     { type: "hub",   label, pill, title, fr, ar, items: [{ title, fr, ar, detail }] }
+     { type: "cards", label, items: [{ title, fr, ar, example, kw: [[fr, ar]], detail }] }     example: lines, "✓ …" / "✗ …" are coloured
+     { type: "flow",  label, items: [{ title, fr, ar, tag, detail }] }
+     { type: "pairs", label, items: [{ bad, ok, note }] }
+   ] }
+   detail = { fr, ar, visual } (same visuals as version 1) shown when the student opens "Voir le détail"; full = title of the lesson section. */
+function arLine(text) {
+  var a = rich(el("p", "rs-ar"), text);
+  a.dir = "rtl";
+  return a;
+}
+function detailNode(it, key, tx, opts) {
+  var d = el("div", "rs-detail");
+  var dt = it.detail && typeof it.detail === "object" ? it.detail : null;
+  if (dt) {
+    if (dt.fr) d.append(rich(el("p", "rs-say"), dt.fr));
+    if (dt.ar) d.append(arLine(dt.ar));
+    var v = visual(dt.visual, key, tx);
+    if (v) d.append(v);
+  }
+  if (typeof opts.onFull === "function" && it.full) {
+    var fb = el("button", "rs-more", tx.full + " →");
+    fb.type = "button";
+    fb.addEventListener("click", function () {
+      opts.onFull(String(it.full));
+    });
+    var ft = el("div", "rs-foot");
+    ft.append(fb);
+    d.append(ft);
+  }
+  return d.childNodes.length ? d : null;
+}
+function hasDetail(it) {
+  return !!(it && ((it.detail && typeof it.detail === "object") || it.full));
+}
+function moreBtn(tx) {
+  var b = el("button", "rs-more", tx.detail + " ⌄");
+  b.type = "button";
+  return b;
+}
+function exampleNode(text) {
+  var m = el("div", "rs-mini");
+  String(text || "")
+    .split("\n")
+    .slice(0, 4)
+    .forEach(function (ln, i) {
+      var cls = ln.charAt(0) === "✓" ? "is-ok" : ln.charAt(0) === "✗" ? "is-ko" : "";
+      if (i) m.append(document.createElement("br"));
+      m.append(el("span", cls, ln.slice(0, 80)));
+    });
+  return m;
+}
+function blockLabel(text) {
+  return text ? el("span", "rs-lab", str(text, 60)) : null;
+}
+
+function renderBlocks(ch, data, opts, tx) {
+  var root = el("div", "rs-root rs-v2");
+  var intro = data.intro && typeof data.intro === "object" ? data.intro : null;
+  if (intro && (intro.fr || intro.ar)) {
+    var ib = el("div", "rs-intro");
+    if (intro.fr) ib.append(rich(el("p", "rs-say"), intro.fr));
+    if (intro.ar) ib.append(arLine(intro.ar));
+    root.append(ib);
+  }
+  list(data.blocks, 12).forEach(function (b, bi) {
+    if (!b || typeof b !== "object") return;
+    var wrap = el("section", "rs-blk rs-b-" + str(b.type, 10));
+    var lab = blockLabel(b.label);
+    if (lab) wrap.append(lab);
+    var items = list(b.items, 8);
+    var keyOf = function (i) {
+      return ch.id + "#b" + bi + "." + i;
+    };
+
+    if (b.type === "hub") {
+      var hub = el("div", "rs-hub");
+      var core = el("div", "rs-core");
+      if (b.pill) core.append(el("span", "rs-pill", str(b.pill, 40)));
+      var h2 = el("h2");
+      str(b.title, 80)
+        .split("\n")
+        .forEach(function (ln, i) {
+          if (i) h2.append(document.createElement("br"));
+          h2.append(document.createTextNode(ln));
+        });
+      core.append(h2);
+      if (b.fr) core.append(rich(el("p", "rs-core-p"), b.fr));
+      if (b.ar) {
+        var ca = el("small", "", str(b.ar, 200));
+        ca.dir = "auto";
+        core.append(ca);
+      }
+      var subs = el("div", "rs-subs");
+      items.forEach(function (it, i) {
+        var sb = el("div", "rs-sb");
+        var h = el("h4");
+        h.append(el("b", "", i + 1), document.createTextNode(str(it.title, 60)));
+        sb.append(h);
+        if (it.fr) sb.append(rich(el("p", "rs-sb-p"), it.fr));
+        if (it.ar) sb.append(arLine(it.ar));
+        if (hasDetail(it)) {
+          var dn = detailNode(it, keyOf(i), tx, opts);
+          var mb = moreBtn(tx);
+          dn.hidden = true;
+          mb.addEventListener("click", function () {
+            dn.hidden = !dn.hidden;
+            mb.classList.toggle("is-open", !dn.hidden);
+          });
+          sb.append(mb, dn);
+        }
+        subs.append(sb);
+      });
+      hub.append(core, subs);
+      wrap.append(hub);
+    } else if (b.type === "cards") {
+      var grid = el("div", "rs-row4");
+      grid.style.setProperty("--n", String(Math.min(4, Math.max(1, items.length))));
+      var panel = el("div", "rs-panel");
+      panel.hidden = true;
+      var openIdx = -1;
+      var cards = [];
+      items.forEach(function (it, i) {
+        var c = el("article", "rs-gc");
+        var top = el("div", "rs-top");
+        top.append(el("span", "rs-num", (i < 9 ? "0" : "") + (i + 1)), el("span", "rs-arrow", "↗"));
+        c.append(top, el("h3", "", str(it.title, 60)));
+        if (it.fr) c.append(rich(el("p", "rs-cd-p"), it.fr));
+        if (it.ar) c.append(arLine(it.ar));
+        if (it.example) c.append(exampleNode(it.example));
+        var kw = list(it.kw, 3);
+        if (kw.length) {
+          var ch2 = el("div", "rs-chips");
+          kw.forEach(function (k) {
+            var sp = el("span", "", str(list(k)[0], 30) + " ");
+            sp.append(el("i", "", str(list(k)[1], 30)));
+            ch2.append(sp);
+          });
+          c.append(ch2);
+        }
+        if (hasDetail(it)) {
+          var mb2 = moreBtn(tx);
+          mb2.addEventListener("click", function () {
+            if (openIdx === i) {
+              openIdx = -1;
+              panel.hidden = true;
+            } else {
+              openIdx = i;
+              panel.textContent = "";
+              var head = el("h4", "rs-panel-h", str(it.title, 60));
+              panel.append(head);
+              var dn2 = detailNode(it, keyOf(i), tx, opts);
+              if (dn2) panel.append(dn2);
+              panel.hidden = false;
+            }
+            cards.forEach(function (cc, k) {
+              cc.c.classList.toggle("is-on", k === openIdx);
+              cc.b.classList.toggle("is-open", k === openIdx);
+            });
+          });
+          c.append(mb2);
+          cards.push({ c: c, b: mb2 });
+        } else cards.push({ c: c, b: el("span") });
+        grid.append(c);
+      });
+      wrap.append(grid, panel);
+    } else if (b.type === "flow") {
+      var fl = el("div", "rs-flow");
+      items.forEach(function (it, i) {
+        var st = el("div", "rs-fs rs-f" + Math.min(i + 1, 4));
+        st.style.setProperty("--w", String(Math.max(60, 100 - i * 10)) + "%");
+        var body = el("div");
+        body.append(el("h4", "", str(it.title, 60)));
+        if (it.fr) body.append(rich(el("p", "rs-fs-p"), it.fr));
+        if (it.ar) {
+          var fa = el("div", "rs-fs-ar", str(it.ar, 160));
+          fa.dir = "auto";
+          body.append(fa);
+        }
+        st.append(el("b", "rs-fn", (i < 9 ? "0" : "") + (i + 1)), body, it.tag ? el("span", "rs-tag", str(it.tag, 40)) : el("span"));
+        if (hasDetail(it)) {
+          var fd = detailNode(it, keyOf(i), tx, opts);
+          fd.hidden = true;
+          fd.classList.add("rs-fs-detail");
+          st.addEventListener("click", function () {
+            fd.hidden = !fd.hidden;
+          });
+          st.classList.add("is-click");
+          body.append(fd);
+          fd.addEventListener("click", function (e) {
+            e.stopPropagation();
+          });
+        }
+        fl.append(st);
+      });
+      wrap.append(fl);
+    } else if (b.type === "pairs") {
+      var pc = el("div", "rs-card t-red rs-pairs-card");
+      var pv = visual({ type: "pairs", items: items }, keyOf(0), tx);
+      if (pv) pc.append(pv);
+      wrap.append(pc);
+    } else return;
+    root.append(wrap);
   });
   return root;
 }
