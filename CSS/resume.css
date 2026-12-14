@@ -637,3 +637,45 @@
 
 .rs-add-btn { margin-inline-start: auto; }
 .rs-add-btn + .rs-notes-btn { margin-inline-start: 0; }
+
+/* ---------- the bar at the bottom of a chapter: Résumé / Cours / Exercices (+ post-it) ---------- */
+body.has-dock { padding-bottom: 96px; }
+.ch-dock {
+  position: fixed; left: 50%; bottom: 16px; transform: translateX(-50%);
+  z-index: 40; display: flex; align-items: center; gap: 10px;
+  max-width: calc(100vw - 24px);
+}
+.ch-dock-pill {
+  display: flex; gap: 4px; padding: 5px;
+  border-radius: 999px;
+  background: var(--color-surface, #fff);
+  border: 1.5px solid var(--color-border, #dbe5f6);
+  box-shadow: 0 14px 34px rgba(1, 9, 45, .18), 0 2px 6px rgba(1, 9, 45, .08);
+}
+.ch-dock-btn, .ch-dock-add {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  height: 44px; padding: 0 18px; border: 0; border-radius: 999px;
+  background: transparent; color: var(--color-text-muted, #5d6a8c);
+  font-family: inherit; font-weight: 800; font-size: 14px; cursor: pointer; white-space: nowrap;
+}
+.ch-dock-btn:hover { color: var(--color-text, #01092d); background: var(--color-sunken, #eef3fc); }
+.ch-dock-btn.is-on { background: var(--brand-royal-blue, #0464de); color: #fff; }
+.ch-dock-add {
+  background: var(--color-accent, #aee37b); color: #01092d;
+  box-shadow: 0 14px 34px rgba(1, 9, 45, .18), 0 2px 6px rgba(1, 9, 45, .08);
+}
+.ch-dock-ico { display: inline-grid; place-items: center; }
+.ch-dock-ico svg { width: 20px; height: 20px; }
+@media (max-width: 560px) {
+  .ch-dock { bottom: 10px; gap: 8px; }
+  .ch-dock-btn { padding: 0 12px; height: 42px; font-size: 13px; }
+  .ch-dock-btn:not(.is-on) .ch-dock-lab { display: none; }
+  .ch-dock-add { padding: 0; width: 46px; height: 46px; }
+  .ch-dock-add .ch-dock-lab { display: none; }
+}
+
+/* the top of the résumé is compact so the first block is in view */
+.rs-tools:empty { display: none; }
+.rs-v2 .rs-intro { max-width: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 4px; }
+.rs-v2 .rs-intro p { margin: 0; font-size: 15px; line-height: 1.4; }
+.rs-v2 > .rs-blk { margin-bottom: 14px; gap: 10px; }
