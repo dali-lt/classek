@@ -583,7 +583,9 @@
 }
 
 /* the subject's three parts live in the top bar on wide screens: the in-page tabs stay for phones */
-.sv-head .sv-tabs { display: none; }
+@media (min-width: 801px) {
+  .sv-head .sv-tabs { display: none; }
+}
 
 /* ---------- post-its: the look of the notes (tape, title, text, date), a little more colour ---------- */
 .rs-root.has-pi { position: relative; }
@@ -677,19 +679,3 @@ body.has-dock { padding-bottom: 96px; }
 .rs-v2 .rs-intro { max-width: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 4px; }
 .rs-v2 .rs-intro p { margin: 0; font-size: 15px; line-height: 1.4; }
 .rs-v2 > .rs-blk { margin-bottom: 14px; gap: 10px; }
-
-/* phones: the top bar (Accueil | Matières, or Chapitres | Séries | Devoirs) sits under the logo, like the pill of big screens */
-.s-phone-nav { display: none; }
-@media (max-width: 800px) {
-  .s-phone-nav {
-    display: flex; gap: 4px; padding: 5px;
-    border-radius: 999px; background: var(--color-sunken, #eef3fc);
-    border: 1px solid var(--color-border, #dbe5f6);
-  }
-  .s-phone-nav-btn {
-    flex: 1 1 0; min-width: 0; height: 40px; padding: 0 10px; border: 0; border-radius: 999px;
-    background: transparent; color: var(--color-text-muted, #5d6a8c);
-    font-family: inherit; font-weight: 700; font-size: 14px; cursor: pointer; white-space: nowrap;
-  }
-  .s-phone-nav-btn.is-on { background: var(--brand-royal-blue, #0464de); color: #fff; }
-}
