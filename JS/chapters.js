@@ -16,6 +16,7 @@ import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
 import { renderResume, parseResume } from "./resume.js?v=4";
+import { mountPostits } from "./postits.js?v=2";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
 
 var STR = {
@@ -6445,6 +6446,12 @@ var HOME_BTNS = [
   ["rHome", "home", "navHome"],
   ["rSubjects", "subjects", "subjects"],
 ];
+/* inside a subject the bar offers its three parts: chapters / séries / devoirs */
+var SV_BTNS = [
+  ["rvCh", "", "tabChapters"],
+  ["rvSe", "series", "tabSeries"],
+  ["rvDe", "devoirs", "tabDevoirs"],
+];
 /* where: "home" | "subject" | "chapter". Home / Subjects buttons outside a chapter, Course / Exercises / Notes inside one. */
 function syncRail(ch, where) {
   var nav = $("rNav");
@@ -6459,8 +6466,22 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = inCh;
+    btn.hidden = inCh || where === "subject";
     var on = !inCh && (b[1] === "home" ? where !== "subject" : where === "subject");
+    btn.classList.toggle("active", on);
+    btn.setAttribute("aria-pressed", on ? "true" : "false");
+  });
+  var rv = readRoute();
+  var curView = rv.v === "series" || rv.v === "devoirs" ? rv.v : "";
+  SV_BTNS.forEach(function (b) {
+    var btn = $(b[0]);
+    if (!btn) return;
+    var label = t(b[2]);
+    btn.querySelector(".s-rail-label").textContent = label;
+    btn.setAttribute("aria-label", label);
+    btn.title = label;
+    btn.hidden = inCh || where !== "subject";
+    var on = !inCh && where === "subject" && b[1] === curView;
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -7977,14 +7998,117 @@ function exercisesPart(ch) {
   return box;
 }
 
+/* ---------------- post-its of the résumé: notes that have a place on the page ---------------- */
+var PIN_KEY = "cl.pins";
+function localPins() {
+  try {
+    return JSON.parse(localStorage.getItem(PIN_KEY) || "{}") || {};
+  } catch (e) {
+    return {};
+  }
+}
+function rememberPin(id, pin) {
+  try {
+    var m = localPins();
+    m[id] = pin;
+    localStorage.setItem(PIN_KEY, JSON.stringify(m));
+  } catch (e) {}
+}
+function pinOf(n) {
+  var p = n.pin || localPins()[n.id];
+  return p && typeof p === "object" && isFinite(p.b) && isFinite(p.x) && isFinite(p.y) ? { b: Number(p.b), x: Number(p.x), y: Number(p.y) } : null;
+}
+function pinnedNotes(chId) {
+  return notesOf(chId)
+    .filter(function (n) {
+      return pinOf(n);
+    })
+    .reverse();
+}
+var pinMount = null; // the post-its currently on screen
+/* write a post-it as a normal note (same collection), with its place; old Firestore rules may not know "pin": then the place stays on this device */
+async function pinWrite(chId, id, d) {
+  var sdk = ctx.sdk;
+  var color = NOTE_COLORS[d.color] ? d.color : NOTE_ORDER[0];
+  var data = { chapterId: chId, title: String(d.title || "").slice(0, NOTE_TITLE_MAX), body: String(d.body || "").slice(0, NOTE_BODY_MAX), color: color, pin: d.pin, updatedAt: Date.now() };
+  var ref = id ? sdk.doc(ctx.db, "users", ctx.uid, "notes", id) : sdk.doc(sdk.collection(ctx.db, "users", ctx.uid, "notes"));
+  try {
+    await sdk.setDoc(ref, data);
+  } catch (e1) {
+    var plain = Object.assign({}, data);
+    delete plain.pin;
+    try {
+      await sdk.setDoc(ref, plain);
+    } catch (e2) {
+      delete plain.color;
+      await sdk.setDoc(ref, plain);
+      rememberNoteColor(ref.id, color);
+    }
+    rememberPin(ref.id, d.pin);
+    rememberNoteColor(ref.id, color);
+  }
+  var saved = Object.assign({ id: ref.id }, data);
+  S.notes = [saved].concat(
+    S.notes.filter(function (n) {
+      return n.id !== ref.id;
+    })
+  );
+  return saved;
+}
+function mountPins(rootEl, ch, nbBtn, addBtn) {
+  if (!ctx.uid || !ctx.db) return;
+  var shown = notesOpenGet();
+  var pm = mountPostits(rootEl, {
+    lang: ctx.getLang(),
+    notes: pinnedNotes(ch.id).map(function (n) {
+      return { id: n.id, title: n.title, body: n.body, color: noteColorOf(n, 0), pin: pinOf(n), updatedAt: n.updatedAt };
+    }),
+    create: function (pin, color, body, title) {
+      return pinWrite(ch.id, "", { pin: pin, color: color, body: body, title: title });
+    },
+    update: function (id, patch) {
+      var cur = S.notes.filter(function (n) {
+        return n.id === id;
+      })[0];
+      if (!cur) return Promise.resolve();
+      return pinWrite(ch.id, id, {
+        title: patch.title !== undefined ? patch.title : cur.title,
+        body: patch.body !== undefined ? patch.body : cur.body,
+        color: patch.color || noteColorOf(cur, 0),
+        pin: patch.pin || pinOf(cur),
+      });
+    },
+    remove: function (id) {
+      return removeNote(id);
+    },
+    onCount: function (n) {
+      if (nbBtn) nbBtn.textContent = t("tabNotes") + " · " + n;
+    },
+    onError: function (msg) {
+      noteError = msg;
+    },
+  });
+  pm.setVisible(shown);
+  if (addBtn)
+    addBtn.addEventListener("click", function () {
+      pm.add();
+    });
+  pinMount = pm;
+}
+
 function renderView(view, ch) {
+  if (pinMount) {
+    pinMount.destroy();
+    pinMount = null;
+  }
   view.textContent = "";
   var wide = notesWide.matches;
   var listKind = ch.kind === "serie" || ch.kind === "devoir"; // series and devoirs have no notes column
   var prat = ch.kind === "devoir" && ch.session === "pratique";
   var tab = curTab(ch);
   // the Course tab: the notes column is optional (a button opens and closes it); elsewhere it stays as before
-  var side = wide && (!listKind || prat) && (tab !== "course" || notesOpenGet());
+  var onResume = tab === "course" && !!parseResume(ch.resume) && (courseMode[ch.id] || "resume") === "resume";
+  var side = wide && (!listKind || prat) && (tab !== "course" || (notesOpenGet() && !onResume));
   view.className = "ch-grid" + (side ? " has-side" : "");
   syncRail(ch, "chapter");
 
@@ -8048,19 +8172,29 @@ function renderView(view, ch) {
       });
       bar.append(seg);
     }
-    if (wide && !listKind) {
-      var nb = el("button", "rs-notes-btn" + (side ? " is-on" : ""), t("tabNotes") + " · " + notesOf(ch.id).length);
+    var showNotesBtn = onResume ? !listKind : wide && !listKind;
+    var addBtn = null;
+    var nb = null;
+    if (showNotesBtn) {
+      var open = onResume ? notesOpenGet() : side;
+      var nCount = onResume ? pinnedNotes(ch.id).length : notesOf(ch.id).length;
+      if (onResume && open) {
+        addBtn = el("button", "rs-notes-btn rs-add-btn", "+ " + (ctx.getLang() === "ar" ? "ملاحظة" : "Post-it"));
+        addBtn.type = "button";
+        bar.append(addBtn);
+      }
+      nb = el("button", "rs-notes-btn" + (open ? " is-on" : ""), t("tabNotes") + " · " + nCount);
       nb.type = "button";
-      nb.setAttribute("aria-pressed", side ? "true" : "false");
+      nb.setAttribute("aria-pressed", open ? "true" : "false");
       nb.addEventListener("click", function () {
-        notesOpenSet(!side);
+        notesOpenSet(!open);
         render();
       });
       bar.append(nb);
     }
     if (bar.childNodes.length) main.append(bar);
     if (mode === "resume") {
-      main.append(
+      var rvEl = (
         renderResume(ch, rsData, {
           lang: ctx.getLang(),
           onFull: function (title) {
@@ -8080,8 +8214,10 @@ function renderView(view, ch) {
               if (o) o.scrollIntoView({ behavior: "smooth", block: "start" });
             });
           },
-        }),
+        })
       );
+      main.append(rvEl);
+      if (!listKind) mountPins(rvEl, ch, nb, addBtn);
     } else main.append(lessonBlock(ch, true));
   }
   else if (tab === "notes") main.append(notesSection(ch, false));
@@ -8501,6 +8637,14 @@ export var Chapters = {
           pickTab(b[1]);
         });
       }
+    });
+    SV_BTNS.forEach(function (b) {
+      var btn = $(b[0]);
+      if (btn)
+        btn.addEventListener("click", function () {
+          var sub = readRoute().s;
+          if (sub) openSubject(sub, b[1]);
+        });
     });
     var rh = $("rHome");
     if (rh) rh.addEventListener("click", closeToHome);
