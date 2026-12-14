@@ -1910,6 +1910,7 @@ export function initDataAdmin(ctx) {
             } catch (e) {
               throw new Error("le résumé n’est pas un JSON valide (" + e.message + ")");
             }
+            if (rso && rso.resume && typeof rso.resume === "object") rso = rso.resume; // the whole chapter (or { "resume": … }) was pasted
             if (!rso || !((Array.isArray(rso.blocks) && rso.blocks.length) || (Array.isArray(rso.sections) && rso.sections.length))) throw new Error("le résumé doit contenir une liste « blocks » (ou « sections »)");
             upd.resume = JSON.stringify(rso); // Firestore refuses lists inside lists: saved as text
           } else upd.resume = "";
