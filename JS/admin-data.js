@@ -583,8 +583,6 @@ function asksForCode(text) {
 }
 // the answer places the site already builds by itself from the statement ("1) … 2) …"): shown here so they can be edited too
 function autoQuestions(statement, lang) {
-  // a web exercise (lang "html"): the site gives the student the web editor (index.html, style.css…), never one field per question
-  if (lang === "html") return [];
   var sp = splitSol(statement);
   var oneLine = function (t) {
     return String(t || "").replace(/```[\s\S]*?```/g, " ").replace(/\*\*/g, "").replace(/`/g, "").replace(/\s+/g, " ").trim().slice(0, 140);
@@ -605,8 +603,7 @@ function questionEditor(questions, answers, statement, meta) {
   };
   var given = Array.isArray(questions) ? questions : [];
   var isAuto = !given.length;
-  var isWebEx = !!meta && meta.lang === "html";
-  var src = isAuto ? autoQuestions(statement, meta && meta.lang) : given;
+  var src = isAuto ? autoQuestions(statement) : given;
   var items = src.map(function (q) {
     return { q: JSON.parse(JSON.stringify(q)), ans: answers && answers[q.id] !== undefined ? JSON.parse(JSON.stringify(answers[q.id])) : undefined };
   });
@@ -632,11 +629,7 @@ function questionEditor(questions, answers, statement, meta) {
     items.push({ q: { id: "q" + n, type: "radio", label: "", options: ["", ""] }, ans: undefined });
     paintStruct();
   });
-  if (isWebEx)
-    structure.append(
-      el("p", "up-hint dt-auto", "Exercice web (HTML) : l’élève écrit dans l’éditeur web (index.html, style.css…), comme sur le site. Il n’y a pas de champ par question. Attention : si tu ajoutes un champ ici, l’élève verra ces champs à la place de l’éditeur.")
-    );
-  else if (isAuto) structure.append(el("p", "up-hint dt-auto", "Champs détectés automatiquement à partir de l’énoncé (ce que l’élève voit déjà sur le site). Modifie-les ici pour les enregistrer ; tant que tu n’y touches pas, rien ne change."));
+  if (isAuto) structure.append(el("p", "up-hint dt-auto", "Champs détectés automatiquement à partir de l’énoncé (ce que l’élève voit déjà sur le site). Modifie-les ici pour les enregistrer ; tant que tu n’y touches pas, rien ne change."));
   structure.append(sHead, sList, add);
   var answersRoot = el("div", "dt-qe");
 
@@ -647,7 +640,7 @@ function questionEditor(questions, answers, statement, meta) {
   }
   function paintStruct() {
     sList.textContent = "";
-    if (!items.length && !isWebEx) sList.append(el("p", "up-hint", "Aucun champ : l’élève voit seulement l’énoncé (et sa zone de réponse libre). Ajoute un champ pour lui donner un QCM, une liste, un tableau à cocher, un texte court…"));
+    if (!items.length) sList.append(el("p", "up-hint", "Aucun champ : l’élève voit seulement l’énoncé (et sa zone de réponse libre). Ajoute un champ pour lui donner un QCM, une liste, un tableau à cocher, un texte court…"));
     items.forEach(function (it, idx) {
       var q = it.q;
       var box = el("details", "dt-q");

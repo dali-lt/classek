@@ -5400,7 +5400,9 @@ function bindCells(root, ta, locked) {
     });
   });
 }
-function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode) {
+function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode, fieldOnly) {
+  // fieldOnly: one field of a web exercise that has several questions (a plain box, not the whole web editor)
+  var webEd = ex.lang === "html";
   // an exercise of Programmation that asks to write code gets the code window, in the language it names (else the one the student uses)
   var progCode = !!asCode && (ex.lang === "algo" || ex.lang === "python" || (!ex.lang && ch.subject === "prog"));
   var dk = ch.id + "/" + ex.id + "#" + boxId;
@@ -5416,7 +5418,7 @@ function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode) {
   ta.placeholder = placeholder;
   ta.value = drafts[dk] || "";
   var starter = "";
-  if (ex.lang === "html" && drafts[dk] === undefined && wantsStarter(ex)) {
+  if (webEd && !fieldOnly && drafts[dk] === undefined && wantsStarter(ex)) {
     // nothing typed yet: the base of the page is already there, with a title that fits this exercise
     starter = skeletonHtml(starterTitle(ch, ex));
     ta.value = starter;
@@ -5433,7 +5435,7 @@ function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode) {
       }, 0);
     });
   }
-  codeEditor(ta, ex.lang === "html", progCode);
+  codeEditor(ta, webEd && (!fieldOnly || !!asCode), progCode);
   ta.addEventListener("input", function () {
     drafts[dk] = ta.value;
     autoGrow(ta);
@@ -5450,7 +5452,7 @@ function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode) {
   // and, on touch screens that have no Tab key, indent / outdent
   var tools = el("div", "ex-tools");
   var symbols =
-    ex.lang === "html"
+    webEd
       ? WEB_SYMBOLS
       : [
           ["←", "symArrow"],
@@ -5461,8 +5463,8 @@ function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode) {
   symbols.forEach(function (b) {
     var btn = el("button", "ex-tool is-sym", b[0]);
     btn.type = "button";
-    btn.title = ex.lang === "html" ? b[0] : t(b[1]);
-    btn.setAttribute("aria-label", ex.lang === "html" ? b[0] : t(b[1]));
+    btn.title = webEd ? b[0] : t(b[1]);
+    btn.setAttribute("aria-label", webEd ? b[0] : t(b[1]));
     btn.addEventListener("pointerdown", function (e) {
       e.preventDefault(); // keep the keyboard open and the caret where it is
     });
@@ -5488,7 +5490,7 @@ function answerBox(ch, ex, boxId, placeholder, onInput, rows, asCode) {
     tools.append(btn);
   });
   var wrap = el("div", "ex-box");
-  if (ex.lang === "html") {
+  if (webEd && !fieldOnly) {
     var fsKey = ch.id + "/" + ex.id;
     // the files of this exercise: only index.html at first, the student makes the others (saved as answer "fs").
     // An answer saved before the explorer existed has its style.css / script.js text under "1", "2": those files are kept.
@@ -5773,7 +5775,8 @@ function exerciseCard(ch, ex, index) {
     return card;
   }
   var isWeb = ex.lang === "html";
-  var split = isWeb ? null : splitQuestions(ex.statement);
+  // a web exercise with numbered questions also gets one field per question (except when the student already wrote the whole page in the editor)
+  var split = isWeb && drafts[ch.id + "/" + ex.id + "#0"] ? null : splitQuestions(ex.statement);
   var prev = previewOf(ex.statement);
   if (prev) sum.append(el("span", "ex-preview", prev));
   sum.addEventListener("click", function () {
@@ -5896,7 +5899,7 @@ function exerciseCard(ch, ex, index) {
       item.append(qh);
       qList.append(item);
       var isCodeQ = asksForCode(q.text) || (introCode && !/\|[ \t]*\|[ \t]*(\n|$)/.test(q.text));
-      var bx = answerBox(ch, ex, String(q.n), tf("qPlaceholder", { n: q.n }), onType, undefined, isCodeQ);
+      var bx = answerBox(ch, ex, String(q.n), tf("qPlaceholder", { n: q.n }), onType, undefined, isCodeQ, isWeb);
       var qc = el("div", "dv-q dv-q-free" + (isCodeQ ? " is-editor" : ""));
       var qhd = el("h4", "dv-q-h");
       qhd.append(el("span", "dv-q-n", "Q" + q.n), el("span", "dv-q-type", t(isCodeQ ? "dvTyCode" : "dvTyText")));
