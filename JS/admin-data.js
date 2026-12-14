@@ -1638,7 +1638,7 @@ export function initDataAdmin(ctx) {
       f.resume = area(rsTxt, 10);
       f.resume.spellcheck = false;
       f.resume.style.fontFamily = "ui-monospace, Menlo, Consolas, monospace";
-      var dW3 = field("Résumé (JSON, optionnel)", f.resume, "Cartes simples avec dessins pour l’onglet Cours. Vide : l’élève voit seulement le cours complet.");
+      var dW3 = field("Résumé de la page (JSON, optionnel)", f.resume, "Cartes simples avec dessins pour l’onglet Cours. Vide : l’élève voit seulement le cours complet.");
       dW3.classList.add("dt-wide");
       grid.append(dW3);
     }
@@ -1910,7 +1910,7 @@ export function initDataAdmin(ctx) {
             } catch (e) {
               throw new Error("le résumé n’est pas un JSON valide (" + e.message + ")");
             }
-            if (!rso || !Array.isArray(rso.sections) || !rso.sections.length) throw new Error("le résumé doit contenir une liste « sections »");
+            if (!rso || !((Array.isArray(rso.blocks) && rso.blocks.length) || (Array.isArray(rso.sections) && rso.sections.length))) throw new Error("le résumé doit contenir une liste « blocks » (ou « sections »)");
             upd.resume = JSON.stringify(rso); // Firestore refuses lists inside lists: saved as text
           } else upd.resume = "";
         }
