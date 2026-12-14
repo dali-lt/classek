@@ -6432,7 +6432,6 @@ function syncBackButton() {
 function curTab(ch) {
   var tab = tabs[ch.id] || "ex";
   if (tab === "course" && !ch.rappel) tab = "ex";
-  if (tab === "notes" && notesWide.matches) tab = "ex"; // wide screens already show the notes in their own column
   return tab;
 }
 
@@ -6523,7 +6522,7 @@ function paintDock(ch) {
   if (hasRs) items.push(["resume", ar ? "ملخص" : "Résumé", tab === "course" && mode === "resume"]);
   if (ch.rappel) items.push(["course", t("tabCourse"), tab === "course" && (!hasRs || mode === "full")]);
   items.push(["ex", t("exercises"), tab === "ex"]);
-  if (!notesWide.matches && (!listKind || prat)) items.push(["notes", t("tabNotes"), tab === "notes"]);
+  if (!listKind || prat) items.push(["notes", t("tabNotes"), tab === "notes"]);
   if (items.length < 2) return;
   var dock = el("div", "ch-dock");
   dock.id = "chDock";
@@ -6575,7 +6574,6 @@ function currentChapter() {
 function pickTab(tab) {
   var ch = currentChapter();
   if (!ch) return;
-  if (tab === "notes" && notesWide.matches) return;
   tabs[ch.id] = tab;
   placeHoldY = null;
   if (tab === "ex") autoScrolled[ch.id] = false; // coming back to the exercises: jump to the current one again
@@ -8176,7 +8174,8 @@ function renderView(view, ch) {
   var tab = curTab(ch);
   // the Course tab: the notes column is optional (a button opens and closes it); elsewhere it stays as before
   var onResume = tab === "course" && !!parseResume(ch.resume) && (courseMode[ch.id] || "resume") === "resume";
-  var side = wide && (!listKind || prat) && (tab !== "course" || (notesOpenGet() && !onResume));
+  // no notes column any more: the notes are a page of their own (button in the bar at the bottom); only the practical devoir keeps its side panel
+  var side = wide && prat;
   view.className = "ch-grid" + (side ? " has-side" : "");
   syncRail(ch, "chapter");
 
@@ -8226,16 +8225,6 @@ function renderView(view, ch) {
     // the Résumé / Cours complet / Exercices switch is the bar at the bottom of the page; the notes button is only for the full lesson
     var nb = null;
     var addBtn = null;
-    if (!onResume && wide && !listKind) {
-      nb = el("button", "rs-notes-btn" + (side ? " is-on" : ""), t("tabNotes") + " · " + notesOf(ch.id).length);
-      nb.type = "button";
-      nb.setAttribute("aria-pressed", side ? "true" : "false");
-      nb.addEventListener("click", function () {
-        notesOpenSet(!side);
-        render();
-      });
-      bar.append(nb);
-    }
     if (bar.childNodes.length) main.append(bar);
     if (mode === "resume") {
       var rvEl = (
