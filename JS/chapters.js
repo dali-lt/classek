@@ -5775,8 +5775,9 @@ function exerciseCard(ch, ex, index) {
     return card;
   }
   var isWeb = ex.lang === "html";
-  // a web exercise with numbered questions also gets one field per question (except when the student already wrote the whole page in the editor)
-  var split = isWeb && drafts[ch.id + "/" + ex.id + "#0"] ? null : splitQuestions(ex.statement);
+  // a web exercise with numbered questions also gets one field per question, like Programmation
+  // (except an exercise already evaluated with a whole page written in the editor: that answer stays visible)
+  var split = isWeb && st && drafts[ch.id + "/" + ex.id + "#0"] ? null : splitQuestions(ex.statement);
   var prev = previewOf(ex.statement);
   if (prev) sum.append(el("span", "ex-preview", prev));
   sum.addEventListener("click", function () {
