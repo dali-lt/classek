@@ -6472,7 +6472,7 @@ function syncRail(ch, where) {
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
   var rv = readRoute();
-  var curView = rv.v === "series" || rv.v === "devoirs" ? rv.v : "";
+  var curView = ch ? viewOf(ch) : rv.v === "series" || rv.v === "devoirs" ? rv.v : "";
   SV_BTNS.forEach(function (b) {
     var btn = $(b[0]);
     if (!btn) return;
@@ -6480,8 +6480,8 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = inCh || where !== "subject";
-    var on = !inCh && where === "subject" && b[1] === curView;
+    btn.hidden = !inCh && where !== "subject";
+    var on = (inCh || where === "subject") && b[1] === curView;
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -6492,12 +6492,80 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = !inCh;
+    btn.hidden = true; // Course / Exercises / Notes now live in the bar at the bottom of the page
     var on = inCh && tab === b[1];
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
     btn.disabled = inCh && b[1] === "course" && !ch.rappel;
   });
+  paintDock(ch);
+}
+/* The bar at the bottom of a chapter: Résumé / Cours / Exercices (/ Notes on narrow screens), and "+ Post-it" on the résumé */
+var DOCK_SVG = {
+  resume: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="4" width="7" height="7" rx="2"/><rect x="13" y="4" width="7" height="7" rx="2"/><rect x="4" y="13" width="16" height="7" rx="2"/></svg>',
+  course: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.4 5.2 8.3 4.6 5.4 4.6H3.5v13.9h1.9c2.9 0 5 .6 6.6 1.8 1.6-1.2 3.7-1.8 6.6-1.8h1.9V4.6h-1.9c-2.9 0-5 .6-6.6 1.8z"/><path d="M12 6.4v13.9"/></svg>',
+  ex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.5"/><path d="M8.5 9.8l1.7 1.7 3.3-3.6M8.5 15.5h7"/></svg>',
+  notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8.5l5 5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"/><path d="M14.5 3.5v5h5M8 13h8M8 16.5h5"/></svg>',
+  add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
+};
+function paintDock(ch) {
+  var old = document.getElementById("chDock");
+  if (old) old.remove();
+  document.body.classList.toggle("has-dock", false);
+  if (!ch) return;
+  var hasRs = !!parseResume(ch.resume);
+  var listKind = ch.kind === "serie" || ch.kind === "devoir";
+  var prat = ch.kind === "devoir" && ch.session === "pratique";
+  var tab = curTab(ch);
+  var mode = courseMode[ch.id] || "resume";
+  var ar = ctx.getLang() === "ar";
+  var items = [];
+  if (hasRs) items.push(["resume", ar ? "ملخص" : "Résumé", tab === "course" && mode === "resume"]);
+  if (ch.rappel) items.push(["course", t("tabCourse"), tab === "course" && (!hasRs || mode === "full")]);
+  items.push(["ex", t("exercises"), tab === "ex"]);
+  if (!notesWide.matches && (!listKind || prat)) items.push(["notes", t("tabNotes"), tab === "notes"]);
+  if (items.length < 2) return;
+  var dock = el("div", "ch-dock");
+  dock.id = "chDock";
+  var pill = el("nav", "ch-dock-pill");
+  pill.setAttribute("aria-label", t("tabCourse") + " / " + t("exercises"));
+  items.forEach(function (x) {
+    var b = el("button", "ch-dock-btn" + (x[2] ? " is-on" : ""));
+    b.type = "button";
+    b.setAttribute("aria-pressed", x[2] ? "true" : "false");
+    var ic = el("span", "ch-dock-ico");
+    ic.innerHTML = DOCK_SVG[x[0]]; // static, trusted SVG
+    b.append(ic, el("span", "ch-dock-lab", x[1]));
+    b.addEventListener("click", function () {
+      if (x[0] === "resume" || x[0] === "course") courseMode[ch.id] = x[0] === "resume" ? "resume" : "full";
+      var want = x[0] === "resume" || x[0] === "course" ? "course" : x[0];
+      if (want === tab && (x[0] === "ex" || x[0] === "notes")) return;
+      if (want === tab) {
+        render();
+        window.scrollTo(0, 0);
+        return;
+      }
+      pickTab(want);
+    });
+    pill.append(b);
+  });
+  dock.append(pill);
+  if (hasRs && tab === "course" && mode === "resume" && !listKind) {
+    var add = el("button", "ch-dock-add");
+    add.type = "button";
+    var lab = ar ? "ملاحظة" : "Post-it";
+    add.setAttribute("aria-label", lab);
+    add.title = lab;
+    var ai = el("span", "ch-dock-ico");
+    ai.innerHTML = DOCK_SVG.add;
+    add.append(ai, el("span", "ch-dock-lab", lab));
+    add.addEventListener("click", function () {
+      if (pinMount) pinMount.add();
+    });
+    dock.append(add);
+  }
+  document.body.append(dock);
+  document.body.classList.add("has-dock");
 }
 function currentChapter() {
   var id = readRoute().c;
@@ -8057,7 +8125,7 @@ async function pinWrite(chId, id, d) {
 }
 function mountPins(rootEl, ch, nbBtn, addBtn) {
   if (!ctx.uid || !ctx.db) return;
-  var shown = notesOpenGet();
+  var shown = true;
   var pm = mountPostits(rootEl, {
     lang: ctx.getLang(),
     notes: pinnedNotes(ch.id).map(function (n) {
@@ -8155,39 +8223,15 @@ function renderView(view, ch) {
     var rsData = parseResume(ch.resume);
     var mode = rsData ? courseMode[ch.id] || "resume" : "full";
     var bar = el("div", "rs-tools");
-    if (rsData) {
-      var seg = el("div", "rs-seg");
-      [
-        ["resume", ctx.getLang() === "ar" ? "ملخص" : "Résumé"],
-        ["full", ctx.getLang() === "ar" ? "الدرس كامل" : "Cours complet"],
-      ].forEach(function (m) {
-        var b = el("button", mode === m[0] ? "is-on" : "", m[1]);
-        b.type = "button";
-        b.setAttribute("aria-pressed", mode === m[0] ? "true" : "false");
-        b.addEventListener("click", function () {
-          courseMode[ch.id] = m[0];
-          render();
-        });
-        seg.append(b);
-      });
-      bar.append(seg);
-    }
-    var showNotesBtn = onResume ? !listKind : wide && !listKind;
-    var addBtn = null;
+    // the Résumé / Cours complet / Exercices switch is the bar at the bottom of the page; the notes button is only for the full lesson
     var nb = null;
-    if (showNotesBtn) {
-      var open = onResume ? notesOpenGet() : side;
-      var nCount = onResume ? pinnedNotes(ch.id).length : notesOf(ch.id).length;
-      if (onResume && open) {
-        addBtn = el("button", "rs-notes-btn rs-add-btn", "+ " + (ctx.getLang() === "ar" ? "ملاحظة" : "Post-it"));
-        addBtn.type = "button";
-        bar.append(addBtn);
-      }
-      nb = el("button", "rs-notes-btn" + (open ? " is-on" : ""), t("tabNotes") + " · " + nCount);
+    var addBtn = null;
+    if (!onResume && wide && !listKind) {
+      nb = el("button", "rs-notes-btn" + (side ? " is-on" : ""), t("tabNotes") + " · " + notesOf(ch.id).length);
       nb.type = "button";
-      nb.setAttribute("aria-pressed", open ? "true" : "false");
+      nb.setAttribute("aria-pressed", side ? "true" : "false");
       nb.addEventListener("click", function () {
-        notesOpenSet(!open);
+        notesOpenSet(!side);
         render();
       });
       bar.append(nb);
@@ -8642,7 +8686,8 @@ export var Chapters = {
       var btn = $(b[0]);
       if (btn)
         btn.addEventListener("click", function () {
-          var sub = readRoute().s;
+          var cc = currentChapter();
+          var sub = cc ? cc.subject : readRoute().s;
           if (sub) openSubject(sub, b[1]);
         });
     });
