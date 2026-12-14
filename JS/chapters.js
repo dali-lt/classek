@@ -15,7 +15,7 @@ import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOf
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
-import { renderResume, parseResume } from "./resume.js?v=3";
+import { renderResume, parseResume } from "./resume.js?v=4";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
 
 var STR = {
@@ -8030,7 +8030,7 @@ function renderView(view, ch) {
   if (tab === "course") {
     var rsData = parseResume(ch.resume);
     var mode = rsData ? courseMode[ch.id] || "resume" : "full";
-    var bar = el("div", "rs-bar");
+    var bar = el("div", "rs-tools");
     if (rsData) {
       var seg = el("div", "rs-seg");
       [
