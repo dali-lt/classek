@@ -144,8 +144,8 @@ function vTrace(v, key, tx) {
   stage.append(tr, code);
   var wrap = el("div", "rs-trace-wrap");
   var bar = el("div", "rs-stepbar");
-  var prev = el("button", "rs-btn is-soft", "‹ " + tx.prev);
-  var next = el("button", "rs-btn is-dark", tx.next + " ›");
+  var prev = el("button", "rs-act is-soft", "‹ " + tx.prev);
+  var next = el("button", "rs-act is-dark", tx.next + " ›");
   prev.type = next.type = "button";
   prev.disabled = cur <= 1;
   next.disabled = cur >= total;
@@ -453,7 +453,7 @@ function renderBlocks(ch, data, opts, tx) {
       var cards = [];
       items.forEach(function (it, i) {
         var c = el("article", "rs-gc");
-        var top = el("div", "rs-top");
+        var top = el("div", "rs-head");
         top.append(el("span", "rs-num", (i < 9 ? "0" : "") + (i + 1)), el("span", "rs-arrow", "↗"));
         c.append(top, el("h3", "", str(it.title, 60)));
         if (it.fr) c.append(rich(el("p", "rs-cd-p"), it.fr));
@@ -461,7 +461,7 @@ function renderBlocks(ch, data, opts, tx) {
         if (it.example) c.append(exampleNode(it.example));
         var kw = list(it.kw, 3);
         if (kw.length) {
-          var ch2 = el("div", "rs-chips");
+          var ch2 = el("div", "rs-kws");
           kw.forEach(function (k) {
             var sp = el("span", "", str(list(k)[0], 30) + " ");
             sp.append(el("i", "", str(list(k)[1], 30)));
