@@ -5666,6 +5666,8 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .sl-head { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
 .sl-n { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border-radius: 50%; background: var(--color-navy, #01092d); color: #fff; font-size: 12.5px; font-weight: 800; }
 .sl-title { font-size: 15px; font-weight: 800; text-transform: uppercase; letter-spacing: 0.3px; }
+.sl-head .sl-title { flex: 0 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; } /* one line: “…” when the screen is too small */
+.sl-head .sl-n, .sl-head .sl-count { flex: none; }
 .sl-count { font-size: 12px; font-weight: 700; color: var(--color-text-muted); background: #fff; border-radius: 99px; padding: 4px 10px; white-space: nowrap; }
 .sl-line { flex: 1; border-top: 1.5px dashed color-mix(in srgb, var(--color-navy, #01092d) 22%, transparent); }
 .sl-arrows { display: flex; gap: 8px; }

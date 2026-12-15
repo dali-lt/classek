@@ -3702,7 +3702,11 @@ function chapterSlides(host, shown) {
     next.append(tileSvg("go", 18));
     arrows.append(prev, next);
     head.append(nn);
-    if (g.title) head.append(el("b", "sl-title", g.title));
+    if (g.title) {
+      var tb = el("b", "sl-title", g.title);
+      tb.title = g.title;
+      head.append(tb);
+    }
     head.append(el("small", "sl-count", tf("chGroupCount", { d: doneN, n: g.items.length })), el("span", "sl-line"), arrows);
     var track = el("div", "sl-track");
     g.items.forEach(function (c) {
