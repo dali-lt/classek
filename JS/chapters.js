@@ -4203,6 +4203,72 @@ function dropDuplicateSeries(list) {
     return keep;
   });
 }
+/* One row of filter chips (like the part chips of the chapters list). groups: [{ items: [[value, label, number?]], get(), set(v) }].
+   The first chip, "all", clears every group. */
+function chipRow(allLabel, groups, onChange) {
+  var row = el("div", "sl-jumps sl-filters");
+  var all = el("button", "sl-jump sl-jump-all", allLabel);
+  all.type = "button";
+  var chips = [];
+  all.addEventListener("click", function () {
+    groups.forEach(function (g) {
+      g.set("all");
+    });
+    refresh();
+    onChange();
+  });
+  row.append(all);
+  groups.forEach(function (g, gi) {
+    if (gi > 0 && g.items.length) row.append(el("span", "sl-sep"));
+    g.items.forEach(function (it) {
+      var b = el("button", "sl-jump");
+      b.type = "button";
+      if (it[2] !== undefined) b.append(el("span", "sl-jn", String(it[2])));
+      else b.classList.add("is-plain");
+      b.append(document.createTextNode(it[1]));
+      b.addEventListener("click", function () {
+        g.set(g.get() === it[0] ? "all" : it[0]); // a second tap clears it
+        refresh();
+        onChange();
+      });
+      chips.push([b, g, it[0]]);
+      row.append(b);
+    });
+  });
+  function refresh() {
+    var any = groups.some(function (g) {
+      return g.get() !== "all";
+    });
+    all.classList.toggle("is-on", !any);
+    all.setAttribute("aria-pressed", !any ? "true" : "false");
+    chips.forEach(function (c) {
+      var on = c[1].get() === c[2];
+      c[0].classList.toggle("is-on", on);
+      c[0].setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  refresh();
+  return row;
+}
+function searchBox(placeholder, value, onInput) {
+  var sw = el("label", "sl-search");
+  sw.insertAdjacentHTML(
+    "afterbegin",
+    '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"/><path d="m16 16 4.5 4.5"/></svg>' // static, trusted SVG
+  );
+  var qin = el("input");
+  qin.type = "search";
+  qin.value = value;
+  qin.placeholder = placeholder;
+  qin.setAttribute("aria-label", placeholder);
+  qin.autocomplete = "off";
+  qin.addEventListener("input", function () {
+    onInput(qin.value);
+  });
+  sw.append(qin);
+  return sw;
+}
+
 function renderSeries(host, sub) {
   var list = dropDuplicateSeries(extrasOf(sub, "serie"));
   if (!list.length) {
@@ -4225,43 +4291,29 @@ function renderSeries(host, sub) {
   });
   levels.sort();
   if (serieLvF !== "all" && levels.indexOf(serieLvF) < 0) serieLvF = "all";
-  var bar = el("div", "dv-fbar");
-  var sw = el("label", "dv-search");
-  var mag = el("span", "dv-search-ic");
-  mag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>'; // static, trusted SVG
-  var qin = el("input");
-  qin.type = "search";
-  qin.value = serieQ;
-  qin.placeholder = t("svSearch");
-  qin.setAttribute("aria-label", t("svSearch"));
-  qin.autocomplete = "off";
-  sw.append(mag, qin);
-  var sels = el("div", "dv-fsel");
-  var lvItems = [["all", t("svLevelAll")]].concat(
-    levels.map(function (l) {
-      return [l, tf("svLevelN", { n: l })];
-    })
-  );
-  var stItems = [
-    ["all", t("svStateAll")],
-    ["new", t("svStNew")],
-    ["prog", t("svStProg")],
-    ["done", t("svStDone")],
-  ];
-  if (levels.length > 1)
-    sels.append(
-      siteSelect(t("svLevel"), lvItems, serieLvF, function (v) {
-        serieLvF = v;
-        apply();
-      })
-    );
-  sels.append(
-    siteSelect(t("svState"), stItems, serieStF, function (v) {
-      serieStF = v;
+  var bar = el("div", "sl-bar");
+  bar.append(
+    searchBox(t("svSearch"), serieQ, function (v) {
+      serieQ = v;
       apply();
-    })
+    }),
+    chipRow(
+      t("svStateAll"),
+      [
+        {
+          items: levels.length > 1 ? levels.map(function (l) { return [l, tf("svLevelN", { n: l }), l]; }) : [],
+          get: function () { return serieLvF; },
+          set: function (v) { serieLvF = v; },
+        },
+        {
+          items: [["new", t("svStNew")], ["prog", t("svStProg")], ["done", t("svStDone")]],
+          get: function () { return serieStF; },
+          set: function (v) { serieStF = v; },
+        },
+      ],
+      function () { apply(); }
+    )
   );
-  bar.append(sw, sels);
   host.append(bar);
   var grid = el("div", "sv-grid");
   var none = el("div", "student-empty", t("svNone"));
@@ -4290,10 +4342,6 @@ function renderSeries(host, sub) {
     none.hidden = shown.length > 0;
     grid.hidden = !shown.length;
   }
-  qin.addEventListener("input", function () {
-    serieQ = qin.value;
-    apply();
-  });
   host.append(none, grid);
   apply();
 }
@@ -4709,46 +4757,32 @@ function renderDevoirs(host, sub) {
   };
   var kindName = { principale: "dvMain", controle: "dvControl", pratique: "dvPrat" };
 
-  // search bar + two lists (year, kind of exam)
-  var bar = el("div", "dv-fbar");
-  var sw = el("label", "dv-search");
-  var mag = el("span", "dv-search-ic");
-  mag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>'; // static, trusted SVG
-  var qin = el("input");
-  qin.type = "search";
-  qin.value = devoirQ;
-  qin.placeholder = t("dvSearch");
-  qin.setAttribute("aria-label", t("dvSearch"));
-  qin.autocomplete = "off";
-  sw.append(mag, qin);
-  var sels = el("div", "dv-fsel");
-  var yItems = [["all", t("dvYearAll")]].concat(
-    years.map(function (y) {
-      return [y, y];
-    })
-  );
-  var kItems = [["all", t("dvKindAll")]].concat(
-    ["principale", "controle", "pratique"]
-      .filter(function (k) {
-        return list.some(function (c) {
-          return kindOf(c) === k;
-        });
-      })
-      .map(function (k) {
-        return [k, t(kindName[k])];
-      })
-  );
-  sels.append(
-    siteSelect(t("dvYear"), yItems, devoirYear, function (v) {
-      devoirYear = v;
+  // search bar + one row of chips (kind of exam, year)
+  var bar = el("div", "sl-bar");
+  bar.append(
+    searchBox(t("dvSearch"), devoirQ, function (v) {
+      devoirQ = v;
       apply();
     }),
-    siteSelect(t("dvKind"), kItems, devoirFilter, function (v) {
-      devoirFilter = v;
-      apply();
-    })
+    chipRow(
+      t("dvKindAll"),
+      [
+        {
+          items: ["principale", "controle", "pratique"]
+            .filter(function (k) { return list.some(function (c) { return kindOf(c) === k; }); })
+            .map(function (k) { return [k, t(kindName[k])]; }),
+          get: function () { return devoirFilter; },
+          set: function (v) { devoirFilter = v; },
+        },
+        {
+          items: years.map(function (y) { return [y, y]; }),
+          get: function () { return devoirYear; },
+          set: function (v) { devoirYear = v; },
+        },
+      ],
+      function () { apply(); }
+    )
   );
-  bar.append(sw, sels);
   host.append(bar);
 
   var grid = el("div", "sv-grid");
@@ -4771,10 +4805,6 @@ function renderDevoirs(host, sub) {
     none.hidden = shown.length > 0;
     grid.hidden = !shown.length;
   }
-  qin.addEventListener("input", function () {
-    devoirQ = qin.value;
-    apply();
-  });
   host.append(none, grid);
   apply();
 }

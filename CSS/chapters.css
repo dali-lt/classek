@@ -5714,3 +5714,11 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 }
 @media (prefers-reduced-motion: reduce) { .ch-tile { transition: none; } }
 .sl-bar { margin-top: 18px; }
+
+/* filter chips (séries, devoirs): same family as the part chips of the chapters list */
+.sl-filters { align-items: center; }
+.sl-jump.is-plain { padding-inline: 14px; }
+.sl-jump-all { padding-inline: 14px; }
+.sl-jump.is-on { background: var(--color-navy, #01092d); border-color: var(--color-navy, #01092d); color: #fff; }
+.sl-jump.is-on .sl-jn { background: #fff; color: var(--color-navy, #01092d); }
+.sl-sep { flex: none; width: 1.5px; height: 20px; background: #e1e8f5; border-radius: 2px; }
