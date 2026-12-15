@@ -196,6 +196,16 @@ var STR = {
     dvKind: "Épreuve",
     dvKindAll: "Toutes les épreuves",
     dvSearch: "Rechercher un devoir…",
+    svSearch: "Rechercher une série…",
+    svLevel: "Niveau",
+    svLevelAll: "Tous les niveaux",
+    svLevelN: "Niveau {n}",
+    svState: "Avancement",
+    svStateAll: "Toutes",
+    svStNew: "À faire",
+    svStProg: "En cours",
+    svStDone: "Terminées",
+    svNone: "Aucune série ne correspond.",
     dvMain: "Principale",
     dvControl: "Contrôle",
     dvPrat: "Pratique",
@@ -549,6 +559,16 @@ var STR = {
     dvKind: "الاختبار",
     dvKindAll: "كل الاختبارات",
     dvSearch: "ابحث عن فرض…",
+    svSearch: "ابحث عن سلسلة…",
+    svLevel: "المستوى",
+    svLevelAll: "كل المستويات",
+    svLevelN: "المستوى {n}",
+    svState: "التقدّم",
+    svStateAll: "الكل",
+    svStNew: "للإنجاز",
+    svStProg: "جارية",
+    svStDone: "منتهية",
+    svNone: "لا توجد سلسلة مطابقة.",
     dvMain: "رئيسية",
     dvControl: "مراقبة",
     dvPrat: "تطبيقي",
@@ -4197,17 +4217,89 @@ function renderSeries(host, sub) {
     return serieState(c) !== "done";
   })[0];
   var curId = cur ? cur.id : "";
-  var top = el("div", "sv-top");
-  top.append(nextCard(list, numbers, curId));
-  var lv = levelBars(list);
-  if (lv) top.append(lv);
-  host.append(top, seriesStrip(list, numbers, curId));
-  var grid = el("div", "sv-grid");
+  // one box of filters (search, level, progress) instead of the three boxes that used to sit above the list
+  var levels = [];
   list.forEach(function (c) {
-    grid.append(serieCard(c, numbers[c.id], c.id === curId));
+    var lv = String(Math.round(Number(c.serieLevel) || 0));
+    if (lv !== "0" && levels.indexOf(lv) < 0) levels.push(lv);
   });
-  host.append(grid);
+  levels.sort();
+  if (serieLvF !== "all" && levels.indexOf(serieLvF) < 0) serieLvF = "all";
+  var bar = el("div", "dv-fbar");
+  var sw = el("label", "dv-search");
+  var mag = el("span", "dv-search-ic");
+  mag.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></svg>'; // static, trusted SVG
+  var qin = el("input");
+  qin.type = "search";
+  qin.value = serieQ;
+  qin.placeholder = t("svSearch");
+  qin.setAttribute("aria-label", t("svSearch"));
+  qin.autocomplete = "off";
+  sw.append(mag, qin);
+  var sels = el("div", "dv-fsel");
+  var lvItems = [["all", t("svLevelAll")]].concat(
+    levels.map(function (l) {
+      return [l, tf("svLevelN", { n: l })];
+    })
+  );
+  var stItems = [
+    ["all", t("svStateAll")],
+    ["new", t("svStNew")],
+    ["prog", t("svStProg")],
+    ["done", t("svStDone")],
+  ];
+  if (levels.length > 1)
+    sels.append(
+      siteSelect(t("svLevel"), lvItems, serieLvF, function (v) {
+        serieLvF = v;
+        apply();
+      })
+    );
+  sels.append(
+    siteSelect(t("svState"), stItems, serieStF, function (v) {
+      serieStF = v;
+      apply();
+    })
+  );
+  bar.append(sw, sels);
+  host.append(bar);
+  var grid = el("div", "sv-grid");
+  var none = el("div", "student-empty", t("svNone"));
+  function apply() {
+    var q = String(serieQ || "")
+      .normalize("NFD")
+      .replace(/[\u0300-\u036f]/g, "")
+      .toLowerCase()
+      .trim();
+    var shown = list.filter(function (c) {
+      if (serieLvF !== "all" && String(Math.round(Number(c.serieLevel) || 0)) !== serieLvF) return false;
+      if (serieStF !== "all" && serieState(c) !== serieStF) return false;
+      if (!q) return true;
+      var hay = String(titleOf(c) + " " + (numbers[c.id] || ""))
+        .normalize("NFD")
+        .replace(/[\u0300-\u036f]/g, "")
+        .toLowerCase();
+      return q.split(/\s+/).every(function (w) {
+        return hay.indexOf(w) >= 0;
+      });
+    });
+    grid.textContent = "";
+    shown.forEach(function (c) {
+      grid.append(serieCard(c, numbers[c.id], c.id === curId));
+    });
+    none.hidden = shown.length > 0;
+    grid.hidden = !shown.length;
+  }
+  qin.addEventListener("input", function () {
+    serieQ = qin.value;
+    apply();
+  });
+  host.append(none, grid);
+  apply();
 }
+var serieQ = "";
+var serieLvF = "all";
+var serieStF = "all";
 
 /* the top of a série: its number, title and intro on the blue banner, then what it holds and where to go next */
 /* the exercise the série page shows now (the one the arrows / dots picked; else the one the student has reached) */
@@ -4594,39 +4686,6 @@ function renderDevoirs(host, sub) {
     host.append(hero);
   }
 
-  // how a devoir works: three steps on a winding road, like the difficulty ladder
-  var FLOW_ICON = [
-    '<path d="M12 20h9"/><path d="M16.4 3.6a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/>',
-    '<circle cx="12" cy="12" r="9.5"/><path d="m8 12.3 2.8 2.8L16.3 9.5"/>',
-    '<path d="M9 18h6M10 21.5h4"/><path d="M12 2.5a6.5 6.5 0 0 0-3.9 11.7c.6.5.9 1.2.9 1.8v.5h6V16c0-.6.3-1.3.9-1.8A6.5 6.5 0 0 0 12 2.5z"/>'
-  ];
-  var NS = "http://www.w3.org/2000/svg";
-  var road = function (cls, vb, d) {
-    var sv = document.createElementNS(NS, "svg");
-    sv.setAttribute("class", cls);
-    sv.setAttribute("viewBox", vb);
-    sv.setAttribute("preserveAspectRatio", "none");
-    sv.setAttribute("aria-hidden", "true");
-    var pa = document.createElementNS(NS, "path");
-    pa.setAttribute("d", d);
-    sv.append(pa);
-    return sv;
-  };
-  var how = el("section", "dv-flow");
-  how.append(
-    road("dv-road dv-road-h", "0 0 600 58", "M100 29 C 160 2, 240 56, 300 29 C 360 2, 440 56, 500 29"),
-    road("dv-road dv-road-v", "0 0 52 248", "M26 26 C 64 46, -8 104, 26 124 C 60 144, -8 202, 26 222")
-  );
-  for (var i = 1; i <= 3; i++) {
-    var it = el("div", "dv-fn");
-    var ic = el("span", "dv-fic f" + i);
-    ic.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + FLOW_ICON[i - 1] + "</svg>"; // static, trusted SVG
-    var info = el("div", "dv-ftxt");
-    info.append(el("b", "", t("dvFlow" + i)), el("small", "", t("dvFlow" + i + "t")));
-    it.append(ic, info);
-    how.append(it);
-  }
-  host.append(how);
 
   // filters: the same four everywhere, in every subject
   var kindOf = function (c) {
