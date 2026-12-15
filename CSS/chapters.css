@@ -5445,8 +5445,10 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
   padding: 8px 12px; border-radius: 12px; background: #fff; color: #01092d; font-family: inherit; font-weight: 600; font-size: 13px; line-height: 1.4; letter-spacing: 0; text-transform: none; white-space: normal;
   box-shadow: 0 0 0 1px rgba(1, 9, 45, 0.08), 0 12px 28px -10px rgba(1, 9, 45, 0.3);
   opacity: 0; transform: translateY(4px); pointer-events: none; transition: opacity 0.14s ease, transform 0.14s ease; visibility: hidden;
+  display: none; /* a hidden tip must not widen the page (it pushed the menu button off screen on phones) */
 }
-.clip-wrap.is-clipped:hover .clip-tip, .clip-wrap.is-clipped:focus-within .clip-tip { opacity: 1; transform: none; visibility: visible; }
+.clip-wrap.is-clipped:hover .clip-tip, .clip-wrap.is-clipped:focus-within .clip-tip { display: block; opacity: 1; transform: none; visibility: visible; }
+.student-shell { overflow-x: clip; }
 .sv-crumb { overflow: visible; }
 .sv-crumb .clip-wrap { flex: 0 1 auto; min-width: 0; max-width: 100%; }
 .sv-crumb .clip-tip { font-family: inherit; }

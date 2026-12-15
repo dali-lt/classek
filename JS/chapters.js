@@ -6446,6 +6446,7 @@ var HOME_BTNS = [
   ["rSubjects", "subjects", "subjects"],
 ];
 /* inside a subject the bar offers its three parts: chapters / séries / devoirs */
+var phoneNav = window.matchMedia("(max-width: 800px)"); // on phones chapters / séries / devoirs are the tabs inside the page
 var SV_BTNS = [
   ["rvCh", "", "tabChapters"],
   ["rvSe", "series", "tabSeries"],
@@ -6465,7 +6466,7 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = inCh || where === "subject";
+    btn.hidden = !phoneNav.matches && (inCh || where === "subject");
     var on = !inCh && (b[1] === "home" ? where !== "subject" : where === "subject");
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -6479,7 +6480,7 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = !inCh && where !== "subject";
+    btn.hidden = phoneNav.matches || (!inCh && where !== "subject");
     var on = (inCh || where === "subject") && b[1] === curView;
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -6498,7 +6499,6 @@ function syncRail(ch, where) {
     btn.disabled = inCh && b[1] === "course" && !ch.rappel;
   });
   paintDock(ch);
-  paintPhoneNav(ch, where, curView);
 }
 /* The bar at the bottom of a chapter: Résumé / Cours / Exercices (/ Notes on narrow screens), and "+ Post-it" on the résumé */
 var DOCK_SVG = {
@@ -6566,38 +6566,6 @@ function paintDock(ch) {
   }
   document.body.append(dock);
   document.body.classList.add("has-dock");
-}
-/* phones: the same bar as the top bar of big screens, right under the logo (the side panel is only the menu) */
-function paintPhoneNav(ch, where, curView) {
-  var host = $("sPhoneNav");
-  if (!host) return;
-  host.textContent = "";
-  var items;
-  if (ch || where === "subject") {
-    items = SV_BTNS.map(function (b) {
-      return {
-        label: t(b[2]),
-        on: b[1] === curView,
-        fn: function () {
-          var cc = currentChapter();
-          var sub = cc ? cc.subject : readRoute().s;
-          if (sub) openSubject(sub, b[1]);
-        },
-      };
-    });
-  } else {
-    items = [
-      { label: t("navHome"), on: true, fn: closeToHome },
-      { label: t("subjects"), on: false, fn: goSubjects },
-    ];
-  }
-  items.forEach(function (x) {
-    var b = el("button", "s-phone-nav-btn" + (x.on ? " is-on" : ""), x.label);
-    b.type = "button";
-    b.setAttribute("aria-pressed", x.on ? "true" : "false");
-    b.addEventListener("click", x.fn);
-    host.append(b);
-  });
 }
 function currentChapter() {
   var id = readRoute().c;
