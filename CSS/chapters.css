@@ -5722,3 +5722,6 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
 .sl-jump.is-on { background: var(--color-navy, #01092d); border-color: var(--color-navy, #01092d); color: #fff; }
 .sl-jump.is-on .sl-jn { background: #fff; color: var(--color-navy, #01092d); }
 .sl-sep { flex: none; width: 1.5px; height: 20px; background: #e1e8f5; border-radius: 2px; }
+.sl-bar .dv-sf { flex: 0 1 190px; min-width: 150px; }
+.sl-bar .dv-sf-l { display: none; }
+.sl-bar .dv-sel { height: 40px; }
