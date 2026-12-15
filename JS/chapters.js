@@ -6446,6 +6446,7 @@ var HOME_BTNS = [
   ["rSubjects", "subjects", "subjects"],
 ];
 /* inside a subject the bar offers its three parts: chapters / séries / devoirs */
+var phoneNav = window.matchMedia("(max-width: 800px)"); // on phones chapters / séries / devoirs are the tabs inside the page
 var SV_BTNS = [
   ["rvCh", "", "tabChapters"],
   ["rvSe", "series", "tabSeries"],
@@ -6465,7 +6466,7 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = inCh || where === "subject";
+    btn.hidden = !phoneNav.matches && (inCh || where === "subject");
     var on = !inCh && (b[1] === "home" ? where !== "subject" : where === "subject");
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
@@ -6479,7 +6480,7 @@ function syncRail(ch, where) {
     btn.querySelector(".s-rail-label").textContent = label;
     btn.setAttribute("aria-label", label);
     btn.title = label;
-    btn.hidden = !inCh && where !== "subject";
+    btn.hidden = phoneNav.matches || (!inCh && where !== "subject");
     var on = (inCh || where === "subject") && b[1] === curView;
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
