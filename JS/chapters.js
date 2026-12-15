@@ -4774,15 +4774,36 @@ function renderDevoirs(host, sub) {
           get: function () { return devoirFilter; },
           set: function (v) { devoirFilter = v; },
         },
-        {
-          items: years.map(function (y) { return [y, y]; }),
-          get: function () { return devoirYear; },
-          set: function (v) { devoirYear = v; },
-        },
+        // the years are many: a drop-down list suits them better than chips
+        { items: [], get: function () { return devoirYear; }, set: function (v) { devoirYear = v; } },
       ],
-      function () { apply(); }
+      function () {
+        apply();
+        if (ySel && ySel.isConnected) {
+          var fresh = mkYear(); // "Toutes" cleared the year: show it
+          ySel.replaceWith(fresh);
+          ySel = fresh;
+        }
+      }
     )
   );
+  var mkYear = function () {
+    return siteSelect(
+      t("dvYear"),
+      [["all", t("dvYearAll")]].concat(
+        years.map(function (y) {
+          return [y, y];
+        })
+      ),
+      devoirYear,
+      function (v) {
+        devoirYear = v;
+        apply();
+      }
+    );
+  };
+  var ySel = years.length > 0 ? mkYear() : null;
+  if (ySel) bar.append(ySel);
   host.append(bar);
 
   var grid = el("div", "sv-grid");
