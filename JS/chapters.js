@@ -16,7 +16,7 @@ import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
 import { renderResume, parseResume } from "./resume.js?v=4";
-import { mountPostits } from "./postits.js?v=2";
+import { mountPostits } from "./postits.js?v=3";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
 
 var STR = {
@@ -8196,7 +8196,7 @@ function rememberPin(id, pin) {
   } catch (e) {}
 }
 function pinOf(n) {
-  var p = n.pin || localPins()[n.id];
+  var p = localPins()[n.id] || n.pin; // this device remembers every move, whatever the database accepted
   return p && typeof p === "object" && isFinite(p.b) && isFinite(p.x) && isFinite(p.y) ? { b: Number(p.b), x: Number(p.x), y: Number(p.y) } : null;
 }
 function pinnedNotes(chId) {
@@ -8211,6 +8211,7 @@ var pinMount = null; // the post-its currently on screen
 async function pinWrite(chId, id, d) {
   var sdk = ctx.sdk;
   var color = NOTE_COLORS[d.color] ? d.color : NOTE_ORDER[0];
+  if (id) rememberPin(id, d.pin);
   var data = { chapterId: chId, title: String(d.title || "").slice(0, NOTE_TITLE_MAX), body: String(d.body || "").slice(0, NOTE_BODY_MAX), color: color, pin: d.pin, updatedAt: Date.now() };
   var ref = id ? sdk.doc(ctx.db, "users", ctx.uid, "notes", id) : sdk.doc(sdk.collection(ctx.db, "users", ctx.uid, "notes"));
   try {
@@ -8228,6 +8229,7 @@ async function pinWrite(chId, id, d) {
     rememberPin(ref.id, d.pin);
     rememberNoteColor(ref.id, color);
   }
+  rememberPin(ref.id, d.pin);
   var saved = Object.assign({ id: ref.id }, data);
   S.notes = [saved].concat(
     S.notes.filter(function (n) {

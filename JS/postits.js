@@ -118,6 +118,8 @@ export function mountPostits(root, o) {
       ta.style.height = Math.min(220, ta.scrollHeight) + "px";
     };
     var fail = function () {
+      node.classList.add("is-err");
+      date.textContent = tx.fail;
       if (o.onError) o.onError(tx.fail);
     };
     var save = function (patch) {
@@ -125,12 +127,16 @@ export function mountPostits(root, o) {
       if (!it.data.id) {
         if (!it.data.body.trim() && !it.data.title.trim()) return Promise.resolve();
         if (it.saving) return it.saving;
+        var sent = JSON.stringify([it.data.pin, it.data.color, it.data.body, it.data.title]);
         it.saving = o
           .create(it.data.pin, it.data.color, it.data.body, it.data.title)
           .then(function (n) {
             it.data.id = n.id;
             it.saving = null;
             tell();
+            // the student may have moved / recoloured / edited it while the first save was on its way: save the latest state too
+            if (JSON.stringify([it.data.pin, it.data.color, it.data.body, it.data.title]) !== sent)
+              return Promise.resolve(o.update(n.id, { pin: it.data.pin, color: it.data.color, body: it.data.body, title: it.data.title })).catch(fail);
           })
           .catch(function (e) {
             it.saving = null;
@@ -293,7 +299,16 @@ export function mountPostits(root, o) {
       window.requestAnimationFrame(placeAll);
     });
     ro.observe(root);
+    anchors().forEach(function (a) {
+      ro.observe(a); // a block that grows or shrinks moves the blocks under it
+    });
   }
+  // the page is still settling (fonts, images, entry effects) when the post-its are first placed: place them again
+  [150, 600, 1500].forEach(function (ms) {
+    window.setTimeout(placeAll, ms);
+  });
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(placeAll);
+  window.addEventListener("load", placeAll);
 
   return {
     setVisible: function (on) {
@@ -328,6 +343,7 @@ export function mountPostits(root, o) {
     },
     destroy: function () {
       if (FREE.removeEventListener) FREE.removeEventListener("change", onMq);
+      window.removeEventListener("load", placeAll);
       if (ro) ro.disconnect();
       items.forEach(function (it) {
         if (it.timer) it.flush();

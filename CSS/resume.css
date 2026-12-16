@@ -679,3 +679,5 @@ body.has-dock { padding-bottom: 96px; }
 .rs-v2 .rs-intro { max-width: none; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 16px; margin: 0 0 4px; }
 .rs-v2 .rs-intro p { margin: 0; font-size: 15px; line-height: 1.4; }
 .rs-v2 > .rs-blk { margin-bottom: 14px; gap: 10px; }
+
+.pi.is-err .pi-date { color: #c0264b; }
