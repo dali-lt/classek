@@ -432,13 +432,17 @@ function renderBlocks(ch, data, opts, tx) {
         if (it.ar) sb.append(arLine(it.ar));
         if (hasDetail(it)) {
           var dn = detailNode(it, keyOf(i), tx, opts);
-          var mb = moreBtn(tx);
-          dn.hidden = true;
-          mb.addEventListener("click", function () {
-            dn.hidden = !dn.hidden;
-            mb.classList.toggle("is-open", !dn.hidden);
-          });
-          sb.append(mb, dn);
+          if (opts.print) {
+            if (dn) sb.append(dn); // the printed page shows every detail, no buttons
+          } else {
+            var mb = moreBtn(tx);
+            dn.hidden = true;
+            mb.addEventListener("click", function () {
+              dn.hidden = !dn.hidden;
+              mb.classList.toggle("is-open", !dn.hidden);
+            });
+            sb.append(mb, dn);
+          }
         }
         subs.append(sb);
       });
@@ -451,6 +455,7 @@ function renderBlocks(ch, data, opts, tx) {
       panel.hidden = true;
       var openIdx = -1;
       var cards = [];
+      var printDetails = [];
       items.forEach(function (it, i) {
         var c = el("article", "rs-gc");
         var top = el("div", "rs-head");
@@ -469,7 +474,15 @@ function renderBlocks(ch, data, opts, tx) {
           });
           c.append(ch2);
         }
-        if (hasDetail(it)) {
+        if (opts.print && hasDetail(it)) {
+          var pd = detailNode(it, keyOf(i), tx, opts);
+          if (pd) {
+            var pcard = el("div", "rs-pdet");
+            pcard.append(el("h4", "rs-panel-h", (i < 9 ? "0" : "") + (i + 1) + " · " + str(it.title, 60)), pd);
+            printDetails.push(pcard);
+          }
+          cards.push({ c: c, b: el("span") });
+        } else if (hasDetail(it)) {
           var mb2 = moreBtn(tx);
           mb2.addEventListener("click", function () {
             if (openIdx === i) {
@@ -495,6 +508,13 @@ function renderBlocks(ch, data, opts, tx) {
         grid.append(c);
       });
       wrap.append(grid, panel);
+      if (printDetails.length) {
+        var pall = el("div", "rs-pall");
+        printDetails.forEach(function (n) {
+          pall.append(n);
+        });
+        wrap.append(pall);
+      }
     } else if (b.type === "flow") {
       var fl = el("div", "rs-flow");
       items.forEach(function (it, i) {
@@ -509,9 +529,9 @@ function renderBlocks(ch, data, opts, tx) {
           body.append(fa);
         }
         st.append(el("b", "rs-fn", (i < 9 ? "0" : "") + (i + 1)), body, it.tag ? el("span", "rs-tag", str(it.tag, 40)) : el("span"));
-        if (hasDetail(it)) {
-          var fd = detailNode(it, keyOf(i), tx, opts);
-          fd.hidden = true;
+        var fd = hasDetail(it) ? detailNode(it, keyOf(i), tx, opts) : null;
+        if (fd) {
+          fd.hidden = !opts.print;
           fd.classList.add("rs-fs-detail");
           st.addEventListener("click", function () {
             fd.hidden = !fd.hidden;

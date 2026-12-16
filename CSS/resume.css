@@ -681,3 +681,72 @@ body.has-dock { padding-bottom: 96px; }
 .rs-v2 > .rs-blk { margin-bottom: 14px; gap: 10px; }
 
 .pi.is-err .pi-date { color: #c0264b; }
+
+/* ---------- download the résumé: choice menu + the A4 page ---------- */
+.ch-dock-dl { background: var(--color-surface, #fff); color: var(--color-text, #01092d); border: 1.5px solid var(--color-border, #dbe5f6); }
+.rs-pdfmenu {
+  position: fixed; left: 50%; bottom: 82px; transform: translateX(-50%); z-index: 60;
+  display: grid; gap: 8px; width: min(320px, calc(100vw - 24px)); padding: 14px;
+  background: var(--color-surface, #fff); border: 1.5px solid var(--color-border, #dbe5f6); border-radius: 20px;
+  box-shadow: 0 18px 44px rgba(1, 9, 45, .24);
+  color: var(--color-text, #01092d);
+}
+.rs-pdfmenu > b { font-size: 14px; margin-bottom: 2px; }
+.rs-pdfmenu-b {
+  height: 42px; border-radius: 999px; border: 1.5px solid var(--color-border, #dbe5f6); background: transparent;
+  color: inherit; font: inherit; font-weight: 800; font-size: 14px; cursor: pointer;
+}
+.rs-pdfmenu-b.is-main { background: var(--brand-royal-blue, #0464de); border-color: transparent; color: #fff; }
+.rs-pdfmenu-b:hover { filter: brightness(.96); }
+
+#rsPrint { display: none; }
+.rs-pall { display: grid; gap: 10px; }
+.rs-pdet { border: 1.5px solid var(--rs-line, #e3eaf6); border-radius: 14px; padding: 10px 14px; background: var(--rs-card, #fff); }
+.rs-pdet .rs-panel-h { margin: 0 0 6px; }
+
+@page rsp { size: A4; margin: 10mm; }
+@media print {
+  body.rs-printing > *:not(#rsPrint) { display: none !important; }
+  body.rs-printing { background: #fff !important; padding: 0 !important; margin: 0 !important; overflow: visible !important; }
+  body.rs-printing #rsPrint {
+    display: block; page: rsp;
+    --color-surface: #fff; --color-text: #01092d; --color-text-muted: #5d6a8c; --color-border: #dbe5f6; --color-sunken: #eef3fc;
+    color: #01092d; background: #fff;
+    -webkit-print-color-adjust: exact; print-color-adjust: exact;
+  }
+  #rsPrint *, #rsPrint *::before, #rsPrint *::after { animation: none !important; transition: none !important; }
+  #rsPrint .rs-root, :root[data-theme="dark"] #rsPrint .rs-root {
+    --rs-card: #fff; --rs-ink: #01092d; --rs-mut: #5b6482; --rs-soft: #eef3fb; --rs-panel: #f6f8fc; --rs-line: #e3eaf6;
+    --rs-blue: #0464de; --rs-green: #3f9a14; --rs-green-bg: #eaf8dc; --rs-red: #c2304d;
+  }
+  .rsp { width: 100%; border-collapse: collapse; }
+  .rsp > thead { display: table-header-group; }
+  .rsp > tfoot { display: table-footer-group; }
+  .rsp td { padding: 0; }
+  .rsp-head { display: flex; justify-content: space-between; align-items: center; font-weight: 800; font-size: 11px; letter-spacing: .08em; text-transform: uppercase; color: #5b6482; border-bottom: 2px solid #0464de; padding-bottom: 5px; }
+  .rsp-brand { color: #0464de; font-size: 13px; }
+  .rsp-title { margin: 8px 0 12px; font-size: 22px; line-height: 1.2; color: #01092d; }
+  .rsp-foot { margin-top: 8px; padding-top: 5px; border-top: 1px solid #dbe5f6; text-align: center; font-size: 10px; color: #5b6482; }
+  /* no buttons or steppers on paper; every detail is already open */
+  #rsPrint .rs-more, #rsPrint .rs-stepbar, #rsPrint .rs-arrow, #rsPrint .rs-foot, #rsPrint .rs-panel { display: none !important; }
+  #rsPrint .rs-fs-detail { display: block !important; }
+  #rsPrint .rs-root { gap: 10px; }
+  #rsPrint .rs-blk { margin-bottom: 8px; }
+  #rsPrint .rs-blk > :first-child { break-after: avoid; }
+  #rsPrint .rs-gc, #rsPrint .rs-sb, #rsPrint .rs-fs, #rsPrint .rs-pdet, #rsPrint .rs-card, #rsPrint .rs-core, #rsPrint .rs-intro, #rsPrint .pi, #rsPrint .rs-trace-wrap { break-inside: avoid; }
+  /* grids split badly across pages: plain blocks with margins */
+  #rsPrint .rs-root, #rsPrint .rs-blk { display: block; }
+  #rsPrint .rs-root > *, #rsPrint .rs-blk > * { margin-bottom: 10px; }
+  #rsPrint .rs-blk > :last-child { margin-bottom: 0; }
+  #rsPrint .pi-layer { display: none; }
+  #rsPrint .rs-pall { display: block; }
+  #rsPrint .rs-pdet { margin-bottom: 10px; }
+  #rsPrint .rs-gc { transform: none !important; }
+  #rsPrint .rs-subs { margin-top: 10px; padding: 0; }
+  #rsPrint .rs-hub { grid-template-columns: minmax(0, 1fr); }
+  /* post-its: under their block, flat and in colour */
+  #rsPrint .pi-stack { padding: 18px 4px 4px; }
+  #rsPrint .pi { box-shadow: none; border: 1px solid color-mix(in srgb, var(--nc) 55%, #fff); }
+  #rsPrint .pi-tools { display: none; }
+  #rsPrint .pi-ta { max-height: none; min-height: 0; overflow: visible; white-space: pre-wrap; }
+}
