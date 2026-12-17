@@ -15,8 +15,8 @@ import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOf
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
-import { renderResume, parseResume } from "./resume.js?v=4";
-import { mountPostits } from "./postits.js?v=3";
+import { renderResume, parseResume } from "./resume.js?v=5";
+import { mountPostits } from "./postits.js?v=4";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
 
 var STR = {
@@ -292,6 +292,10 @@ var STR = {
     lesson: "Cours",
     tabCourse: "Cours",
     tabNotes: "Notes",
+    pdfBtn: "PDF",
+    pdfWith: "Avec mes post-its",
+    pdfWithout: "Sans les post-its",
+    pdfAsk: "Télécharger le résumé (A4)",
     lessonOpen: "Ouvrir le cours",
     lessonClose: "Masquer le cours",
     lessonSections: "{n} sections",
@@ -655,6 +659,10 @@ var STR = {
     lesson: "الدرس",
     tabCourse: "الدرس",
     tabNotes: "ملاحظات",
+    pdfBtn: "PDF",
+    pdfWith: "مع ملاحظاتي",
+    pdfWithout: "بلا ملاحظات",
+    pdfAsk: "نزّل الملخص (A4)",
     lessonOpen: "شوف الدرس",
     lessonClose: "خبّي الدرس",
     lessonSections: "{n} أقسام",
@@ -6620,8 +6628,122 @@ var DOCK_SVG = {
   course: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.4 5.2 8.3 4.6 5.4 4.6H3.5v13.9h1.9c2.9 0 5 .6 6.6 1.8 1.6-1.2 3.7-1.8 6.6-1.8h1.9V4.6h-1.9c-2.9 0-5 .6-6.6 1.8z"/><path d="M12 6.4v13.9"/></svg>',
   ex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.5"/><path d="M8.5 9.8l1.7 1.7 3.3-3.6M8.5 15.5h7"/></svg>',
   notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8.5l5 5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"/><path d="M14.5 3.5v5h5M8 13h8M8 16.5h5"/></svg>',
+  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>',
   add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
 };
+/* ---------- download the résumé as an A4 page (print dialog -> "Save as PDF") ---------- */
+function pdfMenu(ch, anchor) {
+  var old = document.getElementById("rsPdfMenu");
+  if (old) {
+    old.remove();
+    return;
+  }
+  var notes = pinnedNotes(ch.id).filter(function (n) {
+    return n.title || n.body;
+  });
+  if (!notes.length) {
+    printResume(ch, false);
+    return;
+  }
+  var box = el("div", "rs-pdfmenu");
+  box.id = "rsPdfMenu";
+  box.append(el("b", "", t("pdfAsk")));
+  [[true, t("pdfWith") + " (" + notes.length + ")"], [false, t("pdfWithout")]].forEach(function (o) {
+    var b = el("button", "rs-pdfmenu-b" + (o[0] ? " is-main" : ""), o[1]);
+    b.type = "button";
+    b.addEventListener("click", function () {
+      box.remove();
+      printResume(ch, o[0]);
+    });
+    box.append(b);
+  });
+  var close = function (e) {
+    if (box.contains(e.target) || anchor.contains(e.target)) return;
+    box.remove();
+    document.removeEventListener("pointerdown", close, true);
+  };
+  document.addEventListener("pointerdown", close, true);
+  document.body.append(box);
+}
+function printResume(ch, withNotes) {
+  var data = parseResume(ch.resume);
+  if (!data) return;
+  var lang = ctx.getLang();
+  var old = document.getElementById("rsPrint");
+  if (old) old.remove();
+  var host = el("div", "");
+  host.id = "rsPrint";
+  host.dir = lang === "ar" ? "rtl" : "ltr";
+  var root = renderResume(ch, data, { lang: lang, print: true });
+  var table = el("table", "rsp");
+  var head = el("thead");
+  var hr = el("tr");
+  var hc = el("td");
+  var hd = el("div", "rsp-head");
+  var brand = el("span", "rsp-brand", "Classek");
+  var meta = el("span", "rsp-meta", t("s_" + ch.subject));
+  hd.append(brand, meta);
+  var h1 = el("h1", "rsp-title", chapterTitle(ch) || "");
+  hc.append(hd, h1);
+  hr.append(hc);
+  head.append(hr);
+  var body = el("tbody");
+  var br = el("tr");
+  var bc = el("td");
+  bc.append(root);
+  br.append(bc);
+  body.append(br);
+  var foot = el("tfoot");
+  var fr = el("tr");
+  var fc = el("td");
+  var today = "";
+  try {
+    today = new Date().toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
+  } catch (e) {}
+  fc.append(el("div", "rsp-foot", "Classek · dali-lt.github.io/classek · " + today));
+  fr.append(fc);
+  foot.append(fr);
+  table.append(head, body, foot);
+  host.append(table);
+  document.body.append(host);
+  if (withNotes) {
+    mountPostits(root, {
+      lang: lang,
+      stack: true,
+      readOnly: true,
+      notes: pinnedNotes(ch.id)
+        .filter(function (n) {
+          return n.title || n.body;
+        })
+        .map(function (n) {
+          return { id: n.id, title: n.title, body: n.body, color: noteColorOf(n, 0), pin: pinOf(n), updatedAt: n.updatedAt };
+        }),
+      create: function () {
+        return Promise.resolve({});
+      },
+      update: function () {
+        return Promise.resolve();
+      },
+      remove: function () {
+        return Promise.resolve();
+      },
+    });
+  }
+  var done = function () {
+    window.removeEventListener("afterprint", done);
+    document.body.classList.remove("rs-printing");
+    host.remove();
+  };
+  window.addEventListener("afterprint", done);
+  document.body.classList.add("rs-printing");
+  var go = function () {
+    window.requestAnimationFrame(function () {
+      window.print();
+    });
+  };
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
+  else go();
+}
 function paintDock(ch) {
   var old = document.getElementById("chDock");
   if (old) old.remove();
@@ -6677,6 +6799,18 @@ function paintDock(ch) {
       if (pinMount) pinMount.add();
     });
     dock.append(add);
+    var dl = el("button", "ch-dock-add ch-dock-dl");
+    dl.type = "button";
+    var dlab = t("pdfBtn");
+    dl.setAttribute("aria-label", t("pdfAsk"));
+    dl.title = t("pdfAsk");
+    var di = el("span", "ch-dock-ico");
+    di.innerHTML = DOCK_SVG.dl;
+    dl.append(di, el("span", "ch-dock-lab", dlab));
+    dl.addEventListener("click", function () {
+      pdfMenu(ch, dl);
+    });
+    dock.append(dl);
   }
   document.body.append(dock);
   document.body.classList.add("has-dock");
@@ -8196,7 +8330,7 @@ function rememberPin(id, pin) {
   } catch (e) {}
 }
 function pinOf(n) {
-  var p = localPins()[n.id] || n.pin; // this device remembers every move, whatever the database accepted
+  var p = n.pin || localPins()[n.id]; // the database first (same place on every device); the copy on this device when the rules refused the field
   return p && typeof p === "object" && isFinite(p.b) && isFinite(p.x) && isFinite(p.y) ? { b: Number(p.b), x: Number(p.x), y: Number(p.y) } : null;
 }
 function pinnedNotes(chId) {

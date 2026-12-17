@@ -18,7 +18,8 @@ var TXT = {
   ar: { ph: "اكتب ملاحظتك…", title: "العنوان", move: "حرّك", del: "حذف", color: "بدّل اللون", add: "ملاحظة", fail: "ما تسجّلتش (عاود)" },
 };
 var MAX = 400;
-var FREE = window.matchMedia("(min-width: 861px)");
+var FREE_MQ = window.matchMedia("(min-width: 861px)");
+var NOFREE = { matches: false }; // printed page: always the stack under each block
 
 function hash(s) {
   var h = 0;
@@ -43,6 +44,7 @@ function validPin(p) {
    o: { lang, notes: [{id, body, color, pin}], create(pin, color, body) -> Promise<{id}>, update(id, patch) -> Promise, remove(id) -> Promise,
         onCount(n), onError(msg) } */
 export function mountPostits(root, o) {
+  var FREE = o.stack ? NOFREE : FREE_MQ; // o.stack: no free placement (printed page)
   var tx = TXT[o.lang === "ar" ? "ar" : "fr"];
   var items = []; // { data, node, ta, timer }
   var layer = null;
@@ -111,6 +113,17 @@ export function mountPostits(root, o) {
     tools.append(dot, x);
     foot.append(date, tools);
     node.append(grip, ti, ta, foot);
+    if (o.readOnly) {
+      // printed copy: plain text instead of fields (a field has no height while the page is not on screen)
+      node.classList.add("pi-ro");
+      var sti = el("div", "pi-title", data.title || "");
+      sti.dir = "auto";
+      var sbd = el("div", "pi-ta pi-body", data.body || "");
+      sbd.dir = "auto";
+      if (data.title) node.replaceChild(sti, ti);
+      else node.removeChild(ti);
+      node.replaceChild(sbd, ta);
+    }
     var it = { data: data, node: node, ta: ta, ti: ti, timer: 0, saving: null };
 
     var fit = function () {
