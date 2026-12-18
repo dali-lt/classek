@@ -5,6 +5,7 @@
      sections: [{
        title, title_ar, tone: blue|green|orange|red|navy, icon: card|swap|plus|loop|search|sort|copy|warn|check,
        fr, ar,                                    one simple sentence and its Arabic line (**gras** and `code` allowed)
+       why: "…" or { fr, ar }            (inside detail) the reason behind the rule: « Pourquoi ? »
        full: "Idée",                              title of the matching section of the full lesson (rappel)
        kw: [["champ", "حقل"]],                    key words with their Arabic meaning
        visual: one of
@@ -31,8 +32,8 @@ var ICONS = {
 var TONES = { blue: 1, green: 1, orange: 1, red: 1, navy: 1 };
 
 var L = {
-  fr: { title: "L’essentiel en 30 secondes", kicker: "Résumé", full: "Voir le cours complet", prev: "Précédent", next: "Suivant", step: "Étape {a} / {b}", detail: "Voir le détail", trace: "Suivi d’exécution", code: "Le code", result: "Résultat à la fin", before: "Avant" },
-  ar: { title: "الخلاصة في 30 ثانية", kicker: "ملخص", full: "شوف الدرس كامل", prev: "السابق", next: "التالي", step: "المرحلة {a} / {b}", detail: "شوف التفصيل", trace: "تتبّع التنفيذ", code: "الكود", result: "النتيجة في الآخر", before: "قبل" },
+  fr: { title: "L’essentiel en 30 secondes", kicker: "Résumé", full: "Voir le cours complet", prev: "Précédent", next: "Suivant", step: "Étape {a} / {b}", detail: "Voir le détail", why: "Pourquoi ?", trace: "Suivi d’exécution", code: "Le code", result: "Résultat à la fin", before: "Avant" },
+  ar: { title: "الخلاصة في 30 ثانية", kicker: "ملخص", full: "شوف الدرس كامل", prev: "السابق", next: "التالي", step: "المرحلة {a} / {b}", detail: "شوف التفصيل", why: "علاش؟", trace: "تتبّع التنفيذ", code: "الكود", result: "النتيجة في الآخر", before: "قبل" },
 };
 
 var steps = {}; // "chapterId#index" -> current step of a trace
@@ -340,6 +341,23 @@ function arLine(text) {
   a.dir = "rtl";
   return a;
 }
+/* « Pourquoi ? »: the reason behind the rule, inside the detail. why: "text" or { fr, ar } */
+function whyNode(w, tx) {
+  var o = typeof w === "string" ? { fr: w } : w && typeof w === "object" ? w : null;
+  if (!o || (!o.fr && !o.ar)) return null;
+  var box = el("div", "rs-why");
+  if (o.fr) {
+    var p = rich(el("p", "rs-say"), o.fr);
+    p.insertBefore(el("b", "rs-note", tx.why + " "), p.firstChild);
+    box.append(p);
+  }
+  if (o.ar) {
+    var a = arLine(o.ar);
+    if (!o.fr) a.insertBefore(el("b", "rs-note", tx.why + " "), a.firstChild);
+    box.append(a);
+  }
+  return box;
+}
 function detailNode(it, key, tx, opts) {
   var d = el("div", "rs-detail");
   var dt = it.detail && typeof it.detail === "object" ? it.detail : null;
@@ -348,6 +366,8 @@ function detailNode(it, key, tx, opts) {
     if (dt.ar) d.append(arLine(dt.ar));
     var v = visual(dt.visual, key, tx);
     if (v) d.append(v);
+    var wy = whyNode(dt.why, tx);
+    if (wy) d.append(wy);
   }
   if (typeof opts.onFull === "function" && it.full) {
     var fb = el("button", "rs-more", tx.full + " →");
