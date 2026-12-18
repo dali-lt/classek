@@ -44,7 +44,7 @@ function validPin(p) {
    o: { lang, notes: [{id, body, color, pin}], create(pin, color, body) -> Promise<{id}>, update(id, patch) -> Promise, remove(id) -> Promise,
         onCount(n), onError(msg) } */
 export function mountPostits(root, o) {
-  var FREE = o.stack ? NOFREE : FREE_MQ; // o.stack: no free placement (printed page)
+  var FREE = o.free ? { matches: true } : o.stack ? NOFREE : FREE_MQ; // o.stack: no free placement (printed page)
   var tx = TXT[o.lang === "ar" ? "ar" : "fr"];
   var items = []; // { data, node, ta, timer }
   var layer = null;
@@ -307,6 +307,11 @@ export function mountPostits(root, o) {
   };
   if (FREE.addEventListener) FREE.addEventListener("change", onMq);
   var ro = null;
+  if (o.once) {
+    // printed copy: placed once, while the page is laid out at its normal size
+    placeAll();
+    return { setVisible: function () {}, count: count, add: function () {}, destroy: function () {}, flush: function () {} };
+  }
   if (window.ResizeObserver) {
     ro = new ResizeObserver(function () {
       window.requestAnimationFrame(placeAll);
