@@ -15,8 +15,8 @@ import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOf
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
 import { dbPanel } from "./webdbui.js?v=13";
-import { renderResume, parseResume } from "./resume.js?v=5";
-import { mountPostits } from "./postits.js?v=5";
+import { renderResume, parseResume } from "./resume.js?v=4";
+import { mountPostits } from "./postits.js?v=3";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
 
 var STR = {
@@ -292,11 +292,6 @@ var STR = {
     lesson: "Cours",
     tabCourse: "Cours",
     tabNotes: "Notes",
-    pdfBtn: "PDF",
-    pdfNotes: "Mes post-its",
-    pdfDetails: "Avec tous les détails (plus de pages)",
-    pdfGo: "Télécharger",
-    pdfAsk: "Télécharger le résumé (A4)",
     lessonOpen: "Ouvrir le cours",
     lessonClose: "Masquer le cours",
     lessonSections: "{n} sections",
@@ -660,11 +655,6 @@ var STR = {
     lesson: "الدرس",
     tabCourse: "الدرس",
     tabNotes: "ملاحظات",
-    pdfBtn: "PDF",
-    pdfNotes: "ملاحظاتي",
-    pdfDetails: "مع كل التفاصيل (صفحات أكثر)",
-    pdfGo: "نزّل",
-    pdfAsk: "نزّل الملخص (A4)",
     lessonOpen: "شوف الدرس",
     lessonClose: "خبّي الدرس",
     lessonSections: "{n} أقسام",
@@ -2596,6 +2586,76 @@ function webExample(code, lang, noRun) {
 }
 // ```svg blocks of a lesson: the drawing is parsed, cleaned (no script, no link, no external url) and shown inline,
 // so it follows the site colours (use style="fill:var(--color-primary)" etc.) and the light/dark mode
+// ```tableau T N=4 : a horizontal array, like in the Bac papers. One line per field, cells separated by |.
+//   several lines : each line is a field of the record (name | value | value ...), one column per record
+//   one line only : a simple array (value | value | value ...)
+// The indices (from 0) and N are written under / beside the table. N=? keeps the question mark.
+function tableauFigure(head, src) {
+  var fig = el("figure", "ch-arr");
+  var tokens = String(head || "").trim().split(/\s+/).filter(Boolean);
+  var name = "T";
+  var n = "";
+  tokens.forEach(function (t) {
+    var m = /^N\s*=\s*(.+)$/i.exec(t);
+    if (m) n = m[1];
+    else if (t) name = t;
+  });
+  var rows = String(src || "")
+    .split("\n")
+    .map(function (l) {
+      return l.split("|").map(function (c) {
+        return c.trim();
+      });
+    })
+    .filter(function (r) {
+      return r.some(function (c) {
+        return c;
+      });
+    });
+  if (!rows.length) return fig;
+  var record = rows.length > 1;
+  var fields = record
+    ? rows.map(function (r) {
+        return r[0];
+      })
+    : [];
+  var cols = record
+    ? Math.max.apply(
+        null,
+        rows.map(function (r) {
+          return r.length - 1;
+        })
+      )
+    : rows[0].length;
+  if (!n) n = String(cols);
+
+  var lab = el("div", "ch-arr-lab");
+  lab.append(el("span", "ch-arr-chip", name), el("span", "ch-arr-n", "N = " + n));
+  var tbl = el("div", "ch-arr-tbl" + (record ? "" : " ch-arr-simple"));
+  if (record) {
+    var fcol = el("div", "ch-arr-fields");
+    fields.forEach(function (f) {
+      fcol.append(el("span", "ch-arr-f", f));
+    });
+    tbl.append(fcol);
+  }
+  for (var c = 0; c < cols; c++) {
+    var cell = el("div", "ch-arr-c");
+    var stack = el("div", "ch-arr-stack");
+    if (record) {
+      rows.forEach(function (r) {
+        stack.append(el("span", "ch-arr-v", r[c + 1] || ""));
+      });
+    } else {
+      stack.append(el("span", "ch-arr-v", rows[0][c]));
+    }
+    cell.append(stack, el("span", "ch-arr-ix", String(c)));
+    tbl.append(cell);
+  }
+  fig.append(lab, tbl);
+  return fig;
+}
+
 function svgFigure(src) {
   var fig = el("figure", "ch-fig");
   try {
@@ -2857,6 +2917,10 @@ function mdBlocks(text, opts) {
     if (s.lang === "viz") continue; // old lessons: the Run button on the code replaces the launcher card
     if (s.lang === "svg") {
       box.append(svgFigure(s.v));
+      continue;
+    }
+    if (s.lang === "tableau") {
+      box.append(tableauFigure(s.name, s.v));
       continue;
     }
     if (WEB_FENCE[s.lang]) {
@@ -6630,236 +6694,8 @@ var DOCK_SVG = {
   course: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 6.4C10.4 5.2 8.3 4.6 5.4 4.6H3.5v13.9h1.9c2.9 0 5 .6 6.6 1.8 1.6-1.2 3.7-1.8 6.6-1.8h1.9V4.6h-1.9c-2.9 0-5 .6-6.6 1.8z"/><path d="M12 6.4v13.9"/></svg>',
   ex: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4.5" y="3.5" width="15" height="17.5" rx="2.5"/><path d="M8.5 9.8l1.7 1.7 3.3-3.6M8.5 15.5h7"/></svg>',
   notes: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h8.5l5 5V18a2.5 2.5 0 0 1-2.5 2.5H6A2.5 2.5 0 0 1 3.5 18V6A2.5 2.5 0 0 1 6 3.5z"/><path d="M14.5 3.5v5h5M8 13h8M8 16.5h5"/></svg>',
-  dl: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 4v10.5M7.5 10.5L12 15l4.5-4.5M5 19.5h14"/></svg>',
   add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg>',
 };
-/* ---------- download the résumé as A4 pages (print dialog -> "Save as PDF") ----------
-   compact (default): the page as on the site (desktop layout, free post-its) scaled to the width of an A4 sheet: 1 or 2 sheets.
-   detailed: every "Voir le détail" opened, flowing over as many sheets as needed, post-its under their block. */
-function pdfMenu(ch, anchor) {
-  var old = document.getElementById("rsPdfMenu");
-  if (old) {
-    old.remove();
-    return;
-  }
-  var notes = pinnedNotes(ch.id).filter(function (n) {
-    return n.title || n.body;
-  });
-  var box = el("div", "rs-pdfmenu");
-  box.id = "rsPdfMenu";
-  box.append(el("b", "", t("pdfAsk")));
-  var opt = function (label, on) {
-    var l = el("label", "rs-pdfmenu-o");
-    var c = document.createElement("input");
-    c.type = "checkbox";
-    c.checked = !!on;
-    l.append(c, el("span", "", label));
-    box.append(l);
-    return c;
-  };
-  var cNotes = notes.length ? opt(t("pdfNotes") + " (" + notes.length + ")", true) : null;
-  var cDet = opt(t("pdfDetails"), false);
-  var go = el("button", "rs-pdfmenu-b is-main", t("pdfGo"));
-  go.type = "button";
-  go.addEventListener("click", function () {
-    box.remove();
-    document.removeEventListener("pointerdown", close, true);
-    printResume(ch, !!(cNotes && cNotes.checked), cDet.checked);
-  });
-  box.append(go);
-  var close = function (e) {
-    if (box.contains(e.target) || anchor.contains(e.target)) return;
-    box.remove();
-    document.removeEventListener("pointerdown", close, true);
-  };
-  document.addEventListener("pointerdown", close, true);
-  document.body.append(box);
-}
-var RSP_W = 1080; // width of the page as laid out on a wide screen
-var RSP_PAGE_W = 718; // A4 minus 10 mm margins, in css px
-var RSP_PAGE_H = 1040;
-function printNotes(ch) {
-  return pinnedNotes(ch.id)
-    .filter(function (n) {
-      return n.title || n.body;
-    })
-    .map(function (n) {
-      return { id: n.id, title: n.title, body: n.body, color: noteColorOf(n, 0), pin: pinOf(n), updatedAt: n.updatedAt };
-    });
-}
-function printResume(ch, withNotes, detailed) {
-  var data = parseResume(ch.resume);
-  if (!data) return;
-  var lang = ctx.getLang();
-  var old = document.getElementById("rsPrint");
-  if (old) old.remove();
-  var host = el("div", "");
-  host.id = "rsPrint";
-  host.dir = lang === "ar" ? "rtl" : "ltr";
-  var today = "";
-  try {
-    today = new Date().toLocaleDateString(lang === "ar" ? "ar-TN" : "fr-FR", { day: "numeric", month: "long", year: "numeric" });
-  } catch (e) {}
-  var title = chapterTitle(ch) || "";
-  var head = function (first) {
-    var hd = el("div", "rsp-head");
-    hd.append(el("span", "rsp-brand", "Classek"), el("span", "rsp-meta", t("s_" + ch.subject)));
-    var d = el("div");
-    d.append(hd);
-    if (first) d.append(el("h1", "rsp-title", title));
-    else d.append(el("div", "rsp-title is-sm", title));
-    return d;
-  };
-  var foot = function (k, n) {
-    return el("div", "rsp-foot", "Classek · dali-lt.github.io/classek · " + today + (n > 1 ? " · " + (k + 1) + "/" + n : ""));
-  };
-  var finish = function () {
-    var done = function () {
-      window.removeEventListener("afterprint", done);
-      document.body.classList.remove("rs-printing");
-      host.remove();
-    };
-    window.addEventListener("afterprint", done);
-    host.classList.remove("rsp-measure");
-    document.body.classList.add("rs-printing");
-    var go = function () {
-      window.requestAnimationFrame(function () {
-        window.print();
-      });
-    };
-    if (document.fonts && document.fonts.ready) document.fonts.ready.then(go);
-    else go();
-  };
-
-  if (detailed) {
-    // flowing version: a table repeats the header and the footer on every sheet
-    host.classList.add("rsp-flow");
-    var root = renderResume(ch, data, { lang: lang, print: true });
-    var table = el("table", "rsp");
-    var th = el("thead");
-    var thr = el("tr");
-    var thc = el("td");
-    thc.append(head(true));
-    thr.append(thc);
-    th.append(thr);
-    var tb = el("tbody");
-    var tr = el("tr");
-    var tc = el("td");
-    tc.append(root);
-    tr.append(tc);
-    tb.append(tr);
-    var tf2 = el("tfoot");
-    var fr = el("tr");
-    var fc = el("td");
-    fc.append(foot(0, 1));
-    fr.append(fc);
-    tf2.append(fr);
-    table.append(th, tb, tf2);
-    host.append(table);
-    document.body.append(host);
-    if (withNotes) {
-      mountPostits(root, {
-        lang: lang,
-        stack: true,
-        readOnly: true,
-        notes: printNotes(ch),
-        create: function () {
-          return Promise.resolve({});
-        },
-        update: function () {
-          return Promise.resolve();
-        },
-        remove: function () {
-          return Promise.resolve();
-        },
-      });
-    }
-    finish();
-    return;
-  }
-
-  // compact version: lay the page out at desktop width, cut it between blocks into sheets, scale each sheet to the paper
-  host.classList.add("rsp-measure");
-  var full = renderResume(ch, data, { lang: lang });
-  var probe = el("div", "rsp-inner");
-  probe.style.width = RSP_W + "px";
-  probe.append(full);
-  host.append(probe);
-  document.body.append(host);
-  var kids = Array.prototype.slice.call(full.children);
-  var base = full.getBoundingClientRect().top;
-  var rects = kids.map(function (k) {
-    var r = k.getBoundingClientRect();
-    return { top: r.top - base, bottom: r.bottom - base };
-  });
-  var headH = 74; // real px reserved for the header of a sheet
-  var footH = 26;
-  var viewH = RSP_PAGE_H - headH - footH;
-  var z = RSP_PAGE_W / RSP_W;
-  var total = rects.length ? rects[rects.length - 1].bottom : 0;
-  var groups = [];
-  if (total * z <= viewH) groups = [[0, kids.length]];
-  else if (viewH / total >= 0.6) {
-    z = viewH / total; // a little too long for one sheet: shrink it a bit rather than start a second one
-    groups = [[0, kids.length]];
-  } else {
-    var avail = viewH / z;
-    var start = 0;
-    while (start < kids.length) {
-      var end = start + 1;
-      while (end < kids.length && rects[end].bottom - rects[start].top <= avail) end++;
-      groups.push([start, end]);
-      start = end;
-    }
-  }
-  var notes = withNotes ? printNotes(ch) : [];
-  var nSheets = groups.length;
-  host.textContent = "";
-  groups.forEach(function (g, k) {
-    var sheet = el("section", "rsp-sheet");
-    sheet.append(head(k === 0));
-    var view = el("div", "rsp-view");
-    view.style.height = viewH + "px";
-    var inner = el("div", "rsp-inner");
-    inner.style.width = RSP_W + "px";
-    inner.style.marginInlineStart = Math.max(0, Math.round((RSP_PAGE_W - RSP_W * z) / 2)) + "px";
-    var r2 = el("div", full.className);
-    for (var m = g[0]; m < g[1]; m++) r2.append(kids[m]);
-    inner.append(r2);
-    view.append(inner);
-    sheet.append(view, foot(k, nSheets));
-    host.append(sheet);
-    var mine = notes
-      .filter(function (n) {
-        var b = Math.min(Math.max(0, n.pin.b), kids.length - 1);
-        return b >= g[0] && b < g[1];
-      })
-      .map(function (n) {
-        var b = Math.min(Math.max(0, n.pin.b), kids.length - 1);
-        return Object.assign({}, n, { pin: { b: b - g[0], x: n.pin.x, y: n.pin.y } });
-      });
-    if (mine.length) {
-      mountPostits(r2, {
-        lang: lang,
-        free: true,
-        once: true,
-        readOnly: true,
-        notes: mine,
-        create: function () {
-          return Promise.resolve({});
-        },
-        update: function () {
-          return Promise.resolve();
-        },
-        remove: function () {
-          return Promise.resolve();
-        },
-      });
-    }
-    inner.style.transform = "scale(" + z + ")"; // scaled only after the post-its are placed
-  });
-  finish();
-}
 function paintDock(ch) {
   var old = document.getElementById("chDock");
   if (old) old.remove();
@@ -6915,18 +6751,6 @@ function paintDock(ch) {
       if (pinMount) pinMount.add();
     });
     dock.append(add);
-    var dl = el("button", "ch-dock-add ch-dock-dl");
-    dl.type = "button";
-    var dlab = t("pdfBtn");
-    dl.setAttribute("aria-label", t("pdfAsk"));
-    dl.title = t("pdfAsk");
-    var di = el("span", "ch-dock-ico");
-    di.innerHTML = DOCK_SVG.dl;
-    dl.append(di, el("span", "ch-dock-lab", dlab));
-    dl.addEventListener("click", function () {
-      pdfMenu(ch, dl);
-    });
-    dock.append(dl);
   }
   document.body.append(dock);
   document.body.classList.add("has-dock");
@@ -8446,7 +8270,7 @@ function rememberPin(id, pin) {
   } catch (e) {}
 }
 function pinOf(n) {
-  var p = n.pin || localPins()[n.id]; // the database first (same place on every device); the copy on this device when the rules refused the field
+  var p = localPins()[n.id] || n.pin; // this device remembers every move, whatever the database accepted
   return p && typeof p === "object" && isFinite(p.b) && isFinite(p.x) && isFinite(p.y) ? { b: Number(p.b), x: Number(p.x), y: Number(p.y) } : null;
 }
 function pinnedNotes(chId) {
