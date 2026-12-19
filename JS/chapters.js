@@ -7756,8 +7756,13 @@ function paperPart(ch, exs) {
   });
   pr.addEventListener("click", function () {
     document.body.classList.add("pp-printing");
+    // one sheet = one A4 page with no browser margin (phone or computer): the margin of the sheet is its own padding
+    var pgStyle = document.createElement("style");
+    pgStyle.textContent = "@page { size: A4; margin: 0; }";
+    document.head.append(pgStyle);
     var done = function () {
       document.body.classList.remove("pp-printing");
+      pgStyle.remove();
       window.removeEventListener("afterprint", done);
     };
     window.addEventListener("afterprint", done);
