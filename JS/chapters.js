@@ -14,7 +14,7 @@ import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kind
 import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOfName } from "./webfiles.js?v=3";
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
-import { dbPanel } from "./webdbui.js?v=13";
+import { dbPanel } from "./webdbui.js?v=14";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
@@ -7756,8 +7756,13 @@ function paperPart(ch, exs) {
   });
   pr.addEventListener("click", function () {
     document.body.classList.add("pp-printing");
+    // one sheet = one A4 page with no browser margin (phone or computer): the margin of the sheet is its own padding
+    var pgStyle = document.createElement("style");
+    pgStyle.textContent = "@page { size: A4; margin: 0; }";
+    document.head.append(pgStyle);
     var done = function () {
       document.body.classList.remove("pp-printing");
+      pgStyle.remove();
       window.removeEventListener("afterprint", done);
     };
     window.addEventListener("afterprint", done);

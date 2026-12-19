@@ -359,7 +359,7 @@ function ensureCss() {
   cssDone = true;
   var l = document.createElement("link");
   l.rel = "stylesheet";
-  l.href = new URL("../CSS/webdb.css?v=13", import.meta.url).href;
+  l.href = new URL("../CSS/webdb.css?v=14", import.meta.url).href;
   document.head.append(l);
 }
 
@@ -496,22 +496,28 @@ export function dbPanel(opts) {
     if (!list.length) ul.append(h("li", "dbp-none", S.emptyDb));
     s.append(ul);
     var acts = h("div", "dbp-acts");
-    acts.append(
-      btn("dbp-a is-main", "+ " + S.newTable, function () {
-        creating = true;
-        render();
-      })
-    );
+    var bn = btn("dbp-a is-main is-ico", "", function () {
+      creating = true;
+      render();
+    });
+    bn.append(ico("plus", "", 16), h("span", "dbp-lab", S.newTable));
+    bn.title = S.newTable;
+    bn.setAttribute("aria-label", S.newTable);
+    acts.append(bn);
     s.append(acts);
     s.append(h("p", "dbp-note", S.note));
     // import / export: at the bottom of the side bar
     var io = h("div", "dbp-io");
     io.setAttribute("role", "group");
     io.setAttribute("aria-label", S.ioTitle);
-    var bi = btn("dbp-a is-io", "", importFile);
-    bi.append(ico("up", "", 15), document.createTextNode(S.importSql));
-    var be = btn("dbp-a is-io", "", exportFile);
-    be.append(ico("down", "", 15), document.createTextNode(S.exportSql));
+    var bi = btn("dbp-a is-io is-ico", "", importFile);
+    bi.append(ico("up", "", 15), h("span", "dbp-lab", S.importSql));
+    bi.title = S.importSql;
+    bi.setAttribute("aria-label", S.importSql);
+    var be = btn("dbp-a is-io is-ico", "", exportFile);
+    be.append(ico("down", "", 15), h("span", "dbp-lab", S.exportSql));
+    be.title = S.exportSql;
+    be.setAttribute("aria-label", S.exportSql);
     io.append(bi, be);
     s.append(io);
     return s;
