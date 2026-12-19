@@ -5731,9 +5731,11 @@ html[dir="rtl"] .sv-hero-go.is-run, html[dir="rtl"] .sv-hero-go.is-paused, html[
   display: flex;
   align-items: stretch;
   gap: 14px;
-  margin: 14px 0;
-  padding-bottom: 4px;
+  /* fit-content + auto margins : centered when it fits, scrolls (never cut) when it is too wide */
+  width: fit-content;
   max-width: 100%;
+  margin: 14px auto;
+  padding-bottom: 4px;
   overflow-x: auto;
   -webkit-overflow-scrolling: touch;
 }
