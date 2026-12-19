@@ -14,7 +14,7 @@ import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kind
 import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOfName } from "./webfiles.js?v=3";
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
-import { dbPanel } from "./webdbui.js?v=13";
+import { dbPanel } from "./webdbui.js?v=14";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";

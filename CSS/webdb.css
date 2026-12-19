@@ -25,6 +25,7 @@
 .dbp-tn { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: ui-monospace, Menlo, Consolas, monospace; font-weight: 700; }
 .dbp-tc { font-size: 11px; padding: 1px 7px; border-radius: 999px; background: rgba(255,255,255,.12); }
 .dbp-acts { display: flex; flex-direction: column; gap: 6px; }
+.dbp-a.is-main.is-ico { display: inline-flex; align-items: center; justify-content: center; gap: 6px; }
 .dbp-acts.is-row { flex-direction: row; flex-wrap: wrap; margin-top: 10px; }
 .dbp-a { padding: 8px 12px; border-radius: 999px; border: 1px solid rgba(255,255,255,.22); background: rgba(255,255,255,.07); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
 .dbp-a:hover { background: rgba(255,255,255,.16); border-color: rgba(174,227,123,.7); }
@@ -218,3 +219,15 @@
 .dbp-sk-bar:nth-child(2n) { animation-delay: .15s; }
 @keyframes dbp-shine { 0% { background-position: 120% 0; } 100% { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .dbp-sk-bar { animation: none; } }
+
+/* phone: the three buttons of the side bar (new table, import, export) become round icons, in one row with the tables */
+@media (max-width: 640px) {
+  .dbp-a.is-ico { width: 42px; height: 42px; padding: 0; flex: none; display: inline-flex; align-items: center; justify-content: center; border-radius: 50%; }
+  .dbp-a.is-ico .dbp-lab { display: none; }
+  .dbp-a.is-ico .dbp-ico svg { width: 19px; height: 19px; }
+  .dbp-acts, .dbp-io { flex-direction: row; flex-wrap: nowrap; gap: 8px; margin: 0; padding: 0; border: 0; }
+  .dbp-acts.is-row { margin-top: 0; }
+  .dbp-side { align-items: center; }
+  .dbp-tables { flex: 1 1 100%; }
+  .dbp-io { margin-top: 0; margin-inline-start: 0; }
+}
