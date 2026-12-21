@@ -4,10 +4,10 @@ import { friendly } from "./webdb.js?v=3";
 
 var STR = {
   fr: {
-    title: "Base de données",
-    toggle: "Base de données",
+    title: "Basek",
+    toggle: "Basek · Base de données",
     sideToggle: "Afficher / masquer la liste des tables",
-    close: "Éditeur",
+    close: "Codek",
     tables: "Tables",
     newTable: "Nouvelle table",
     importSql: "Importer .sql",
@@ -73,10 +73,10 @@ var STR = {
     emptyDb: "(vide)",
   },
   ar: {
-    title: "قاعدة البيانات",
-    toggle: "قاعدة البيانات",
+    title: "Basek",
+    toggle: "Basek · قاعدة البيانات",
     sideToggle: "إظهار / إخفاء قائمة الجداول",
-    close: "المحرّر",
+    close: "Codek",
     tables: "الجداول",
     newTable: "جدول جديد",
     importSql: "استيراد .sql",

@@ -63,16 +63,44 @@ var ALIGN = {
   right: "Qt::AlignRight|Qt::AlignTrailing|Qt::AlignVCenter",
 };
 
+var ICONS = {
+  undo: '<path d="M9 14L4 9l5-5M4 9h10a6 6 0 010 12h-3"/>',
+  redo: '<path d="M15 14l5-5-5-5M20 9H10a6 6 0 000 12h3"/>',
+  dup: '<rect x="9" y="9" width="11" height="11" rx="3"/><path d="M5 15V6a2 2 0 012-2h9"/>',
+  del: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/>',
+  up: '<path d="M12 19V6M6.5 11.5L12 6l5.5 5.5M5 19.5h14"/>',
+  down: '<path d="M12 5v13M6.5 12.5L12 18l5.5-5.5M5 19.5h14"/>',
+  x: '<path d="M6 6l12 12M18 6L6 18"/>',
+  box: '<rect x="3" y="4" width="18" height="16" rx="4"/><path d="M8 9h8M8 13h5"/>',
+  tree: '<path d="M5 5h6M5 12h6M5 19h6M14 5h5M14 12h5M14 19h5M3 5v14"/>',
+  sl: '<path d="M4 7h10M18 7h2M4 17h2M10 17h10"/><circle cx="16" cy="7" r="2"/><circle cx="8" cy="17" r="2"/>',
+  check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
+};
+
 var L = {
   fr: {
-    bar: "Qt Designer",
+    bar: "Designek",
+    sub: "Dessine ton interface Qt",
+    saved: "Enregistré automatiquement",
+    savedShort: "Enregistré",
+    unsaved: "Non enregistré",
+    unsavedAsk: "Les derniers changements n’ont pas pu être enregistrés. Fermer quand même ?",
+    dockW: "Widgets",
+    dockO: "Objets",
+    dockP: "Propriétés",
+    hintTouch: "Touche un widget pour l’ajouter à la fenêtre.",
+    t_buttons: "Boutons",
+    t_inputs: "Saisie",
+    t_display: "Affichage",
+    t_items: "Listes",
+    t_containers: "Conteneurs",
     undo: "Annuler",
     redo: "Rétablir",
     dup: "Dupliquer",
     del: "Supprimer",
     imp: "Importer .ui",
     exp: "Exporter .ui",
-    close: "Terminer",
+    close: "Fermer",
     palette: "Boîte de widgets",
     hint: "Glisse un widget sur la fenêtre, ou clique dessus.",
     g_buttons: "Boutons",
@@ -129,14 +157,28 @@ var L = {
     status: "barre d’état",
   },
   ar: {
-    bar: "Qt Designer",
+    bar: "Designek",
+    sub: "ارسم واجهتك بـ Qt",
+    saved: "يتسجّل وحدو",
+    savedShort: "تسجّل",
+    unsaved: "ما تسجّلش",
+    unsavedAsk: "آخر التغييرات ما تسجّلوش. تسكّر كيما هي؟",
+    dockW: "Widgets",
+    dockO: "الكائنات",
+    dockP: "الخصائص",
+    hintTouch: "المس widget باش يتزاد للنافذة.",
+    t_buttons: "أزرار",
+    t_inputs: "إدخال",
+    t_display: "عرض",
+    t_items: "قوائم",
+    t_containers: "حاويات",
     undo: "تراجع",
     redo: "إعادة",
     dup: "تكرار",
     del: "حذف",
     imp: "استيراد .ui",
     exp: "تصدير .ui",
-    close: "تمّ",
+    close: "سدّ",
     palette: "صندوق الـ widgets",
     hint: "اسحب widget على النافذة، ولا كليكي عليه.",
     g_buttons: "أزرار",
@@ -715,7 +757,13 @@ export function openDesigner(opts) {
   var app = mk("div", "qd-app");
   app.tabIndex = -1;
   var top = mk("div", "qd-top");
-  var ttl = mk("b", "qd-title", tr.bar + " · " + (opts.fileName || "interface.ui"));
+  var dots = mk("span", "qd-dots");
+  dots.setAttribute("aria-hidden", "true");
+  dots.append(mk("i"), mk("i"), mk("i"));
+  var ttl = mk("b", "qd-title", tr.bar);
+  var fileTag = mk("span", "qd-file", opts.fileName || "interface.ui");
+  fileTag.title = tr.sub;
+  var saved = mk("span", "qd-saved");
   var tools = mk("div", "qd-tools");
   var main = mk("div", "qd-main");
   var palette = mk("aside", "qd-palette");
@@ -725,9 +773,9 @@ export function openDesigner(opts) {
   var panel = mk("div", "qd-props");
   side.append(inspector, panel);
   main.append(palette, stage, side);
-  app.append(top, main);
+  var dock = mk("nav", "qd-dock");
+  app.append(top, main, dock);
   modal.append(app);
-  top.append(ttl, tools);
 
   function btn(label, title, fn, cls) {
     var b = mk("button", "qd-btn" + (cls ? " " + cls : ""), label);
@@ -737,15 +785,21 @@ export function openDesigner(opts) {
     b.addEventListener("click", fn);
     return b;
   }
-  var bUndo = btn("↶", tr.undo, undo);
-  var bRedo = btn("↷", tr.redo, redo);
-  var bDup = btn("⧉", tr.dup, duplicate);
-  var bDel = btn("🗑", tr.del, removeSelected);
-  var bImp = btn("⇪ " + tr.imp, tr.imp, function () {
+  // round icon buttons (Classek look): the icon is a fixed SVG path of ours, never user text
+  function ibtn(icon, title, fn, cls) {
+    var b = btn("", title, fn, "qd-ib" + (cls ? " " + cls : ""));
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[icon] + "</svg>";
+    return b;
+  }
+  var bUndo = ibtn("undo", tr.undo, undo);
+  var bRedo = ibtn("redo", tr.redo, redo);
+  var bDup = ibtn("dup", tr.dup, duplicate);
+  var bDel = ibtn("del", tr.del, removeSelected, "is-del");
+  var bImp = ibtn("up", tr.imp, function () {
     file.click();
   });
-  var bExp = btn("⇩ " + tr.exp, tr.exp, exportUi);
-  var bClose = btn(tr.close, tr.close, close, "is-primary");
+  var bExp = ibtn("down", tr.exp, exportUi);
+  var bClose = ibtn("x", tr.close, close, "qd-x");
   var file = mk("input");
   file.type = "file";
   file.accept = ".ui,.xml,text/xml";
@@ -764,7 +818,69 @@ export function openDesigner(opts) {
     });
     file.value = "";
   });
-  tools.append(bUndo, bRedo, bDup, bDel, bImp, bExp, bClose, file);
+  var grp1 = mk("span", "qd-grp");
+  grp1.append(bUndo, bRedo, bDup, bDel, mk("i", "qd-sep"), bImp, bExp);
+  tools.append(grp1, file);
+  top.append(dots, ttl, fileTag, saved, mk("span", "qd-sp"), tools, bClose);
+
+  // ---- "saved" chips (the drawing is written into the .ui file on every change)
+  var PH = window.matchMedia("(max-width: 640px)");
+  var chips = [];
+  var okSave = true;
+  function mkChip() {
+    var c = mk("span", "qd-saved");
+    chips.push(c);
+    return c;
+  }
+  function paintChips() {
+    chips.forEach(function (c) {
+      c.className = "qd-saved" + (okSave ? "" : " is-bad");
+      c.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS.check + "</svg>";
+      c.append(mk("b", "qd-sl", okSave ? tr.saved : tr.unsaved), mk("b", "qd-ss", okSave ? tr.savedShort : tr.unsaved));
+    });
+  }
+  function save(x) {
+    if (!opts.onChange) return;
+    try {
+      opts.onChange(x);
+      okSave = true;
+    } catch (err) {
+      okSave = false;
+    }
+    paintChips();
+  }
+  top.replaceChild(mkChip(), saved);
+  saved = chips[0];
+
+  // ---- phone: the three panels become bottom sheets, opened from the dock
+  var sheet = "";
+  var dockBtns = [];
+  function applySheet() {
+    if (sheet) app.dataset.sheet = sheet;
+    else delete app.dataset.sheet;
+    dockBtns.forEach(function (b) {
+      var on = b.dataset.k === sheet;
+      b.classList.toggle("is-on", on);
+      b.setAttribute("aria-pressed", on ? "true" : "false");
+    });
+  }
+  function openSheet(k) {
+    sheet = k;
+    applySheet();
+  }
+  [["w", "box", tr.dockW], ["o", "tree", tr.dockO], ["p", "sl", tr.dockP]].forEach(function (d) {
+    var b = mk("button", "qd-dk");
+    b.type = "button";
+    b.dataset.k = d[0];
+    b.innerHTML = '<svg viewBox="0 0 24 24" aria-hidden="true">' + ICONS[d[1]] + "</svg>";
+    b.append(mk("span", "", d[2]));
+    b.title = d[2];
+    b.addEventListener("click", function () {
+      openSheet(sheet === d[0] ? "" : d[0]);
+    });
+    dock.append(b);
+    dockBtns.push(b);
+  });
 
   // ---- history / saving
   function snapshot() {
@@ -778,7 +894,7 @@ export function openDesigner(opts) {
     history.push(x);
     if (history.length > 120) history.shift();
     hix = history.length - 1;
-    if (opts.onChange) opts.onChange(x);
+    save(x);
     syncButtons();
   }
   function restore(i) {
@@ -790,7 +906,7 @@ export function openDesigner(opts) {
     if (keep) walk(form.children, function (m) {
       if (m.name === keep) selected = m;
     });
-    if (opts.onChange) opts.onChange(history[i]);
+    save(history[i]);
     renderAll();
   }
   function undo() {
@@ -821,10 +937,27 @@ export function openDesigner(opts) {
   // ---- the widget box
   var ghost = null;
   var pdrag = null;
-  palette.append(mk("h3", "qd-h3", tr.palette), mk("p", "qd-hint", tr.hint));
-  GROUPS.forEach(function (g) {
+  var phead = mk("div", "qd-phead");
+  phead.append(mk("h3", "qd-h3", tr.palette), mkChip());
+  var tabs = mk("div", "qd-tabs");
+  var secs = [];
+  function setTab(k) {
+    secs.forEach(function (x) {
+      x.sec.classList.toggle("is-on", x.k === k);
+      x.tab.classList.toggle("is-on", x.k === k);
+    });
+  }
+  palette.append(phead, mk("p", "qd-hint qd-hint-d", tr.hint), mk("p", "qd-hint qd-hint-t", tr.hintTouch), tabs);
+  GROUPS.forEach(function (g, gi) {
     var sec = mk("section", "qd-group");
     sec.append(mk("h4", "", tr["g_" + g[0]]));
+    var tab = mk("button", "qd-tab", tr["t_" + g[0]]);
+    tab.type = "button";
+    tab.addEventListener("click", function () {
+      setTab(g[0]);
+    });
+    tabs.append(tab);
+    secs.push({ k: g[0], sec: sec, tab: tab });
     g[1].forEach(function (cls) {
       var b = mk("button", "qd-item");
       b.type = "button";
@@ -846,6 +979,7 @@ export function openDesigner(opts) {
     });
     palette.append(sec);
   });
+  setTab(GROUPS[0][0]);
 
   // ---- adding / removing
   function addWidget(cls, at) {
@@ -925,6 +1059,7 @@ export function openDesigner(opts) {
   // ---- the form on the stage
   var frame = null;
   var body = null;
+  var sc = 1;
   function renderStage() {
     stage.textContent = "";
     if (notice) {
@@ -943,7 +1078,6 @@ export function openDesigner(opts) {
       }
       stage.append(nb);
     }
-    if (window.innerWidth < 760) stage.append(mk("div", "qd-notice", tr.phone));
     frame = mk("div", "qt-win qd-form");
     var bar = mk("div", "qt-bar");
     bar.append(mk("b", "", form.title || form.name), mk("span", "qt-x", "×"));
@@ -960,7 +1094,23 @@ export function openDesigner(opts) {
       if (!form.children.length) body.append(mk("div", "qd-empty", tr.none));
     }
     frame.append(bar, body);
-    stage.append(frame);
+    var fit = mk("div", "qd-fit");
+    fit.append(frame);
+    stage.append(fit);
+    // on a phone the window is shrunk to the width of the screen (every move / resize is divided by this scale)
+    sc = 1;
+    if (PH.matches) {
+      var cs = getComputedStyle(stage);
+      var avail = stage.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+      var fw = frame.offsetWidth;
+      if (fw > avail && avail > 100) {
+        sc = avail / fw;
+        frame.style.transformOrigin = "top left";
+        frame.style.transform = "scale(" + sc + ")";
+        fit.style.width = Math.ceil(fw * sc) + "px";
+        fit.style.height = Math.ceil(frame.offsetHeight * sc) + "px";
+      }
+    }
     drawSelection();
   }
   function elOf(m) {
@@ -995,6 +1145,7 @@ export function openDesigner(opts) {
       b.append(mk("b", "", label), mk("small", "", cls));
       b.addEventListener("click", function () {
         select(m);
+        if (PH.matches) openSheet("p");
       });
       list.append(b);
     };
@@ -1236,6 +1387,7 @@ export function openDesigner(opts) {
 
   function select(m) {
     selected = m;
+    if (PH.matches) openSheet(m ? "p" : sheet === "p" ? "" : sheet);
     renderInspector();
     renderProps();
     drawSelection();
@@ -1251,7 +1403,7 @@ export function openDesigner(opts) {
   // ---- pointer: move, resize, drop from the widget box
   function formPoint(e) {
     var r = body.getBoundingClientRect();
-    return { x: e.clientX - r.left, y: e.clientY - r.top };
+    return { x: (e.clientX - r.left) / sc, y: (e.clientY - r.top) / sc };
   }
   function modelOf(el) {
     var id = el && el.dataset ? Number(el.dataset.id) : 0;
@@ -1297,8 +1449,8 @@ export function openDesigner(opts) {
       return;
     }
     if (!op) return;
-    var dx = e.clientX - op.sx;
-    var dy = e.clientY - op.sy;
+    var dx = (e.clientX - op.sx) / sc;
+    var dy = (e.clientY - op.sy) / sc;
     if (!op.moved && Math.abs(dx) + Math.abs(dy) < 3) return;
     op.moved = true;
     var m = op.m;
@@ -1345,6 +1497,7 @@ export function openDesigner(opts) {
         ghost.remove();
         ghost = null;
       }
+      if (e.type === "pointercancel") return; // the finger started to scroll the sheet
       if (!moved) return addWidget(cls, null);
       if (body) {
         var r = body.getBoundingClientRect();
@@ -1466,6 +1619,7 @@ export function openDesigner(opts) {
   });
 
   function close() {
+    if (!okSave && !window.confirm(tr.unsavedAsk)) return;
     finishEdit(false);
     document.removeEventListener("pointermove", onMove);
     document.removeEventListener("pointerup", onUp);
@@ -1481,6 +1635,7 @@ export function openDesigner(opts) {
     history = [snapshot()];
     hix = 0;
   }
+  paintChips();
   renderAll();
   app.focus();
   return { close: close, getXml: snapshot, element: modal };
