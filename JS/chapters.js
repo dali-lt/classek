@@ -14,7 +14,7 @@ import { openAlgoViz, openAlgoLibrary, libraryLabel, algoTitle, hasAlgoViz, kind
 import { assembleWeb, fileExplorer, fsParse, fsToDraft, fsClone, fsApply, langOfName } from "./webfiles.js?v=3";
 import { mediaStore, applyMedia, snippetOf } from "./webmedia.js?v=1";
 import { loadSql, createEngine } from "./webdb.js?v=3";
-import { dbPanel } from "./webdbui.js?v=14";
+import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
@@ -43,17 +43,17 @@ var STR = {
     pyEmpty: "Clique sur « Exécuter » : la fenêtre PyQt5 s’affichera ici.",
     pyLoading: "Chargement de Python (une seule fois, environ 10 Mo)…",
     pyConsole: "Console",
-    pyDesigner: "Qt Designer",
-    pyDesignerTitle: "Dessiner l’interface (fichier .ui) comme dans Qt Designer",
+    pyDesigner: "Designek",
+    pyDesignerTitle: "Dessiner l’interface Qt (fichier .ui) avec Designek",
     ppSheet: "Sujet",
     ppPage: "Page {n} / {total}",
     ppPageOf: "Page {n} sur {total}",
-    openEditor: "Ouvrir l’éditeur",
+    openEditor: "Ouvrir Codek",
     tmWarn: "Prêt ? Lance le chronomètre comme à l’examen : la correction s’ouvre à la fin du temps.",
     tmLeft: "Temps restant",
     tmOver: "Temps écoulé : la correction t’attend sur la page.",
     ppDevoir: "Devoir",
-    ppEditor: "Éditeur",
+    ppEditor: "Codek",
     ppResult: "Résultat",
     ppRunNote: "Ouvre l’éditeur et écris tes fichiers. La correction s’affiche ici à la fin du temps. (PHP : à tester en local.)",
     ppStart: "Lancer le chronomètre · {t}",
@@ -411,17 +411,17 @@ var STR = {
     pyEmpty: "كليكي على « تشغيل » وتظهر نافذة PyQt5 هنا.",
     pyLoading: "تحميل Python (مرة وحدة، تقريبا 10 Mo)…",
     pyConsole: "الكونسول",
-    pyDesigner: "Qt Designer",
-    pyDesignerTitle: "ارسم الواجهة (ملف .ui) كيما في Qt Designer",
+    pyDesigner: "Designek",
+    pyDesignerTitle: "ارسم واجهة Qt (ملف .ui) بـ Designek",
     ppSheet: "الموضوع",
     ppPage: "صفحة {n} / {total}",
     ppPageOf: "صفحة {n} من {total}",
-    openEditor: "فتح المحرّر",
+    openEditor: "فتح Codek",
     tmWarn: "حاضر؟ شغّل المؤقّت كيما في الامتحان، والتصحيح يتفتح كي يخلص الوقت.",
     tmLeft: "الوقت المتبقّي",
     tmOver: "خلص الوقت: التصحيح ينتظرك في الصفحة.",
     ppDevoir: "الفرض",
-    ppEditor: "المحرر",
+    ppEditor: "Codek",
     ppResult: "النتيجة",
     ppRunNote: "افتح المحرّر واكتب ملفاتك. التصحيح يظهر هنا كي يخلص الوقت. (PHP جرّبو في السيرفر المحلّي.)",
     ppStart: "شغّل المؤقّت · {t}",
@@ -2155,7 +2155,7 @@ function openPlayground(opts) {
         e.preventDefault();
       });
       dz.addEventListener("click", function () {
-        import("./designer.js?v=1").then(function (m) {
+        import("./designer.js?v=2").then(function (m) {
           m.openDesigner({
             xml: uf.ta.value,
             fileName: uf.name,
