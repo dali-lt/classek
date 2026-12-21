@@ -998,10 +998,15 @@ function el(tag, cls, text) {
 var inlineRich = false; // the printed subject of a devoir also understands __underlined__ and *italic*
 function inline(parent, text) {
   String(text)
-    .split(inlineRich ? /(\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|`[^`]+`)/ : /(\*\*[^*]+\*\*|`[^`]+`)/)
+    .split(inlineRich ? /(\*\*__[^_*]+__\*\*|\*\*[^*]+\*\*|__[^_]+__|\*[^*\s][^*]*\*|`[^`]+`)/ : /(\*\*__[^_*]+__\*\*|\*\*[^*]+\*\*|`[^`]+`)/)
     .forEach(function (part) {
       if (!part) return;
-      if (part.slice(0, 2) === "**" && part.slice(-2) === "**" && part.length > 4) {
+      if (part.slice(0, 4) === "**__" && part.slice(-4) === "__**" && part.length > 8) {
+        // **__Exemple__** : bold and underlined
+        var su = el("strong", "");
+        su.append(el("u", "pp-u", part.slice(4, -4)));
+        parent.append(su);
+      } else if (part.slice(0, 2) === "**" && part.slice(-2) === "**" && part.length > 4) {
         parent.append(el("strong", "", part.slice(2, -2)));
       } else if (inlineRich && part.slice(0, 2) === "__" && part.slice(-2) === "__" && part.length > 4) {
         parent.append(el("u", "pp-u", part.slice(2, -2)));
@@ -2596,6 +2601,76 @@ function webExample(code, lang, noRun) {
 }
 // ```svg blocks of a lesson: the drawing is parsed, cleaned (no script, no link, no external url) and shown inline,
 // so it follows the site colours (use style="fill:var(--color-primary)" etc.) and the light/dark mode
+// ```tableau T N=4 : a horizontal array, like in the Bac papers. One line per field, cells separated by |.
+//   several lines : each line is a field of the record (name | value | value ...), one column per record
+//   one line only : a simple array (value | value | value ...)
+// The indices (from 0) and N are written under / beside the table. N=? keeps the question mark.
+function tableauFigure(head, src) {
+  var fig = el("figure", "ch-arr");
+  var tokens = String(head || "").trim().split(/\s+/).filter(Boolean);
+  var name = "T";
+  var n = "";
+  tokens.forEach(function (t) {
+    var m = /^N\s*=\s*(.+)$/i.exec(t);
+    if (m) n = m[1];
+    else if (t) name = t;
+  });
+  var rows = String(src || "")
+    .split("\n")
+    .map(function (l) {
+      return l.split("|").map(function (c) {
+        return c.trim();
+      });
+    })
+    .filter(function (r) {
+      return r.some(function (c) {
+        return c;
+      });
+    });
+  if (!rows.length) return fig;
+  var record = rows.length > 1;
+  var fields = record
+    ? rows.map(function (r) {
+        return r[0];
+      })
+    : [];
+  var cols = record
+    ? Math.max.apply(
+        null,
+        rows.map(function (r) {
+          return r.length - 1;
+        })
+      )
+    : rows[0].length;
+  if (!n) n = String(cols);
+
+  var lab = el("div", "ch-arr-lab");
+  lab.append(el("span", "ch-arr-chip", name), el("span", "ch-arr-n", "N = " + n));
+  var tbl = el("div", "ch-arr-tbl" + (record ? "" : " ch-arr-simple"));
+  if (record) {
+    var fcol = el("div", "ch-arr-fields");
+    fields.forEach(function (f) {
+      fcol.append(el("span", "ch-arr-f", f));
+    });
+    tbl.append(fcol);
+  }
+  for (var c = 0; c < cols; c++) {
+    var cell = el("div", "ch-arr-c");
+    var stack = el("div", "ch-arr-stack");
+    if (record) {
+      rows.forEach(function (r) {
+        stack.append(el("span", "ch-arr-v", r[c + 1] || ""));
+      });
+    } else {
+      stack.append(el("span", "ch-arr-v", rows[0][c]));
+    }
+    cell.append(stack, el("span", "ch-arr-ix", String(c)));
+    tbl.append(cell);
+  }
+  fig.append(lab, tbl);
+  return fig;
+}
+
 function svgFigure(src) {
   var fig = el("figure", "ch-fig");
   try {
@@ -2736,6 +2811,14 @@ function mdBlocks(text, opts) {
           return c.charAt(0) === ":" && c.slice(-1) === ":" ? "center" : "";
         });
         var heads = cellsOf(l);
+        // a "double" table (N° | Expression | Résultat | N° | Expression | Résultat): the same columns twice, side by side.
+        // Each half is its own table for the answers: the row is named by the first cell OF ITS HALF.
+        var half =
+          heads.length % 2 === 0 &&
+          heads.slice(0, heads.length / 2).join("\u0001") === heads.slice(heads.length / 2).join("\u0001")
+            ? heads.length / 2
+            : 0;
+        if (half) tb.classList.add("is-double");
         var addRow = function (parent, cs, tag) {
           var tr = el("tr");
           cs.forEach(function (c, k) {
@@ -2754,9 +2837,11 @@ function mdBlocks(text, opts) {
               inp.spellcheck = false;
               inp.setAttribute("autocomplete", "off");
               inp.setAttribute("autocapitalize", "off");
-              inp.dataset.row = cs[0];
-              inp.dataset.col = heads[k] || "";
-              inp.setAttribute("aria-label", (heads[k] || "") + " " + cs[0]);
+              var rowKey = half && k >= half ? cs[half] : cs[0];
+              var colKey = half ? heads[k % half] : heads[k];
+              inp.dataset.row = rowKey;
+              inp.dataset.col = colKey || "";
+              inp.setAttribute("aria-label", (colKey || "") + " " + rowKey);
               td.append(inp);
             }
             tr.append(td);
@@ -2857,6 +2942,10 @@ function mdBlocks(text, opts) {
     if (s.lang === "viz") continue; // old lessons: the Run button on the code replaces the launcher card
     if (s.lang === "svg") {
       box.append(svgFigure(s.v));
+      continue;
+    }
+    if (s.lang === "tableau") {
+      box.append(tableauFigure(s.name, s.v));
       continue;
     }
     if (WEB_FENCE[s.lang]) {
@@ -5902,7 +5991,7 @@ function exerciseCard(ch, ex, index) {
   var isWeb = ex.lang === "html";
   // a web exercise with numbered questions also gets one field per question, like Programmation
   // (except an exercise already evaluated with a whole page written in the editor: that answer stays visible)
-  var split = isWeb && st && drafts[ch.id + "/" + ex.id + "#0"] ? null : splitQuestions(ex.statement);
+  var split = ex.oneBox || (isWeb && st && drafts[ch.id + "/" + ex.id + "#0"]) ? null : splitQuestions(ex.statement);
   var prev = previewOf(ex.statement);
   if (prev) sum.append(el("span", "ex-preview", prev));
   sum.addEventListener("click", function () {

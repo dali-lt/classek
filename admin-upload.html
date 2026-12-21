@@ -442,6 +442,8 @@
             label: typeof ex.label === "string" ? ex.label : "",
             lang: typeof ex.lang === "string" ? ex.lang : "",
             viz: typeof ex.viz === "string" ? ex.viz : "",
+            // a complete problem : ONE answer editor for the whole statement instead of one per question
+            oneBox: ex.oneBox === true,
             hints: hintList(ex),
             hint: hintList(ex)[0] || "",
             think: Number.isFinite(Number(ex.think)) && ex.think !== null && ex.think !== "" ? Number(ex.think) : null,
