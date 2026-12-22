@@ -1,0 +1,121 @@
+/* CODEK: the free workshop (home page, header, launcher) and its skin of the editor window. Same look as DESIGNEK. */
+.cdk-home, .cdk-tool, .pg-modal.is-codek {
+  background-color: #eaf8ef;
+  background-image: linear-gradient(rgba(174, 227, 123, 0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(174, 227, 123, 0.28) 1px, transparent 1px);
+  background-size: 28px 28px;
+  backdrop-filter: none;
+}
+:root[data-theme="dark"] .cdk-home, :root[data-theme="dark"] .cdk-tool, :root[data-theme="dark"] .pg-modal.is-codek {
+  background-color: #061237;
+  background-image: linear-gradient(rgba(174, 227, 123, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(174, 227, 123, 0.08) 1px, transparent 1px);
+}
+.cdk-home, .cdk-tool {
+  position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; padding: 18px; gap: 12px; overflow: auto;
+}
+.cdk-home { align-items: center; }
+.cdk-home > *, .cdk-tool > * { width: min(1240px, 100%); }
+/* the header */
+.cdk-bar {
+  display: flex; align-items: center; gap: 10px 12px; flex-wrap: wrap; padding: 10px 14px; border-radius: 26px;
+  background: var(--color-surface, #fff); border: 1.5px solid var(--color-border, #dbe5f6);
+  box-shadow: 0 22px 50px -34px rgba(1, 9, 45, 0.55); flex: 0 0 auto;
+}
+.pg-modal.is-codek { flex-direction: column; justify-content: flex-start; align-items: center; padding: 18px; gap: 12px; }
+.pg-modal.is-codek > .cdk-bar { width: min(1240px, 100%); }
+.pg-modal.is-codek .pg-modal-card { height: auto; flex: 1; min-height: 0; max-height: none; width: min(1240px, 100%); }
+.pg-modal.is-codek .pg-modal-x { position: static; width: 44px; height: 44px; box-shadow: 0 8px 18px -10px rgba(1, 9, 45, 0.5); }
+.cdk-dots { display: flex; gap: 7px; }
+.cdk-dots i { width: 11px; height: 11px; border-radius: 50%; background: #0464de; }
+.cdk-dots i:nth-child(2) { background: #aee37b; }
+.cdk-dots i:nth-child(3) { background: #e64d6b; }
+.cdk-logo { display: inline-flex; align-items: center; gap: 9px; letter-spacing: 1.6px; }
+.cdk-logo b { font-size: 18px; font-weight: 800; }
+.cdk-logo small { padding-inline-start: 9px; border-inline-start: 1.5px solid var(--color-border, #dbe5f6); color: var(--color-text-muted, #6b7799); font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; }
+.cdk-sp { flex: 1 1 auto; }
+.cdk-ico { display: inline-grid; place-items: center; }
+.cdk-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.cdk-ico svg.is-fill, .cdk-ico svg circle { fill: currentColor; stroke: none; }
+.cdk-ib {
+  display: inline-grid; place-items: center; width: 40px; height: 40px; padding: 0; border-radius: 50%; cursor: pointer;
+  border: 1.5px solid var(--color-border, #dbe5f6); background: var(--color-surface, #fff); color: inherit;
+}
+.cdk-ib:hover { border-color: #0464de; color: #0464de; }
+.cdk-ib.cdk-x { width: 44px; height: 44px; box-shadow: 0 8px 18px -10px rgba(1, 9, 45, 0.5); }
+.cdk-ib.cdk-x svg { width: 20px; height: 20px; stroke-width: 2.4; }
+.cdk-ib:focus-visible, .cdk-card:focus-visible, .cdk-item-main:focus-visible, .cdk-run:focus-visible, .cdk-name:focus-visible, .cdk-app:focus-visible { outline: 2px solid #0464de; outline-offset: 2px; }
+.cdk-name {
+  display: inline-flex; align-items: center; gap: 7px; padding: 6px 12px; border: 0; border-radius: 999px; cursor: pointer;
+  background: var(--color-light-blue, #eef3fb); color: #0349b0; font: inherit; font-size: 13px; font-weight: 700;
+}
+.cdk-name .cdk-ico svg { width: 13px; height: 13px; }
+.cdk-name-in { min-height: 34px; padding: 4px 12px; border: 1.5px solid #0464de; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 700; width: 200px; max-width: 100%; }
+.cdk-saved {
+  display: inline-flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 999px; white-space: nowrap;
+  background: color-mix(in srgb, #aee37b 28%, var(--color-surface, #fff)); color: #2f7d0c; font-size: 12px; font-weight: 800;
+}
+.cdk-saved .cdk-ico svg { width: 13px; height: 13px; stroke-width: 2.6; }
+.cdk-saved.is-bad { background: color-mix(in srgb, #e64d6b 16%, var(--color-surface, #fff)); color: #c2304d; }
+.cdk-run {
+  display: inline-flex; align-items: center; gap: 8px; min-height: 42px; padding: 0 20px; border: 0; border-radius: 999px; cursor: pointer;
+  background: #aee37b; color: #173b00; font: inherit; font-size: 14px; font-weight: 800; box-shadow: 0 10px 20px -12px #5c9b46;
+}
+.cdk-run:hover { background: #c4f09a; }
+.cdk-run .cdk-ico svg { width: 15px; height: 15px; }
+/* the home page */
+.cdk-body { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 28px; padding: 26px 30px; border-radius: 30px; background: var(--color-surface, #fff); border: 1.5px solid var(--color-border, #dbe5f6); box-shadow: 0 30px 80px -40px rgba(1, 9, 45, 0.55); }
+.cdk-left h2 { margin: 0 0 6px; font-size: 26px; letter-spacing: -0.4px; }
+.cdk-sub { margin: 0 0 20px; color: var(--color-text-muted, #5b6482); font-size: 14.5px; line-height: 1.5; max-width: 540px; }
+.cdk-cards { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.cdk-card {
+  display: grid; gap: 9px; align-content: start; padding: 16px; border-radius: 22px; text-align: start; cursor: pointer; font: inherit; color: inherit;
+  border: 1.5px solid var(--color-border, #dbe5f6); background: var(--color-surface, #fff);
+}
+.cdk-card:hover { border-color: #0464de; }
+.cdk-card.is-hi { background: color-mix(in srgb, #aee37b 24%, var(--color-surface, #fff)); border-color: #b9de93; }
+.cdk-card b { font-size: 15px; }
+.cdk-card > span:last-child { font-size: 12.5px; line-height: 1.4; color: var(--color-text-muted, #5b6482); }
+.cdk-chips { display: flex; gap: 5px; align-items: center; }
+.cdk-chip { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 7px; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; font-style: normal; }
+.cdk-chip.is-h { background: #e8590c; } .cdk-chip.is-c { background: #0b7de0; } .cdk-chip.is-j { background: #f0b400; color: #3a2a00; }
+.cdk-chip.is-y { background: #f59f00; color: #3a2a00; } .cdk-chip.is-u { background: #0464de; }
+.cdk-app-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; color: #fff; }
+.cdk-app-ic.is-sm { width: 26px; height: 26px; border-radius: 9px; }
+.cdk-app-ic .cdk-ico svg { width: 24px; height: 24px; }
+.cdk-app-ic.is-sm .cdk-ico svg { width: 15px; height: 15px; }
+.cdk-lab { display: inline-block; margin: 0 0 12px; padding: 4px 12px; border: 1.5px solid #bcd6b0; border-radius: 999px; background: var(--color-surface, #fff); font-size: 11.5px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; }
+.cdk-rec { display: grid; gap: 10px; }
+.cdk-none { margin: 0; color: var(--color-text-muted, #5b6482); font-size: 13.5px; }
+.cdk-item { display: flex; align-items: center; gap: 8px; }
+.cdk-item-main { flex: 1; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 12px 14px; border-radius: 18px; cursor: pointer; font: inherit; color: inherit; text-align: start; border: 1.5px solid var(--color-border, #e3eaf6); background: var(--color-surface, #fff); }
+.cdk-item-main:hover { border-color: #0464de; }
+.cdk-item-t { display: grid; }
+.cdk-item-t small { color: var(--color-text-muted, #7a86a6); font-weight: 600; }
+.cdk-del { width: 36px; height: 36px; color: var(--color-text-muted, #6b7799); }
+.cdk-del.is-armed { border-color: #c2304d; background: color-mix(in srgb, #e64d6b 16%, var(--color-surface, #fff)); color: #c2304d; }
+.cdk-err { margin: 12px 0 0; color: #c2304d; font-weight: 700; font-size: 13px; }
+/* the launcher (like the apps of Google) */
+.cdk-launch { position: fixed; z-index: 1300; width: min(380px, calc(100vw - 20px)); padding: 16px; border-radius: 26px; background: var(--color-surface, #fff); border: 1.5px solid var(--color-border, #dbe5f6); box-shadow: 0 30px 60px -24px rgba(1, 9, 45, 0.55); }
+.cdk-apps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-bottom: 10px; }
+.cdk-app { display: grid; justify-items: center; gap: 6px; padding: 14px 4px 12px; border: 0; border-radius: 20px; background: transparent; cursor: pointer; font: inherit; color: inherit; text-align: center; }
+.cdk-app:hover { background: var(--color-sunken, #f2f6fc); }
+.cdk-app.is-cur { background: var(--color-sunken, #f2f6fc); box-shadow: inset 0 0 0 1.5px #0464de; }
+.cdk-app b { font-size: 12px; letter-spacing: 1px; }
+.cdk-app small { color: var(--color-text-muted, #6b7799); font-size: 10.5px; }
+.cdk-back { width: 100%; padding: 10px; border: 1.5px solid var(--color-border, #e3eaf6); border-radius: 999px; background: transparent; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 800; color: inherit; }
+.cdk-back:hover { border-color: #0464de; color: #0464de; }
+/* BASEK on its own */
+.cdk-tool .cdk-dbwin { position: relative; flex: 1; min-height: 0; border-radius: 26px; overflow: hidden; background: var(--color-surface, #fff); border: 1.5px solid var(--color-border, #dbe5f6); }
+@media (max-width: 760px) {
+  .cdk-home, .cdk-tool, .pg-modal.is-codek { padding: 8px; gap: 8px; }
+  .cdk-bar { padding: 8px 10px; border-radius: 22px; }
+  .cdk-logo small, .cdk-saved b { display: none; }
+  .cdk-body { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; gap: 20px; border-radius: 24px; }
+  .cdk-cards { grid-template-columns: minmax(0, 1fr); }
+  .cdk-run { min-height: 40px; padding: 0 16px; }
+  .pg-modal.is-codek .pg-modal-card { height: auto; }
+}
+/* phones: the editor / page switch is part of the flow under the header (in the exercises it floats at the top) */
+@media (max-width: 760px) {
+  .pg-modal.is-codek .pg-m3 { position: static; align-self: flex-start; max-width: 100%; margin: 0; flex: 0 0 auto; box-shadow: none; border: 1.5px solid var(--color-border, #dbe5f6); background: var(--color-surface, #fff); }
+  .pg-modal.is-codek .pg-modal-card.is-m3 { grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
+}

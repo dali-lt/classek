@@ -866,7 +866,7 @@ function friendlyDb(e) {
 }
 // the database of one scope: the engine starts when it is first needed; the text of the base is kept in this browser and in the account
 export var dbHandles = {};
-function dbHandle(scope, workId) {
+export function dbHandle(scope, workId) {
   if (dbHandles[scope]) return dbHandles[scope];
   var key = "cl.db." + scope;
   var timer = 0;
@@ -1434,6 +1434,7 @@ export function openPlayground(opts) {
     win.bar.append(dbp.button);
   }
   x.addEventListener("click", shut);
+  if (opts.onReady) opts.onReady({ run: opts.py ? runPy : live.update, shut: shut });
   ov.addEventListener("mousedown", function (e) {
     if (e.target === ov) shut();
   });
@@ -1463,7 +1464,14 @@ export function openPlayground(opts) {
     card.prepend(m3);
     setM("editor");
   }
-  ov.append(card, x);
+  if (opts.headerEl) {
+    // CODEK: its own header (name of the tool, project, saved, launcher) carries the close button
+    ov.classList.add("is-codek");
+    var slot = opts.headerEl.querySelector("[data-cdk-x]");
+    if (slot) slot.replaceWith(x);
+    else opts.headerEl.append(x);
+    ov.append(opts.headerEl, card);
+  } else ov.append(card, x);
   document.body.append(ov);
   document.body.style.overflow = "hidden";
   win.paint();
