@@ -18,7 +18,8 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=1";
+import { openCodek } from "../tools/codek.js?v=1";
+import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=2";
 
 var STR = {
   fr: {
@@ -255,6 +256,7 @@ var STR = {
     fbComment: "Écrire un commentaire",
     fbFail: "Impossible d’envoyer. Réessaie.",
     navHome: "Accueil",
+    navTools: "OUTILS",
     hello: "Bonjour",
     meSub: "Voici où tu en es.",
     meNote: "Terminés = tous les exercices évalués (Correct, Moyen ou Faux). À revoir = ceux que tu as marqués Moyen ou Faux.",
@@ -623,6 +625,7 @@ var STR = {
     fbComment: "اكتب تعليق",
     fbFail: "ما نجّمناش نبعثوه. عاود.",
     navHome: "الرئيسية",
+    navTools: "الأدوات",
     hello: "مرحبا",
     meSub: "هذا وين وصلت.",
     meNote: "منجزة = كل التمارين اللي قيّمتها (صحيح، متوسط أو غلط). للمراجعة = اللي حطّيتها متوسط أو غلط.",
@@ -5016,6 +5019,7 @@ var RAIL_BTNS = [
 var HOME_BTNS = [
   ["rHome", "home", "navHome"],
   ["rSubjects", "subjects", "subjects"],
+  ["rTools", "tools", "navTools"],
 ];
 /* inside a subject the bar offers its three parts: chapters / séries / devoirs */
 var phoneNav = window.matchMedia("(max-width: 800px)"); // on phones chapters / séries / devoirs are the tabs inside the page
@@ -5039,7 +5043,7 @@ function syncRail(ch, where) {
     btn.setAttribute("aria-label", label);
     btn.title = label;
     btn.hidden = !phoneNav.matches && (inCh || where === "subject");
-    var on = !inCh && (b[1] === "home" ? where !== "subject" : where === "subject");
+    var on = b[1] === "tools" ? false : !inCh && (b[1] === "home" ? where !== "subject" : where === "subject");
     btn.classList.toggle("active", on);
     btn.setAttribute("aria-pressed", on ? "true" : "false");
   });
@@ -7529,6 +7533,18 @@ export var Chapters = {
   /* c: { sdk, db, uid, getLang(), getLevel(), ready(), topicOf(key), subjectIcon(subject) } */
   init: function (c) {
     ctx = c;
+    var tools = $("rTools");
+    if (tools)
+      tools.addEventListener("click", function () {
+        // CODEK: the free workshop (projects, editor, DESIGNEK, BASEK)
+        openCodek({
+          lang: ctx.getLang() === "ar" ? "ar" : "fr",
+          uid: ctx.uid,
+          t: t,
+          pyPanel: pyPanel,
+          home: function () {},
+        });
+      });
     loadThink();
     startThinkTicker();
     /* a reload (or a quick return) keeps the student where he was: same page, same tab, same place on the page.
