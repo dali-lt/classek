@@ -4459,13 +4459,16 @@ html:has(.modal-overlay.open) .s-menu-btn {
   .pp-edit span { display: none; }
   .pp-edit { width: 34px; height: 34px; padding: 0; }
 }
+.pp-print-root { display: none; }
 @media print {
-  body.pp-printing * { visibility: hidden !important; }
-  body.pp-printing .pp-pages, body.pp-printing .pp-pages * { visibility: visible !important; }
-  body.pp-printing .pp-pages { position: absolute; left: 0; top: 0; gap: 0; display: block; }
-  /* one sheet = one whole A4 sheet (680 x 962 scaled to 793 px wide), the sheet's own padding is the margin: same on phone and computer */
-  body.pp-printing .pp-sheet { zoom: 1.165; box-shadow: none; break-after: page; break-inside: avoid; margin: 0; }
-  body.pp-printing .pp-sheet:last-child { break-after: auto; }
+  /* only the copy of the sheets is printed; page and body must not clip or stretch it */
+  html, body.pp-printing { height: auto !important; overflow: visible !important; background: #fff !important; }
+  body.pp-printing > *:not(.pp-print-root) { display: none !important; }
+  body.pp-printing > .pp-print-root { display: block !important; position: static; }
+  /* A4 = 793.7 x 1122.5 px: a sheet is 680 px wide x 1.1672 = 793.7 px; 961 px high x 1.1672 = 1121.7 px, never above the page (else every sheet drags a blank page behind it) */
+  body.pp-printing .pp-print-root .pp-sheet { zoom: 1.1672; --pz: 1; box-shadow: none; margin: 0; width: 680px; min-height: 961px; height: 961px; overflow: hidden; break-after: page; break-inside: avoid; }
+  body.pp-printing .pp-print-root .pp-sheet.is-flow { height: auto; overflow: visible; }
+  body.pp-printing .pp-print-root .pp-sheet:last-child { break-after: auto; }
 }
 
 .pp-sheet .ch-h { font-size: 15px; margin: 6px 0 6px; color: #01092d; }

@@ -6087,6 +6087,52 @@ function practiceRun(ch, exs, corrOut) {
   paint();
   return wrap;
 }
+// Print the sheets of a paper: a copy of them goes straight under <body> (nothing around it can clip them,
+// push them down or add blank pages), one sheet = one A4 page with no browser margin.
+function printSheets(pages) {
+  var root = el("div", "pp-print-root");
+  Array.prototype.forEach.call(pages.children, function (sh) {
+    root.append(sh.cloneNode(true));
+  });
+  document.body.append(root);
+  document.body.classList.add("pp-printing");
+  var pgStyle = document.createElement("style");
+  pgStyle.textContent = "@page { size: A4; margin: 0; }";
+  document.head.append(pgStyle);
+  var done = function () {
+    document.body.classList.remove("pp-printing");
+    pgStyle.remove();
+    root.remove();
+    window.removeEventListener("afterprint", done);
+  };
+  window.addEventListener("afterprint", done);
+  // figures (iframes) of the copy must be loaded before the browser draws the pages
+  var frames = Array.prototype.slice.call(root.querySelectorAll("iframe"));
+  var waiting = frames.filter(function (f) {
+    return !(f.contentDocument && f.contentDocument.readyState === "complete");
+  });
+  var left = waiting.length;
+  var go = function () {
+    window.setTimeout(function () {
+      window.print();
+    }, 150);
+  };
+  if (!left) return go();
+  var once = false;
+  var fire = function () {
+    if (once) return;
+    once = true;
+    go();
+  };
+  waiting.forEach(function (f) {
+    f.addEventListener("load", function () {
+      left -= 1;
+      if (left <= 0) fire();
+    });
+  });
+  window.setTimeout(fire, 1500);
+}
+
 function paperPart(ch, exs) {
   var title = ctx.getLang() === "ar" && ch.title_ar ? ch.title_ar : ch.title;
   var box = el("section", "pp-box");
@@ -6207,18 +6253,7 @@ function paperPart(ch, exs) {
     zoom(0.1);
   });
   pr.addEventListener("click", function () {
-    document.body.classList.add("pp-printing");
-    // one sheet = one A4 page with no browser margin (phone or computer): the margin of the sheet is its own padding
-    var pgStyle = document.createElement("style");
-    pgStyle.textContent = "@page { size: A4; margin: 0; }";
-    document.head.append(pgStyle);
-    var done = function () {
-      document.body.classList.remove("pp-printing");
-      pgStyle.remove();
-      window.removeEventListener("afterprint", done);
-    };
-    window.addEventListener("afterprint", done);
-    window.print();
+    printSheets(pages);
   });
   // the sheets are cut after they are in the page (their height is measured)
   window.requestAnimationFrame(function () {
