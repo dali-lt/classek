@@ -6093,9 +6093,11 @@ function printSheets(pages) {
   var root = el("div", "pp-print-root");
   Array.prototype.forEach.call(pages.children, function (sh) {
     var cp = sh.cloneNode(true);
-    // figures: the copy may read the size of its own drawing (no script runs inside)
+    // figures: the copy may read the size of its own drawing (no script runs inside), keeps its colours, never shows a scroll bar
     Array.prototype.forEach.call(cp.querySelectorAll("iframe"), function (f) {
       f.setAttribute("sandbox", "allow-same-origin");
+      f.setAttribute("scrolling", "no");
+      f.srcdoc = f.srcdoc.replace('<meta charset="utf-8">', '<meta charset="utf-8"><style>html,body{overflow:hidden!important}*{-webkit-print-color-adjust:exact;print-color-adjust:exact}</style>');
     });
     root.append(cp);
   });
@@ -6118,14 +6120,15 @@ function printSheets(pages) {
         if (h > f.offsetHeight) f.style.height = h + 2 + "px";
       } catch (e) {}
     });
-    // a sheet always fills the page width; one taller than a page gets wider and a little smaller, never cut in two
+    // a sheet always fills the page and keeps the margins of the screen; one taller than a page gets a smaller type (never cut in two)
     Array.prototype.forEach.call(root.children, function (sh) {
       var pf = 1;
+      var pad = sh.classList.contains("is-flow") ? [28, 44, 28] : [36, 46, 40];
       for (var n = 0; n < 18; n++) {
-        sh.style.cssText = "zoom:1;width:" + 680 / pf + "px;height:auto;min-height:0;overflow:visible";
+        sh.style.cssText = "zoom:1;width:" + 680 / pf + "px;height:auto;min-height:0;overflow:visible;padding:" + pad[0] / pf + "px " + pad[1] / pf + "px " + pad[2] / pf + "px";
         var h = sh.offsetHeight;
-        if (h * pf <= 950) break;
-        pf = Math.max(0.45, pf * Math.min(0.97, 950 / (h * pf)));
+        if (h * pf <= 915) break; // a little air: the printer wraps the lines a bit differently from the screen
+        pf = Math.max(0.45, pf * Math.min(0.97, 915 / (h * pf)));
       }
       sh.style.cssText = "";
       sh.style.setProperty("--pf", String(Math.floor(pf * 1000) / 1000));
