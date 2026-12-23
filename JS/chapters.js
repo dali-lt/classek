@@ -18,7 +18,7 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { openCodek } from "../tools/codek.js?v=3";
+import { openCodek, restoreCodek } from "../tools/codek.js?v=4";
 import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=3";
 
 var STR = {
@@ -6092,57 +6092,72 @@ function practiceRun(ch, exs, corrOut) {
 function printSheets(pages) {
   var root = el("div", "pp-print-root");
   Array.prototype.forEach.call(pages.children, function (sh) {
-    root.append(sh.cloneNode(true));
+    var cp = sh.cloneNode(true);
+    // figures: the copy may read the size of its own drawing (no script runs inside)
+    Array.prototype.forEach.call(cp.querySelectorAll("iframe"), function (f) {
+      f.setAttribute("sandbox", "allow-same-origin");
+    });
+    root.append(cp);
   });
   document.body.append(root);
-  // every sheet must stay ONE page: measure it at its natural height, shrink only what is taller than a page
-  root.style.cssText = "display:block;position:absolute;left:-10000px;top:0;width:680px;visibility:hidden";
-  Array.prototype.forEach.call(root.children, function (sh) {
-    sh.style.zoom = "1";
-    sh.style.height = "auto";
-    sh.style.minHeight = "0";
-    sh.style.overflow = "visible";
-    var h = sh.offsetHeight;
-    sh.style.cssText = "";
-    sh.style.setProperty("--pf", h > 959 ? String(Math.floor((959 / h) * 1000) / 1000) : "1");
-  });
-  root.style.cssText = "";
-  document.body.classList.add("pp-printing");
-  var pgStyle = document.createElement("style");
-  pgStyle.textContent = "@page { size: A4; margin: 0; }";
-  document.head.append(pgStyle);
-  var done = function () {
-    document.body.classList.remove("pp-printing");
-    pgStyle.remove();
-    root.remove();
-    window.removeEventListener("afterprint", done);
-  };
-  window.addEventListener("afterprint", done);
-  // figures (iframes) of the copy must be loaded before the browser draws the pages
+  // measured off screen, at the width the sheet will have on paper
+  root.style.cssText = "display:block;position:absolute;left:-10000px;top:0;width:1200px;visibility:hidden";
   var frames = Array.prototype.slice.call(root.querySelectorAll("iframe"));
-  var waiting = frames.filter(function (f) {
-    return !(f.contentDocument && f.contentDocument.readyState === "complete");
-  });
-  var left = waiting.length;
-  var go = function () {
+  var left = frames.length;
+  var started = false;
+  function layout() {
+    if (started) return;
+    started = true;
+    frames.forEach(function (f) {
+      try {
+        var d = f.contentDocument;
+        if (!d || !d.documentElement) return;
+        var w = Math.max(d.documentElement.scrollWidth, d.body ? d.body.scrollWidth : 0);
+        var h = Math.max(d.documentElement.scrollHeight, d.body ? d.body.scrollHeight : 0);
+        if (w > f.offsetWidth) f.style.width = w + 2 + "px";
+        if (h > f.offsetHeight) f.style.height = h + 2 + "px";
+      } catch (e) {}
+    });
+    // a sheet always fills the page width; one taller than a page gets wider and a little smaller, never cut in two
+    Array.prototype.forEach.call(root.children, function (sh) {
+      var pf = 1;
+      for (var n = 0; n < 18; n++) {
+        sh.style.cssText = "zoom:1;width:" + 680 / pf + "px;height:auto;min-height:0;overflow:visible";
+        var h = sh.offsetHeight;
+        if (h * pf <= 950) break;
+        pf = Math.max(0.45, pf * Math.min(0.97, 950 / (h * pf)));
+      }
+      sh.style.cssText = "";
+      sh.style.setProperty("--pf", String(Math.floor(pf * 1000) / 1000));
+    });
+    root.style.cssText = "";
+    document.body.classList.add("pp-printing");
+    var pgStyle = document.createElement("style");
+    pgStyle.textContent = "@page { size: A4; margin: 0; }";
+    document.head.append(pgStyle);
+    var done = function () {
+      document.body.classList.remove("pp-printing");
+      pgStyle.remove();
+      root.remove();
+      window.removeEventListener("afterprint", done);
+    };
+    window.addEventListener("afterprint", done);
     window.setTimeout(function () {
       window.print();
     }, 150);
-  };
-  if (!left) return go();
-  var once = false;
-  var fire = function () {
-    if (once) return;
-    once = true;
-    go();
-  };
-  waiting.forEach(function (f) {
-    f.addEventListener("load", function () {
+  }
+  frames.forEach(function (f) {
+    var ready = false;
+    var one = function () {
+      if (ready) return;
+      ready = true;
       left -= 1;
-      if (left <= 0) fire();
-    });
+      if (left <= 0) layout();
+    };
+    f.addEventListener("load", one);
   });
-  window.setTimeout(fire, 1500);
+  if (!frames.length) layout();
+  else window.setTimeout(layout, 2000);
 }
 
 function paperPart(ch, exs) {
@@ -7581,22 +7596,20 @@ export var Chapters = {
   init: function (c) {
     ctx = c;
     var tools = $("rTools");
+    var codekHost = function () {
+      return { lang: ctx.getLang() === "ar" ? "ar" : "fr", uid: ctx.uid, t: t, pyPanel: pyPanel, home: function () {} };
+    };
     if (tools)
       tools.addEventListener("click", function () {
         // CODEK: the free workshop (projects, editor, DESIGNEK, BASEK)
-        openCodek({
-          lang: ctx.getLang() === "ar" ? "ar" : "fr",
-          uid: ctx.uid,
-          t: t,
-          pyPanel: pyPanel,
-          home: function () {},
-        });
+        openCodek(codekHost());
       });
     loadThink();
     startThinkTicker();
     /* a reload (or a quick return) keeps the student where he was: same page, same tab, same place on the page.
        Only after a long absence does the site start again on the subjects page. */
     resumePlace();
+    restoreCodek(codekHost()); // a reload inside CODEK opens the same window again (#k=...)
     window.addEventListener("hashchange", function () {
       placeHoldY = null;
       placeSave(true);
@@ -7644,7 +7657,9 @@ export var Chapters = {
   render: render,
   /* CODEK without an account (the public page codek.html): { lang, uid, home() } */
   codek: function (o) {
+    var again = !!/^#k=/.test(window.location.hash || "");
     if (!ctx) ctx = { getLang: function () { return o.lang === "ar" ? "ar" : "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; } };
-    return openCodek({ lang: o.lang === "ar" ? "ar" : "fr", uid: o.uid, t: t, pyPanel: pyPanel, home: o.home || function () {}, onExit: o.onExit });
+    var host = { lang: o.lang === "ar" ? "ar" : "fr", uid: o.uid, t: t, pyPanel: pyPanel, home: o.home || function () {}, onExit: o.onExit };
+    return again && restoreCodek(host) ? null : openCodek(host);
   },
 };
