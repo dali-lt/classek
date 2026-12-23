@@ -4466,8 +4466,8 @@ html:has(.modal-overlay.open) .s-menu-btn {
   body.pp-printing > *:not(.pp-print-root) { display: none !important; }
   body.pp-printing > .pp-print-root { display: block !important; position: static; }
   /* A4 = 793.7 x 1122.5 px: a sheet is 680 px wide x 1.1672 = 793.7 px; 961 px high x 1.1672 = 1121.7 px, never above the page (else every sheet drags a blank page behind it) */
-  body.pp-printing .pp-print-root .pp-sheet { zoom: 1.1672; --pz: 1; box-shadow: none; margin: 0; width: 680px; min-height: 961px; height: 961px; overflow: hidden; break-after: page; break-inside: avoid; }
-  body.pp-printing .pp-print-root .pp-sheet.is-flow { height: auto; overflow: visible; }
+  body.pp-printing .pp-print-root .pp-sheet { zoom: calc(1.1672 * var(--pf, 1)); --pz: 1; box-shadow: none; margin: 0; width: 680px; min-height: 961px; height: auto; overflow: visible; break-after: page; break-inside: avoid; }
+  body.pp-printing .pp-print-root .pp-sheet:not(.is-flow) { height: 961px; overflow: hidden; }
   body.pp-printing .pp-print-root .pp-sheet:last-child { break-after: auto; }
 }
 

@@ -6095,6 +6095,18 @@ function printSheets(pages) {
     root.append(sh.cloneNode(true));
   });
   document.body.append(root);
+  // every sheet must stay ONE page: measure it at its natural height, shrink only what is taller than a page
+  root.style.cssText = "display:block;position:absolute;left:-10000px;top:0;width:680px;visibility:hidden";
+  Array.prototype.forEach.call(root.children, function (sh) {
+    sh.style.zoom = "1";
+    sh.style.height = "auto";
+    sh.style.minHeight = "0";
+    sh.style.overflow = "visible";
+    var h = sh.offsetHeight;
+    sh.style.cssText = "";
+    sh.style.setProperty("--pf", h > 959 ? String(Math.floor((959 / h) * 1000) / 1000) : "1");
+  });
+  root.style.cssText = "";
   document.body.classList.add("pp-printing");
   var pgStyle = document.createElement("style");
   pgStyle.textContent = "@page { size: A4; margin: 0; }";
