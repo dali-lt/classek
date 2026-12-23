@@ -8,7 +8,7 @@
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
 import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=3";
-import { openDesigner } from "../JS/designer.js?v=2";
+import { openDesigner } from "../JS/designer.js?v=3";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";
 
@@ -312,13 +312,19 @@ function toolUi(host) {
   try {
     xml = window.localStorage.getItem(s.uiKey) || "";
   } catch (e) {}
-  openDesigner({
+  var tx = TX[host.lang === "ar" ? "ar" : "fr"];
+  var lbtn = iconBtn("grid", tx.launcher, "cdk-grid");
+  var dz = openDesigner({
     xml: xml,
     lang: host.lang,
     fileName: "interface.ui",
+    codek: { logo: classekLogo(), launcher: lbtn },
     onChange: function (x) {
       window.localStorage.setItem(s.uiKey, x);
     },
+  });
+  lbtn.addEventListener("click", function () {
+    launcher(host, lbtn, "ui", { beforeSwitch: dz.close });
   });
 }
 // BASEK on its own: the database panel in a window of its own
@@ -331,7 +337,8 @@ function toolDb(host) {
   var x = iconBtn("x", tx.close, "cdk-x");
   var logo = el("span", "cdk-logo");
   logo.append(el("b", "", "BASEK"), classekLogo());
-  bar.append(dotsNode(), logo, el("span", "cdk-sp"), x);
+  var lbtn = iconBtn("grid", tx.launcher, "cdk-grid");
+  bar.append(dotsNode(), logo, el("span", "cdk-sp"), lbtn, x);
   var win = el("div", "pg-win cdk-dbwin");
   ov.append(bar, win);
   var prev = document.body.style.overflow;
@@ -347,6 +354,9 @@ function toolDb(host) {
     }
   };
   x.addEventListener("click", shut);
+  lbtn.addEventListener("click", function () {
+    launcher(host, lbtn, "db", { beforeSwitch: shut });
+  });
   window.addEventListener("keydown", onKey, true);
   document.body.append(ov);
   document.body.style.overflow = "hidden";
