@@ -18,8 +18,8 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { openCodek } from "../tools/codek.js?v=1";
-import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=2";
+import { openCodek } from "../tools/codek.js?v=2";
+import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=3";
 
 var STR = {
   fr: {
@@ -7595,4 +7595,9 @@ export var Chapters = {
   },
   home: closeToHome,
   render: render,
+  /* CODEK without an account (the public page codek.html): { lang, uid, home() } */
+  codek: function (o) {
+    if (!ctx) ctx = { getLang: function () { return o.lang === "ar" ? "ar" : "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; } };
+    return openCodek({ lang: o.lang === "ar" ? "ar" : "fr", uid: o.uid, t: t, pyPanel: pyPanel, home: o.home || function () {}, onExit: o.onExit });
+  },
 };

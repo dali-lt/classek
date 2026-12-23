@@ -7,7 +7,7 @@
    this file only adds the projects, the home page, the header and the launcher. What it needs from the page is given in `host`:
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
-import { openPlayground, dbHandle } from "./codek-core.js?v=2";
+import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=3";
 import { openDesigner } from "../JS/designer.js?v=2";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";
@@ -42,6 +42,10 @@ var TX = {
     saved: "Enregistré",
     unsaved: "Non enregistré",
     run: "Lancer",
+    result: "Résultat",
+    showResult: "Afficher le résultat",
+    hideResult: "Masquer le résultat",
+    resize: "Glisser pour redimensionner",
     name: "Nom du projet",
     full: "Tu as déjà 10 projets : supprime-en un pour en créer un nouveau.",
     newWeb: "Ma page",
@@ -78,6 +82,10 @@ var TX = {
     saved: "تسجّل",
     unsaved: "ما تسجّلش",
     run: "لانسي",
+    result: "النتيجة",
+    showResult: "إظهار النتيجة",
+    hideResult: "إخفاء النتيجة",
+    resize: "اسحب لتغيير الحجم",
     name: "اسم المشروع",
     full: "عندك 10 مشاريع: امسح واحد باش تعمل جديد.",
     newWeb: "صفحتي",
@@ -98,6 +106,7 @@ var ICON = {
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+  monitor: '<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
 var TOOL = {
@@ -126,9 +135,18 @@ function iconBtn(name, title, cls) {
   b.append(svg(name));
   return b;
 }
+// CLASSEK is written with the real logo of the site
+function classekLogo() {
+  var by = el("span", "cdk-by");
+  var im = el("img");
+  im.src = new URL("../Images/logo-wordmark.svg", import.meta.url).href;
+  im.alt = "CLASSEK";
+  by.append(im);
+  return by;
+}
 function wordmark(tx) {
   var w = el("span", "cdk-logo");
-  w.append(el("b", "", "CODEK"), el("small", "", tx.tools));
+  w.append(el("b", "", "CODEK"), classekLogo());
   return w;
 }
 function dotsNode() {
@@ -210,15 +228,19 @@ function ago(p, tx) {
   var days = Math.floor((Date.now() - p.updated) / 86400000);
   return days < 1 ? tx.today : tx.ago.replace("{n}", String(days));
 }
-function chipOf(label, cls) {
-  return el("i", "cdk-chip " + cls, label);
+var QT_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#41cd52"/><text x="12" y="16.4" font-size="11.5" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif">Qt</text></svg>';
+function chipOf(svgText, name) {
+  var i = el("i", "cdk-chip");
+  i.title = name;
+  i.innerHTML = svgText; // our own icons, never text from the student
+  return i;
 }
 function chipsOf(p) {
   var box = el("span", "cdk-chips");
-  if (p.kind === "web") box.append(chipOf("H", "is-h"), chipOf("C", "is-c"), chipOf("JS", "is-j"));
+  if (p.kind === "web") box.append(chipOf(LANG_ICON.html, "HTML"), chipOf(LANG_ICON.css, "CSS"), chipOf(LANG_ICON.js, "JavaScript"));
   else {
-    box.append(chipOf("PY", "is-y"));
-    if (p.kind === "qt") box.append(chipOf("UI", "is-u"));
+    box.append(chipOf(LANG_ICON.python, "Python"));
+    if (p.kind === "qt") box.append(chipOf(QT_ICON, "Qt"));
   }
   return box;
 }
@@ -308,7 +330,7 @@ function toolDb(host) {
   var bar = el("div", "cdk-bar");
   var x = iconBtn("x", tx.close, "cdk-x");
   var logo = el("span", "cdk-logo");
-  logo.append(el("b", "", "BASEK"), el("small", "", tx.tools));
+  logo.append(el("b", "", "BASEK"), classekLogo());
   bar.append(dotsNode(), logo, el("span", "cdk-sp"), x);
   var win = el("div", "pg-win cdk-dbwin");
   ov.append(bar, win);
@@ -335,6 +357,98 @@ function toolDb(host) {
 }
 function toolCode(host) {
   openCodek(host);
+}
+
+// ---------------------------------------------------------------- the result: drag the edge to resize it, drag it away (or click) to hide it
+function splitter(card, tx, viewBtn) {
+  var kids = card ? Array.prototype.filter.call(card.children, function (k) { return !k.classList.contains("pg-m3"); }) : [];
+  var side = kids.length > 1 ? kids[1] : null; // [the code, the result]
+  if (!side) {
+    viewBtn.hidden = true;
+    return null;
+  }
+  var wide = window.matchMedia("(min-width: 761px)");
+  var ratio = 0.5;
+  var hidden = false;
+  var handle = el("div", "cdk-split");
+  handle.setAttribute("role", "separator");
+  handle.setAttribute("aria-orientation", "vertical");
+  handle.tabIndex = 0;
+  handle.title = tx.resize;
+  var grip = el("span", "cdk-split-grip");
+  handle.append(grip);
+  var rtl = !!card.closest("[dir=rtl]");
+  side.before(handle);
+  function paint() {
+    viewBtn.setAttribute("aria-pressed", hidden ? "false" : "true");
+    viewBtn.title = hidden ? tx.showResult : tx.hideResult;
+    handle.classList.toggle("is-closed", hidden);
+    if (!wide.matches) {
+      card.style.gridTemplateColumns = "";
+      card.style.gap = "";
+      side.style.display = "";
+      return;
+    }
+    card.style.gap = "0";
+    side.style.display = hidden ? "none" : "";
+    card.style.gridTemplateColumns = hidden ? "minmax(0, 1fr) 26px" : "minmax(0, " + ratio + "fr) 14px minmax(0, " + (1 - ratio) + "fr)";
+  }
+  function toggle() {
+    hidden = !hidden;
+    if (!hidden && ratio > 0.8) ratio = 0.5;
+    paint();
+  }
+  handle.addEventListener("pointerdown", function (e) {
+    if (!wide.matches || hidden) return;
+    e.preventDefault();
+    var moved = false;
+    handle.setPointerCapture(e.pointerId);
+    card.classList.add("is-dragging");
+    function move(ev) {
+      moved = true;
+      var r = card.getBoundingClientRect();
+      var f = rtl ? (r.right - ev.clientX) / r.width : (ev.clientX - r.left) / r.width;
+      if (f > 0.9) {
+        hidden = true; // pushed to the edge: the result goes away
+      } else {
+        hidden = false;
+        ratio = Math.min(0.78, Math.max(0.22, f));
+      }
+      paint();
+    }
+    function up() {
+      handle.removeEventListener("pointermove", move);
+      handle.removeEventListener("pointerup", up);
+      handle.removeEventListener("pointercancel", up);
+      card.classList.remove("is-dragging");
+      if (moved) {
+        dragged = true; // the click that follows a drag must not undo it
+        window.setTimeout(function () { dragged = false; }, 0);
+      } else toggle();
+    }
+    handle.addEventListener("pointermove", move);
+    handle.addEventListener("pointerup", up);
+    handle.addEventListener("pointercancel", up);
+  });
+  var dragged = false;
+  handle.addEventListener("click", function () {
+    if (hidden && !dragged) toggle();
+  });
+  handle.addEventListener("keydown", function (e) {
+    var step = rtl ? -0.04 : 0.04;
+    if (e.key === "ArrowLeft" || e.key === "ArrowRight") {
+      e.preventDefault();
+      if (hidden) return;
+      ratio = Math.min(0.78, Math.max(0.22, ratio + (e.key === "ArrowRight" ? step : -step)));
+      paint();
+    } else if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      toggle();
+    }
+  });
+  if (wide.addEventListener) wide.addEventListener("change", paint);
+  paint();
+  return { toggle: toggle };
 }
 
 // ---------------------------------------------------------------- the editor of a project
@@ -387,26 +501,30 @@ function openProject(host, s, p, onBack) {
       paintChip();
     }, 300);
   }
-  var runBtn = el("button", "cdk-run");
-  runBtn.type = "button";
-  runBtn.append(svg("play", true), el("span", "", tx.run));
-  var ctl = { run: function () {} };
-  runBtn.addEventListener("click", function () {
-    ctl.run();
-  });
+  var ctl = { run: function () {} }; // no "Lancer" button: the page shows itself while you type, Python has its own Exécuter
   var lbtn = iconBtn("grid", tx.launcher, "cdk-grid");
   lbtn.addEventListener("click", function () {
     launcher(host, lbtn, "code");
   });
   var slot = el("span");
   slot.setAttribute("data-cdk-x", "");
-  bar.append(dotsNode(), wordmark(tx), name, chip, el("span", "cdk-sp"), runBtn, lbtn, slot);
+  var viewBtn = iconBtn("monitor", tx.result, "cdk-view");
+  viewBtn.setAttribute("aria-pressed", "true");
+  var split = null;
+  viewBtn.addEventListener("click", function () {
+    if (split) split.toggle();
+  });
+  bar.append(dotsNode(), wordmark(tx), name, chip, el("span", "cdk-sp"));
+  bar.append(viewBtn, lbtn, slot);
   var opts = {
     title: p.name,
     tone: "bac",
     headerEl: bar,
     onReady: function (c) {
       ctl = c;
+      window.requestAnimationFrame(function () {
+        split = splitter(c.card, tx, viewBtn);
+      });
     },
     onClose: function () {
       okSave = s.touch(p);
@@ -584,6 +702,7 @@ export function openCodek(host) {
     closeHome();
     document.body.style.overflow = prev;
     document.removeEventListener("keydown", onKey);
+    if (host.onExit) host.onExit(); // the public page leaves to the home page of CLASSEK
   }
   function onKey(e) {
     if (e.key === "Escape" && !document.querySelector(".pg-modal, .qd-modal, .cdk-tool")) shut();

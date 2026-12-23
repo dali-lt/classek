@@ -1434,7 +1434,7 @@ export function openPlayground(opts) {
     win.bar.append(dbp.button);
   }
   x.addEventListener("click", shut);
-  if (opts.onReady) opts.onReady({ run: opts.py ? runPy : live.update, shut: shut });
+  if (opts.onReady) opts.onReady({ run: opts.py ? runPy : live.update, shut: shut, card: card });
   ov.addEventListener("mousedown", function (e) {
     if (e.target === ov) shut();
   });

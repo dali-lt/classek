@@ -30,7 +30,6 @@
 .cdk-dots i:nth-child(3) { background: #e64d6b; }
 .cdk-logo { display: inline-flex; align-items: center; gap: 9px; letter-spacing: 1.6px; }
 .cdk-logo b { font-size: 18px; font-weight: 800; }
-.cdk-logo small { padding-inline-start: 9px; border-inline-start: 1.5px solid var(--color-border, #dbe5f6); color: var(--color-text-muted, #6b7799); font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; }
 .cdk-sp { flex: 1 1 auto; }
 .cdk-ico { display: inline-grid; place-items: center; }
 .cdk-ico svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
@@ -75,9 +74,8 @@
 .cdk-card b { font-size: 15px; }
 .cdk-card > span:last-child { font-size: 12.5px; line-height: 1.4; color: var(--color-text-muted, #5b6482); }
 .cdk-chips { display: flex; gap: 5px; align-items: center; }
-.cdk-chip { display: grid; place-items: center; min-width: 24px; height: 24px; padding: 0 5px; border-radius: 7px; color: #fff; font: 800 9.5px/1 system-ui, sans-serif; font-style: normal; }
-.cdk-chip.is-h { background: #e8590c; } .cdk-chip.is-c { background: #0b7de0; } .cdk-chip.is-j { background: #f0b400; color: #3a2a00; }
-.cdk-chip.is-y { background: #f59f00; color: #3a2a00; } .cdk-chip.is-u { background: #0464de; }
+.cdk-chip { display: grid; place-items: center; width: 26px; height: 26px; font-style: normal; }
+.cdk-chip svg { width: 26px; height: 26px; display: block; filter: drop-shadow(0 1px 1px rgba(1, 9, 45, 0.18)); }
 .cdk-app-ic { display: grid; place-items: center; width: 46px; height: 46px; border-radius: 15px; color: #fff; }
 .cdk-app-ic.is-sm { width: 26px; height: 26px; border-radius: 9px; }
 .cdk-app-ic .cdk-ico svg { width: 24px; height: 24px; }
@@ -108,7 +106,7 @@
 @media (max-width: 760px) {
   .cdk-home, .cdk-tool, .pg-modal.is-codek { padding: 8px; gap: 8px; }
   .cdk-bar { padding: 8px 10px; border-radius: 22px; }
-  .cdk-logo small, .cdk-saved b { display: none; }
+  .cdk-by, .cdk-saved b { display: none; }
   .cdk-body { grid-template-columns: minmax(0, 1fr); padding: 18px 16px; gap: 20px; border-radius: 24px; }
   .cdk-cards { grid-template-columns: minmax(0, 1fr); }
   .cdk-run { min-height: 40px; padding: 0 16px; }
@@ -119,3 +117,18 @@
   .pg-modal.is-codek .pg-m3 { position: static; align-self: flex-start; max-width: 100%; margin: 0; flex: 0 0 auto; box-shadow: none; border: 1.5px solid var(--color-border, #dbe5f6); background: var(--color-surface, #fff); }
   .pg-modal.is-codek .pg-modal-card.is-m3 { grid-template-rows: auto minmax(0, 1fr); gap: 8px; }
 }
+
+/* CLASSEK written with the real logo */
+.cdk-by { display: inline-flex; align-items: center; padding-inline-start: 10px; border-inline-start: 1.5px solid var(--color-border, #dbe5f6); }
+.cdk-by img { height: 13px; width: auto; display: block; }
+:root[data-theme="dark"] .cdk-by img { filter: brightness(0) invert(1); }
+/* the result: a handle between the code and the page */
+.cdk-view[aria-pressed="false"] { opacity: 0.55; }
+.cdk-split { position: relative; display: flex; align-items: center; justify-content: center; cursor: col-resize; touch-action: none; border-radius: 8px; outline: none; }
+.cdk-split-grip { width: 4px; height: 44px; border-radius: 4px; background: var(--color-border, #cfdaf0); transition: background .15s, height .15s; }
+.cdk-split:hover .cdk-split-grip, .cdk-split:focus-visible .cdk-split-grip { background: #0464de; height: 64px; }
+.cdk-split.is-closed { cursor: pointer; }
+.cdk-split.is-closed .cdk-split-grip { height: 64px; width: 6px; background: #aee37b; }
+.pg-modal-card.is-dragging { user-select: none; }
+.pg-modal-card.is-dragging iframe { pointer-events: none; }
+@media (max-width: 760px) { .cdk-split, .cdk-view { display: none; } }
