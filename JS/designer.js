@@ -821,7 +821,12 @@ export function openDesigner(opts) {
   var grp1 = mk("span", "qd-grp");
   grp1.append(bUndo, bRedo, bDup, bDel, mk("i", "qd-sep"), bImp, bExp);
   tools.append(grp1, file);
-  top.append(dots, ttl, fileTag, saved, mk("span", "qd-sp"), tools, bClose);
+  if (opts.codek) {
+    // inside CODEK: same frame as the code editor and BASEK (header pill + one box), with the launcher next to the X
+    modal.classList.add("is-codek");
+    ttl.textContent = "DESIGNEK";
+    top.append(dots, ttl, opts.codek.logo, fileTag, saved, mk("span", "qd-sp"), tools, opts.codek.launcher, bClose);
+  } else top.append(dots, ttl, fileTag, saved, mk("span", "qd-sp"), tools, bClose);
 
   // ---- "saved" chips (the drawing is written into the .ui file on every change)
   var PH = window.matchMedia("(max-width: 640px)");

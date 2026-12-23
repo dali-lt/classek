@@ -1,18 +1,18 @@
 /* CODEK: the free workshop (home page, header, launcher) and its skin of the editor window. Same look as DESIGNEK. */
-.cdk-home, .cdk-tool, .pg-modal.is-codek {
+.cdk-home, .cdk-tool, .pg-modal.is-codek, .qd-modal.is-codek {
   background-color: #eaf8ef;
   background-image: linear-gradient(rgba(174, 227, 123, 0.28) 1px, transparent 1px), linear-gradient(90deg, rgba(174, 227, 123, 0.28) 1px, transparent 1px);
   background-size: 28px 28px;
   backdrop-filter: none;
 }
-:root[data-theme="dark"] .cdk-home, :root[data-theme="dark"] .cdk-tool, :root[data-theme="dark"] .pg-modal.is-codek {
+:root[data-theme="dark"] .cdk-home, :root[data-theme="dark"] .cdk-tool, :root[data-theme="dark"] .pg-modal.is-codek, :root[data-theme="dark"] .qd-modal.is-codek {
   background-color: #061237;
   background-image: linear-gradient(rgba(174, 227, 123, 0.08) 1px, transparent 1px), linear-gradient(90deg, rgba(174, 227, 123, 0.08) 1px, transparent 1px);
 }
 .cdk-home, .cdk-tool {
   position: fixed; inset: 0; z-index: 1100; display: flex; flex-direction: column; padding: 18px; gap: 12px; overflow: auto;
 }
-.cdk-home { align-items: center; }
+.cdk-home, .cdk-tool { align-items: center; }
 .cdk-home > *, .cdk-tool > * { width: min(1240px, 100%); }
 /* the header */
 .cdk-bar {
@@ -132,3 +132,15 @@
 .pg-modal-card.is-dragging { user-select: none; }
 .pg-modal-card.is-dragging iframe { pointer-events: none; }
 @media (max-width: 760px) { .cdk-split, .cdk-view { display: none; } }
+
+/* the editor: BASEK is one click away in the launcher, so its button leaves the code window */
+.pg-modal.is-codek .pg-db-toggle { display: none; }
+/* BASEK: the window has no title / back button of its own (the header says it) */
+.cdk-tool .cdk-dbwin .dbp-title, .cdk-tool .cdk-dbwin .dbp-back, .cdk-tool .cdk-dbwin .dbp-dots { display: none; }
+/* DESIGNEK in the same frame: header pill + one box, on the same green grid */
+.qd-modal.is-codek { backdrop-filter: none; padding: 18px; display: flex; justify-content: center; align-items: stretch; }
+.qd-modal.is-codek .qd-app { width: min(1240px, 100%); height: auto; min-height: 0; background: transparent; box-shadow: none; border-radius: 0; overflow: visible; gap: 12px; grid-template-rows: auto minmax(0, 1fr) auto; }
+.qd-modal.is-codek .qd-top { padding: 10px 14px; border: 1.5px solid var(--color-border, #dbe5f6); border-radius: 26px; background: var(--color-surface, #fff); box-shadow: 0 22px 50px -34px rgba(1, 9, 45, 0.55); }
+.qd-modal.is-codek .qd-title { font-size: 18px; letter-spacing: 1.6px; }
+.qd-modal.is-codek .qd-main { border: 1.5px solid var(--color-border, #dbe5f6); border-radius: 26px; background: var(--color-surface, #fff); overflow: hidden; box-shadow: 0 30px 80px -40px rgba(1, 9, 45, 0.55); }
+@media (max-width: 760px) { .qd-modal.is-codek { padding: 8px; } .qd-modal.is-codek .qd-app { gap: 8px; } }

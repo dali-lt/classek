@@ -1154,7 +1154,7 @@ export function openPlayground(opts) {
         e.preventDefault();
       });
       dz.addEventListener("click", function () {
-        import("./designer.js?v=2").then(function (m) {
+        import("../JS/designer.js?v=3").then(function (m) {
           m.openDesigner({
             xml: uf.ta.value,
             fileName: uf.name,
