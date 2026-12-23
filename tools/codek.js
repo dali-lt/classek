@@ -137,12 +137,59 @@ function iconBtn(name, title, cls) {
 }
 // CLASSEK is written with the real logo of the site
 function classekLogo() {
-  var by = el("span", "cdk-by");
+  var by = el("button", "cdk-by");
+  by.type = "button";
+  by.title = "CLASSEK";
+  by.addEventListener("click", leaveAll);
   var im = el("img");
   im.src = new URL("../Images/logo-wordmark.svg", import.meta.url).href;
   im.alt = "CLASSEK";
   by.append(im);
   return by;
+}
+// the logo takes you straight back to the dashboard: every window of CODEK is closed the normal way (saving, cleaning up)
+function leaveAll() {
+  var sel = [".pg-modal.is-codek .pg-modal-x", ".qd-modal.is-codek .qd-x", ".cdk-tool .cdk-x", ".cdk-home .cdk-x"];
+  for (var n = 0; n < 8; n++) {
+    var b = null;
+    for (var k = 0; k < sel.length && !b; k++) b = document.querySelector(sel[k]);
+    if (!b) break;
+    b.click();
+  }
+}
+// where the student is, kept in the address (#k=...) so a reload opens the same window again
+var prevHash = null;
+var placeWatch = null;
+function whereNow() {
+  if (document.querySelector(".cdk-tool")) return "db";
+  if (document.querySelector(".qd-modal.is-codek")) return "ui";
+  var pr = document.querySelector(".pg-modal.is-codek");
+  if (pr) return "p:" + (pr.getAttribute("data-cdk-id") || "");
+  if (document.querySelector(".cdk-home")) return "home";
+  return "";
+}
+function syncPlace() {
+  try {
+    var v = whereNow();
+    var h = window.location.hash || "";
+    if (v) {
+      if (prevHash === null && !/^#k=/.test(h)) prevHash = h;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search + "#k=" + encodeURIComponent(v));
+    } else {
+      if (prevHash !== null || /^#k=/.test(h)) window.history.replaceState(null, "", window.location.pathname + window.location.search + (prevHash || ""));
+      prevHash = null;
+      if (placeWatch) {
+        placeWatch.disconnect();
+        placeWatch = null;
+      }
+    }
+  } catch (e) {}
+}
+function watchPlace() {
+  if (placeWatch || !window.MutationObserver) return;
+  placeWatch = new MutationObserver(syncPlace);
+  placeWatch.observe(document.body, { childList: true });
+  syncPlace();
 }
 function wordmark(tx) {
   var w = el("span", "cdk-logo");
@@ -533,6 +580,11 @@ function openProject(host, s, p, onBack) {
     onReady: function (c) {
       ctl = c;
       window.requestAnimationFrame(function () {
+        var ovp = c.card && c.card.closest(".pg-modal");
+        if (ovp) {
+          ovp.setAttribute("data-cdk-id", p.id);
+          syncPlace();
+        }
         split = splitter(c.card, tx, viewBtn);
       });
     },
@@ -724,5 +776,26 @@ export function openCodek(host) {
   document.addEventListener("keydown", onKey);
   document.body.append(ov);
   document.body.style.overflow = "hidden";
-  return { close: shut };
+  watchPlace();
+  return {
+    close: shut,
+    openProject: function (id) {
+      var q = s.list().filter(function (z) {
+        return z.id === id;
+      })[0];
+      if (q) start(q);
+    },
+  };
+}
+
+// after a reload: the same window again (home, a project, DESIGNEK or BASEK)
+export function restoreCodek(host) {
+  var m = /^#k=(.+)$/.exec(window.location.hash || "");
+  if (!m) return false;
+  var where = decodeURIComponent(m[1]);
+  var h = openCodek(host);
+  if (where === "ui") toolUi(host);
+  else if (where === "db") toolDb(host);
+  else if (where.indexOf("p:") === 0) h.openProject(where.slice(2));
+  return true;
 }

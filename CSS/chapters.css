@@ -4466,9 +4466,10 @@ html:has(.modal-overlay.open) .s-menu-btn {
   body.pp-printing > *:not(.pp-print-root) { display: none !important; }
   body.pp-printing > .pp-print-root { display: block !important; position: static; }
   /* A4 = 793.7 x 1122.5 px: a sheet is 680 px wide x 1.1672 = 793.7 px; 961 px high x 1.1672 = 1121.7 px, never above the page (else every sheet drags a blank page behind it) */
-  body.pp-printing .pp-print-root .pp-sheet { zoom: calc(1.1672 * var(--pf, 1)); --pz: 1; box-shadow: none; margin: 0; width: 680px; min-height: 961px; height: auto; overflow: visible; break-after: page; break-inside: avoid; }
-  body.pp-printing .pp-print-root .pp-sheet:not(.is-flow) { height: 961px; overflow: hidden; }
-  body.pp-printing .pp-print-root .pp-sheet:last-child { break-after: auto; }
+  /* 955 px (not 961): a few pixels of air, so a sheet never spills a sliver onto a blank page */
+  body.pp-printing .pp-print-root .pp-sheet { zoom: calc(1.1672 * var(--pf, 1)); --pz: 1; box-shadow: none; margin: 0; width: calc(680px / var(--pf, 1)); min-height: calc(955px / var(--pf, 1)); height: auto; overflow: visible; break-after: page; page-break-after: always; break-inside: avoid; }
+  body.pp-printing .pp-print-root .pp-sheet:not(.is-flow) { height: calc(955px / var(--pf, 1)); overflow: hidden; }
+  body.pp-printing .pp-print-root .pp-sheet:last-child { break-after: auto; page-break-after: auto; }
 }
 
 .pp-sheet .ch-h { font-size: 15px; margin: 6px 0 6px; color: #01092d; }
