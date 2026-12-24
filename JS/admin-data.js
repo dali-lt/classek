@@ -234,7 +234,7 @@ function previewQuestion(q, n, ans, showAnswer) {
       // the real editor of the site (same code window), loaded on demand
       var host = el("div", "dt-editor-host");
       host.append(el("p", "up-hint", "Chargement de l’éditeur…"));
-      import("./chapters.js?v=139")
+      import("./chapters.js?v=180")
         .then(function (m) {
           host.textContent = "";
           var w = m.Chapters.previewEditor(PV_META.lang, PV_META.subject, "Ta réponse…");
