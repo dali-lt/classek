@@ -5840,3 +5840,11 @@ html:not([data-code="dark"]) .dbp-dd-o[aria-selected="true"] { background: #aee3
 .cf-foot small { margin-inline-start: auto; color: #5b6785; font-size: 12px; }
 .cf-copy { border: 1.5px solid #cfdaea; background: #fff; border-radius: 99px; padding: 6px 14px; font: 700 13px inherit; cursor: pointer; color: #01092d; }
 @media (max-width: 800px) { .cf-grid { grid-template-columns: minmax(0, 1fr); } }
+
+/* the correction board: all the points on one side (the open one shows its details), the files on the other */
+.cf-qi:not(.on) .cf-qt { display: none; }
+.cf-qi.is-plain { cursor: pointer; }
+.cf-grid { grid-template-columns: minmax(250px, 360px) minmax(0, 1fr); }
+.cf-win { position: sticky; top: 14px; }
+.cf-q { max-height: 720px; overflow: auto; padding-inline-end: 2px; }
+@media (max-width: 800px) { .cf-win { position: static; } .cf-q { max-height: none; } }
