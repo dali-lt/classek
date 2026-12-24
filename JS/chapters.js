@@ -1694,6 +1694,7 @@ window.addEventListener("pagehide", function () {
 });
 
 var solAnswers = {}; // "chapter/exercise" -> {questionId: right answer} (private, comes with the solution)
+var solFiles = {}; // "chapter/exercise" -> { files: [{name, code}], links: [{file, from, to} | null per question] } (a practical paper: the finished files)
 async function loadSolution(chId, exId) {
   var key = chId + "/" + exId;
   if (LOCAL[chId]) {
@@ -1702,6 +1703,7 @@ async function loadSolution(chId, exId) {
     })[0];
     solutions[key] = le ? String(le.solution || "") : "";
     solAnswers[key] = le && le.answers ? le.answers : null;
+    solFiles[key] = le && Array.isArray(le.files) && le.files.length ? { files: le.files, links: le.links || [] } : null;
     return;
   }
   var snap = await ctx.sdk.getDoc(
@@ -1709,6 +1711,8 @@ async function loadSolution(chId, exId) {
   );
   solutions[key] = snap.exists() ? String(snap.data().text || "") : "";
   solAnswers[key] = snap.exists() && snap.data().answers ? snap.data().answers : null;
+  var sd = snap.exists() ? snap.data() : null;
+  solFiles[key] = sd && Array.isArray(sd.files) && sd.files.length ? { files: sd.files, links: Array.isArray(sd.links) ? sd.links : [] } : null;
 }
 
 async function setStatus(chId, exId, value, opts) {
@@ -6079,7 +6083,9 @@ function practiceRun(ch, exs, corrOut) {
       loadSolution(ch.id, e.id).then(function () {
         var txt = solutions[ch.id + "/" + e.id];
         body.textContent = "";
-        if (txt) body.append(md(txt, { noRun: true }));
+        var sf = solFiles[ch.id + "/" + e.id];
+        if (sf) body.append(filesCorrection(txt, sf));
+        else if (txt) body.append(md(txt, { noRun: true }));
       });
     });
     return box;
@@ -6161,6 +6167,128 @@ function printSheets(pages) {
   });
   if (!frames.length) layout();
   else window.setTimeout(layout, 2000);
+}
+
+/* The correction of a practical paper as FILES: the finished files in one window (tabs), and next to it the questions:
+   a click on a question opens its file and lights up the lines it talks about. */
+var UI_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0464de"/><text x="12" y="15.6" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif">UI</text></svg>';
+function filesCorrection(txt, sf) {
+  var root = el("div", "cf");
+  var parts = splitQuestions(txt);
+  var qs = parts ? parts.questions : [{ n: 1, text: String(txt || "") }];
+  var files = sf.files.filter(function (f) {
+    return f && typeof f.name === "string";
+  });
+  var win = codeWindow("python");
+  var tabHost = win.win.querySelector(".pg-tab");
+  var tabs = el("div", "cf-tabs");
+  var cur = { file: 0, from: 0, to: 0 };
+  var band = el("div", "cf-hi");
+  band.hidden = true;
+  win.edit.append(band);
+  function langOf(name) {
+    return /\.py$/i.test(name) ? "python" : /\.(ui|xml|html?)$/i.test(name) ? "htmlsrc" : /\.css$/i.test(name) ? "css" : /\.js$/i.test(name) ? "js" : "python";
+  }
+  function iconOf(name) {
+    return /\.ui$/i.test(name) ? UI_ICON : LANG_ICON[langOf(name) === "htmlsrc" ? "html" : langOf(name)] || "";
+  }
+  function showFile(i, from, to) {
+    var f = files[i];
+    if (!f) return;
+    cur.file = i;
+    win.setLang(langOf(f.name)); // colours for this kind of file
+    win.showStatic(String(f.code || ""));
+    win.win.querySelector(".pg-tab-full").textContent = f.name;
+    win.win.querySelector(".pg-tab-short").textContent = f.name.slice(0, 3) + "…";
+    win.win.querySelector(".pg-ico").innerHTML = iconOf(f.name); // our own icons
+    win.edit.append(band);
+    Array.prototype.forEach.call(tabs.children, function (b, k) {
+      b.classList.toggle("on", k === i);
+    });
+    band.hidden = true;
+    if (from) {
+      var lh = 13.5 * 1.55;
+      var mk = function () {
+        band.style.top = 12 + (from - 1) * lh + "px";
+        band.style.height = ((to || from) - from + 1) * lh + "px";
+        band.hidden = false;
+        win.body.scrollTop = Math.max(0, 12 + (from - 4) * lh);
+      };
+      mk();
+    }
+  }
+  files.forEach(function (f, i) {
+    var b = el("button", "cf-tab");
+    b.type = "button";
+    var ic = el("span", "cf-tab-i");
+    ic.innerHTML = iconOf(f.name); // static, trusted SVG
+    b.append(ic, el("span", "", f.name));
+    b.addEventListener("click", function () {
+      showFile(i, 0, 0);
+      pick(-1);
+    });
+    tabs.append(b);
+  });
+  var list = el("div", "cf-q");
+  var cards = [];
+  function pick(n) {
+    cards.forEach(function (c, k) {
+      c.classList.toggle("on", k === n);
+    });
+  }
+  qs.forEach(function (q, k) {
+    var lk = sf.links && sf.links[k];
+    var fi = lk && lk.file ? files.map(function (f) { return f.name; }).indexOf(lk.file) : -1;
+    var lines = String(q.text || "").split("\n");
+    var title = "";
+    var m = /^\s*#{1,4}\s+(.*)$/.exec(lines[0] || "");
+    if (m) {
+      title = m[1];
+      lines = lines.slice(1);
+    }
+    var bodyTxt = lines.join("\n");
+    if (fi >= 0) bodyTxt = bodyTxt.replace(/```[\s\S]*?```/g, "").replace(/(?:^\|.*\|[ \t]*\n?)+/gm, "").trim(); // the file shows it
+    var card = el("button", "cf-qi");
+    card.type = "button";
+    var h = el("b", "");
+    h.append(el("i", "", "Q" + q.n));
+    h.append(document.createTextNode(" " + (title || "")));
+    card.append(h);
+    if (bodyTxt) {
+      var p = el("div", "cf-qt");
+      p.append(md(bodyTxt, { noRun: true }));
+      card.append(p);
+    }
+    if (fi >= 0) {
+      card.append(el("span", "cf-link", files[fi].name + (lk.from ? " · " + (lk.to && lk.to !== lk.from ? "L" + lk.from + "–" + lk.to : "L" + lk.from) : "")));
+      card.addEventListener("click", function () {
+        showFile(fi, Number(lk.from) || 0, Number(lk.to) || 0);
+        pick(k);
+      });
+    } else card.classList.add("is-plain");
+    cards.push(card);
+    list.append(card);
+  });
+  var foot = el("div", "cf-foot");
+  var cp = el("button", "cf-copy", "Copier");
+  cp.type = "button";
+  cp.addEventListener("click", function () {
+    var f = files[cur.file];
+    if (f && navigator.clipboard) navigator.clipboard.writeText(String(f.code || "")).catch(function () {});
+  });
+  foot.append(cp, el("small", "", files.length + (files.length > 1 ? " fichiers" : " fichier") + " · lecture seule"));
+  var right = el("div", "cf-win");
+  right.append(tabs, win.win, foot);
+  if (parts && parts.intro) root.append(md(parts.intro, { noRun: true }));
+  var grid = el("div", "cf-grid");
+  grid.append(list, right);
+  root.append(grid);
+  var first = cards.findIndex(function (c, k) {
+    return !c.classList.contains("is-plain");
+  });
+  showFile(0, 0, 0);
+  if (first >= 0) cards[first].click();
+  return root;
 }
 
 function paperPart(ch, exs) {

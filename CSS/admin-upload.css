@@ -484,3 +484,11 @@ body.dt-lock { overflow: hidden; }
 .dt-grid .dt-wide { grid-column: 1 / -1; }
 
 .dt-left-bar { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.dt-files { display: grid; gap: 10px; margin-top: 6px; }
+.dt-ftabs { display: flex; flex-wrap: wrap; gap: 6px; }
+.dt-ftab { padding: 6px 12px; border-radius: 999px; border: 1.5px solid #0464de; background: #fff; color: #0464de; font: 700 12.5px/1 inherit; cursor: pointer; }
+.dt-ftab.is-on { background: #0464de; color: #fff; }
+.dt-fadd { border-style: dashed; }
+.dt-fedit { display: grid; gap: 8px; }
+.dt-flinks { display: grid; gap: 6px; padding: 12px; border-radius: 18px; background: #fff; }
+.dt-flink { display: grid; grid-template-columns: auto 1fr 70px 70px; gap: 8px; align-items: center; }
