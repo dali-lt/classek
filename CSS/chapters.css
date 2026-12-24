@@ -5848,3 +5848,25 @@ html:not([data-code="dark"]) .dbp-dd-o[aria-selected="true"] { background: #aee3
 .cf-win { position: sticky; top: 14px; }
 .cf-q { max-height: 720px; overflow: auto; padding-inline-end: 2px; }
 @media (max-width: 800px) { .cf-win { position: static; } .cf-q { max-height: none; } }
+
+/* floating questions box over a normal editor window */
+.cf-stage { position: relative; margin-top: 6px; min-height: 520px; }
+.cf-stage .cf-win { position: static; }
+.cf-stage .cf-win .pg-body { max-height: 560px; }
+.cf-float { position: absolute; z-index: 3; width: 320px; border-radius: 22px; background: rgba(255, 255, 255, 0.7); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, 0.92); box-shadow: 0 22px 50px -18px rgba(1, 9, 45, 0.5); padding: 8px; }
+.cf-float.is-drag { box-shadow: 0 30px 60px -16px rgba(1, 9, 45, 0.6); user-select: none; }
+.cf-fh { display: flex; align-items: center; gap: 8px; padding: 4px 6px 8px; cursor: grab; touch-action: none; font-size: 13px; }
+.cf-float.is-drag .cf-fh { cursor: grabbing; }
+.cf-grip { color: #7d8bab; letter-spacing: -2px; font-weight: 800; }
+.cf-fold { margin-inline-start: auto; width: 26px; height: 26px; border-radius: 50%; border: 1.5px solid #cfdaea; background: #fff; cursor: pointer; font: 800 14px/1 inherit; color: #01092d; }
+.cf-float .cf-q { max-height: 440px; }
+.cf-float .cf-qi { background: rgba(255, 255, 255, 0.78); }
+.cf-float .cf-qi.on { background: #eaf2ff; }
+.cf-float.is-folded .cf-q { display: none; }
+.cf-float.is-folded .cf-fh { padding-bottom: 4px; }
+@media (max-width: 800px) {
+  .cf-stage { min-height: 0; display: grid; gap: 12px; }
+  .cf-float { position: static; width: auto; order: -1; }
+  .cf-fh { cursor: default; }
+  .cf-grip { display: none; }
+}
