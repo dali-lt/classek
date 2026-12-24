@@ -5815,3 +5815,28 @@ html:not([data-code="dark"]) .dbp-dd-o[aria-selected="true"] { background: #aee3
   .dbp-tabs { margin-inline: -2px; }
   .dbp-grid td, .dbp-grid th { padding: 7px 9px; }
 }
+
+/* correction of a practical paper as files */
+.cf-grid { display: grid; grid-template-columns: minmax(230px, 330px) minmax(0, 1fr); gap: 14px; align-items: start; margin-top: 6px; }
+.cf-q { display: grid; gap: 8px; align-content: start; }
+.cf-qi { text-align: start; font: inherit; color: inherit; cursor: pointer; border: 1.5px solid #e2eaf7; border-radius: 16px; padding: 11px 13px; background: #f8fbff; display: grid; gap: 6px; }
+.cf-qi:hover { border-color: #9cc0f5; }
+.cf-qi.on { border-color: #0464de; background: #eaf2ff; }
+.cf-qi.is-plain { cursor: default; }
+.cf-qi b { display: flex; gap: 8px; align-items: center; font-size: 14px; line-height: 1.3; }
+.cf-qi b i { font-style: normal; background: #0464de; color: #fff; border-radius: 99px; font-size: 11px; padding: 2px 8px; flex: none; }
+.cf-qt { font-size: 12.5px; line-height: 1.45; color: #33406a; }
+.cf-qt > * { margin: 4px 0 0; }
+.cf-link { justify-self: start; font-size: 11.5px; font-weight: 700; color: #0349b0; background: #fff; border: 1px solid #cfdaea; border-radius: 99px; padding: 3px 9px; font-family: ui-monospace, Menlo, monospace; }
+.cf-win { border: 1.5px solid #0464de; border-radius: 22px; overflow: hidden; background: #0b1530; min-width: 0; }
+.cf-tabs { display: flex; gap: 4px; overflow-x: auto; padding: 8px 10px 0; background: #fff; border-bottom: 1px solid #e2eaf7; }
+.cf-tab { display: inline-flex; gap: 7px; align-items: center; border: 0; background: #eef3fb; color: #33406a; border-radius: 10px 10px 0 0; padding: 7px 12px; font: 600 12px ui-monospace, Menlo, monospace; cursor: pointer; white-space: nowrap; }
+.cf-tab.on { background: #e3eeff; color: #032c7b; font-weight: 800; box-shadow: inset 0 -2px 0 #0464de; }
+.cf-tab-i svg { width: 16px; height: 16px; display: block; }
+.cf-win .pg-win { border: 0; border-radius: 0; margin: 0; }
+.cf-win .pg-body { max-height: 470px; overflow: auto; }
+.cf-hi { position: absolute; left: 0; right: 0; background: rgba(79, 161, 255, 0.2); box-shadow: inset 3px 0 0 #4fa1ff; pointer-events: none; }
+.cf-foot { display: flex; align-items: center; gap: 10px; padding: 9px 12px; background: #fff; border-top: 1px solid #e2eaf7; }
+.cf-foot small { margin-inline-start: auto; color: #5b6785; font-size: 12px; }
+.cf-copy { border: 1.5px solid #cfdaea; background: #fff; border-radius: 99px; padding: 6px 14px; font: 700 13px inherit; cursor: pointer; color: #01092d; }
+@media (max-width: 800px) { .cf-grid { grid-template-columns: minmax(0, 1fr); } }

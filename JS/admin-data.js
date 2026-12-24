@@ -323,6 +323,104 @@ function solutionEditor(text) {
   };
 }
 
+// the finished files of a practical paper (shown as tabs on the site) + which lines answer which question
+function filesEditor(files, links, nQ) {
+  var root = el("div", "dt-files");
+  var fl = (Array.isArray(files) ? files : []).map(function (f) { return { name: String(f.name || ""), code: String(f.code || "") }; });
+  var lk = [];
+  for (var i = 0; i < Math.max(nQ, (links || []).length); i++) lk.push(links && links[i] ? { file: String(links[i].file || ""), from: links[i].from || "", to: links[i].to || "" } : { file: "", from: "", to: "" });
+  var cur = 0;
+  var tabs = el("div", "dt-ftabs");
+  var edit = el("div", "dt-fedit");
+  var linkBox = el("div", "dt-flinks");
+  function names() { return fl.map(function (f) { return f.name; }); }
+  function drawLinks() {
+    linkBox.textContent = "";
+    if (!lk.length) return;
+    linkBox.append(el("div", "dt-fl", "Quelle partie du fichier répond à chaque question ? (lignes de … à …)"));
+    lk.forEach(function (l, qi) {
+      var row = el("div", "dt-flink");
+      row.append(el("span", "dt-sol-qn", "Q" + (qi + 1)));
+      var sel = el("select", "dt-in");
+      var o0 = el("option", "", "— aucun lien —"); o0.value = ""; sel.append(o0);
+      names().forEach(function (n) { var o = el("option", "", n); o.value = n; sel.append(o); });
+      sel.value = names().indexOf(l.file) >= 0 ? l.file : "";
+      var a = el("input", "dt-in"); a.type = "number"; a.min = 1; a.placeholder = "de"; a.value = l.from;
+      var b = el("input", "dt-in"); b.type = "number"; b.min = 1; b.placeholder = "à"; b.value = l.to;
+      sel.addEventListener("change", function () { l.file = sel.value; });
+      a.addEventListener("input", function () { l.from = a.value; });
+      b.addEventListener("input", function () { l.to = b.value; });
+      row.append(sel, a, b);
+      linkBox.append(row);
+    });
+  }
+  function draw() {
+    tabs.textContent = "";
+    fl.forEach(function (f, i) {
+      var t = el("button", "dt-ftab" + (i === cur ? " is-on" : ""), f.name || "sans nom");
+      t.type = "button";
+      t.addEventListener("click", function () { cur = i; draw(); });
+      tabs.append(t);
+    });
+    var add = el("button", "dt-ftab dt-fadd", "+ Fichier");
+    add.type = "button";
+    add.addEventListener("click", function () {
+      var n = prompt("Nom du fichier (ex. Evaluation.py)", "");
+      if (!n || !n.trim()) return;
+      fl.push({ name: n.trim().slice(0, 80), code: "" });
+      cur = fl.length - 1;
+      draw();
+    });
+    var imp = el("button", "dt-ftab dt-fadd", "Importer…");
+    imp.type = "button";
+    var inp = el("input"); inp.type = "file"; inp.accept = ".py,.ui,.txt,.html,.css,.js"; inp.multiple = true; inp.style.display = "none";
+    imp.addEventListener("click", function () { inp.click(); });
+    inp.addEventListener("change", function () {
+      var arr = Array.prototype.slice.call(inp.files || []);
+      Promise.all(arr.map(function (f) { return f.text().then(function (t) { return { name: f.name.slice(0, 80), code: t }; }); })).then(function (r) {
+        r.forEach(function (x) { var ex = fl.filter(function (f) { return f.name === x.name; })[0]; if (ex) ex.code = x.code; else fl.push(x); });
+        cur = Math.max(0, fl.length - 1);
+        draw();
+      });
+    });
+    tabs.append(add, imp, inp);
+    edit.textContent = "";
+    var f = fl[cur];
+    if (f) {
+      var nm = el("input", "dt-in"); nm.value = f.name;
+      nm.addEventListener("input", function () { f.name = nm.value; });
+      nm.addEventListener("change", function () { draw(); });
+      var ta = area(f.code, 14);
+      ta.spellcheck = false;
+      ta.style.fontFamily = "ui-monospace,Menlo,Consolas,monospace";
+      ta.addEventListener("input", function () { f.code = ta.value; });
+      var del = el("button", "dt-btn", "Supprimer ce fichier");
+      del.type = "button";
+      del.addEventListener("click", function () {
+        if (!confirm("Supprimer " + (f.name || "ce fichier") + " ?")) return;
+        fl.splice(cur, 1); cur = 0; draw();
+      });
+      edit.append(field("Nom du fichier", nm), ta, del);
+    } else edit.append(el("div", "dt-fl", "Aucun fichier : la correction s’affiche en texte, comme avant."));
+    drawLinks();
+  }
+  draw();
+  root.append(tabs, edit, linkBox);
+  return {
+    node: root,
+    get: function () {
+      var files = fl.filter(function (f) { return f.name.trim(); }).map(function (f) { return { name: f.name.trim().slice(0, 80), code: f.code }; });
+      var ok = names();
+      var links = lk.map(function (l) {
+        var from = Math.floor(Number(l.from)), to = Math.floor(Number(l.to));
+        if (!l.file || ok.indexOf(l.file) < 0 || !(from >= 1)) return null;
+        return { file: l.file, from: from, to: to >= from ? to : from };
+      });
+      return { files: files, links: links };
+    },
+  };
+}
+
 // the right-answer control that fits a question type (it.ans is the answer: index, [indexes], true/false, text(s), [index per row])
 function answerControl(it, onChange) {
   var q = it.q;
@@ -1366,6 +1464,8 @@ export function initDataAdmin(ctx) {
             questions: r.ex.questions,
             solution: r.sol.text,
             answers: r.sol.answers,
+            files: r.sol.files,
+            links: r.sol.links,
           };
         }),
       };
@@ -1793,7 +1893,7 @@ export function initDataAdmin(ctx) {
           u.prev.textContent = "";
           u.prev.append(el("p", "up-hint", "Chargement…"));
         });
-        import("./chapters.js?v=179")
+        import("./chapters.js?v=180")
           .then(function (mod) {
             if (mine !== drawn) return;
             var live = Object.assign({}, d);
@@ -1870,12 +1970,15 @@ export function initDataAdmin(ctx) {
       });
       e.qe = questionEditor(r.ex.questions, r.sol.answers, r.ex.statement, { lang: r.ex.lang, subject: d.subject });
       e.solution = solutionEditor(r.sol.text);
+      var nQs = (splitSol(r.sol.text) || { parts: [] }).parts.length || 1;
+      if (k === "devoir") e.files = filesEditor(r.sol.files, r.sol.links, nQs);
       var sg = el("div", "dt-grid");
       sg.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
       var cEx = card(k === "devoir" ? "Réponse · " + (r.ex.label || "exercice " + (i + 1)) : "Exercice " + (i + 1), "Énoncé et style de chaque champ de réponse");
       cEx.append(sg, field("Énoncé (markdown)", e.statement), e.qe.structure);
       var cCo = card("Correction", "Bonnes réponses, indices, correction par question", "is-corr");
       cCo.append(e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), el("div", "dt-fl", "Correction (une boîte par question)"), e.solution.node);
+      if (e.files) cCo.append(el("div", "dt-fl", "Fichiers de la correction (devoir pratique)"), e.files.node);
       var node = el("div", k === "devoir" ? "dt-one" : "dt-two");
       if (k === "devoir") {
         // the A4 paper takes the left: the right shows the answer fields OR the correction, one at a time
@@ -1992,7 +2095,7 @@ export function initDataAdmin(ctx) {
             throw er;
           }
           b.update(exRef, { label: e.label.value.trim(), difficulty: e.diff.value, statement: e.statement.value, hints: hs, hint: hs[0] || "", questions: qd.questions.slice(0, 40) });
-          b.update(sdk.doc(exRef, "private", "solution"), { text: e.solution.get(), answers: qd.answers });
+          b.update(sdk.doc(exRef, "private", "solution"), Object.assign({ text: e.solution.get(), answers: qd.answers }, e.files ? e.files.get() : {}));
         });
         await b.commit();
         Object.assign(c.d, upd);
