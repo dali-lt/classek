@@ -6311,9 +6311,59 @@ function filesBoard(items, allFiles, intro) {
   var right = el("div", "cf-win");
   right.append(tabs, win.win, foot);
   if (intro) root.append(md(intro, { noRun: true }));
-  var grid = el("div", "cf-grid");
-  grid.append(list, right);
+  // the questions float over the editor: a glass box that can be dragged anywhere, folded, and put back with a double click
+  var grid = el("div", "cf-stage");
+  var fl = el("div", "cf-float");
+  var fh = el("div", "cf-fh");
+  var fold = el("button", "cf-fold", "–");
+  fold.type = "button";
+  fold.setAttribute("aria-label", "Réduire");
+  fh.append(el("span", "cf-grip", "⋮⋮"), el("b", "", "Points de la correction"), fold);
+  fl.append(fh, list);
+  grid.append(right, fl);
   root.append(grid);
+  var PK = "cl.cf.pos";
+  function place(x, y) {
+    var maxX = Math.max(0, grid.clientWidth - fl.offsetWidth);
+    var maxY = Math.max(0, grid.clientHeight - fh.offsetHeight - 6);
+    fl.style.left = Math.min(Math.max(0, x), maxX) + "px";
+    fl.style.top = Math.min(Math.max(0, y), maxY) + "px";
+  }
+  function home() {
+    fl.style.left = "14px";
+    fl.style.top = "56px";
+  }
+  fold.addEventListener("click", function () {
+    fl.classList.toggle("is-folded");
+    fold.textContent = fl.classList.contains("is-folded") ? "+" : "–";
+  });
+  fh.addEventListener("dblclick", function (ev) {
+    if (ev.target === fold) return;
+    home();
+    try { localStorage.removeItem(PK); } catch (e) {}
+  });
+  fh.addEventListener("pointerdown", function (ev) {
+    if (ev.target === fold || window.matchMedia("(max-width: 800px)").matches) return;
+    ev.preventDefault();
+    var sx = ev.clientX, sy = ev.clientY, ox = fl.offsetLeft, oy = fl.offsetTop;
+    fl.classList.add("is-drag");
+    var mv = function (e) {
+      place(ox + e.clientX - sx, oy + e.clientY - sy);
+    };
+    var up = function () {
+      document.removeEventListener("pointermove", mv);
+      document.removeEventListener("pointerup", up);
+      fl.classList.remove("is-drag");
+      try { localStorage.setItem(PK, JSON.stringify([fl.offsetLeft, fl.offsetTop])); } catch (e) {}
+    };
+    document.addEventListener("pointermove", mv);
+    document.addEventListener("pointerup", up);
+  });
+  home();
+  try {
+    var sp = JSON.parse(localStorage.getItem(PK) || "null");
+    if (sp && sp.length === 2) window.setTimeout(function () { place(sp[0], sp[1]); }, 0);
+  } catch (e) {}
   showFile(0, 0, 0);
   if (cards.length) cards[0].click();
   return root;
