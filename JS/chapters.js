@@ -6074,15 +6074,40 @@ function practiceRun(ch, exs, corrOut) {
     });
     head.append(again);
     box.append(head);
-    exs.forEach(function (e) {
-      var part = el("div", "pp-corr-part");
-      part.append(el("h4", "", e.label || e.statement || e.id));
-      var body = el("div", "pp-corr-body", "…");
-      part.append(body);
-      box.append(part);
-      loadSolution(ch.id, e.id).then(function () {
+    var holder = el("div", "pp-corr-body", "…");
+    box.append(holder);
+    Promise.all(
+      exs.map(function (e) {
+        return loadSolution(ch.id, e.id);
+      })
+    ).then(function () {
+      holder.textContent = "";
+      holder.className = "";
+      var allFiles = exs.length > 0 && exs.every(function (e) {
+        return solFiles[ch.id + "/" + e.id];
+      });
+      if (allFiles) {
+        // one board for the whole paper: the points on one side, the finished files on the other
+        var merged = [];
+        var items = exs.map(function (e, i) {
+          var sf = solFiles[ch.id + "/" + e.id];
+          sf.files.forEach(function (f) {
+            if (f && f.name && !merged.some(function (m) { return m.name === f.name; })) merged.push(f);
+          });
+          var lab = String(e.label || e.statement || e.id);
+          var mm = /^(Q[\w.]*)\s*:\s*(.*)$/.exec(lab);
+          return { badge: mm ? mm[1] : "Q" + (i + 1), title: mm ? mm[2] : lab, text: solutions[ch.id + "/" + e.id] || "", link: sf.links && sf.links[0] };
+        });
+        holder.append(filesBoard(items, merged, ""));
+        return;
+      }
+      exs.forEach(function (e) {
+        var part = el("div", "pp-corr-part");
+        part.append(el("h4", "", e.label || e.statement || e.id));
+        var body = el("div", "pp-corr-body");
+        part.append(body);
+        holder.append(part);
         var txt = solutions[ch.id + "/" + e.id];
-        body.textContent = "";
         var sf = solFiles[ch.id + "/" + e.id];
         if (sf) body.append(filesCorrection(txt, sf));
         else if (txt) body.append(md(txt, { noRun: true }));
@@ -6173,10 +6198,24 @@ function printSheets(pages) {
    a click on a question opens its file and lights up the lines it talks about. */
 var UI_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="2" width="20" height="20" rx="5" fill="#0464de"/><text x="12" y="15.6" font-size="9.5" font-weight="800" fill="#fff" text-anchor="middle" font-family="Arial,sans-serif">UI</text></svg>';
 function filesCorrection(txt, sf) {
-  var root = el("div", "cf");
   var parts = splitQuestions(txt);
   var qs = parts ? parts.questions : [{ n: 1, text: String(txt || "") }];
-  var files = sf.files.filter(function (f) {
+  var items = qs.map(function (q, k) {
+    var lines = String(q.text || "").split("\n");
+    var title = "";
+    var m = /^\s*#{1,4}\s+(.*)$/.exec(lines[0] || "");
+    if (m) {
+      title = m[1];
+      lines = lines.slice(1);
+    }
+    return { badge: "Q" + q.n, title: title, text: lines.join("\n"), link: sf.links && sf.links[k] };
+  });
+  return filesBoard(items, sf.files, parts && parts.intro);
+}
+// items: [{badge, title, text, link:{file,from,to}}]; files: [{name, code}]
+function filesBoard(items, allFiles, intro) {
+  var root = el("div", "cf");
+  var files = allFiles.filter(function (f) {
     return f && typeof f.name === "string";
   });
   var win = codeWindow("python");
@@ -6236,36 +6275,28 @@ function filesCorrection(txt, sf) {
       c.classList.toggle("on", k === n);
     });
   }
-  qs.forEach(function (q, k) {
-    var lk = sf.links && sf.links[k];
+  items.forEach(function (q, k) {
+    var lk = q.link;
     var fi = lk && lk.file ? files.map(function (f) { return f.name; }).indexOf(lk.file) : -1;
-    var lines = String(q.text || "").split("\n");
-    var title = "";
-    var m = /^\s*#{1,4}\s+(.*)$/.exec(lines[0] || "");
-    if (m) {
-      title = m[1];
-      lines = lines.slice(1);
-    }
-    var bodyTxt = lines.join("\n");
+    var bodyTxt = String(q.text || "");
     if (fi >= 0) bodyTxt = bodyTxt.replace(/```[\s\S]*?```/g, "").replace(/(?:^\|.*\|[ \t]*\n?)+/gm, "").trim(); // the file shows it
     var card = el("button", "cf-qi");
     card.type = "button";
     var h = el("b", "");
-    h.append(el("i", "", "Q" + q.n));
-    h.append(document.createTextNode(" " + (title || "")));
+    h.append(el("i", "", q.badge));
+    h.append(document.createTextNode(" " + (q.title || "")));
     card.append(h);
+    if (fi >= 0) card.append(el("span", "cf-link", files[fi].name + (lk.from ? " · " + (lk.to && lk.to !== lk.from ? "L" + lk.from + "–" + lk.to : "L" + lk.from) : "")));
     if (bodyTxt) {
       var p = el("div", "cf-qt");
       p.append(md(bodyTxt, { noRun: true }));
       card.append(p);
     }
-    if (fi >= 0) {
-      card.append(el("span", "cf-link", files[fi].name + (lk.from ? " · " + (lk.to && lk.to !== lk.from ? "L" + lk.from + "–" + lk.to : "L" + lk.from) : "")));
-      card.addEventListener("click", function () {
-        showFile(fi, Number(lk.from) || 0, Number(lk.to) || 0);
-        pick(k);
-      });
-    } else card.classList.add("is-plain");
+    card.addEventListener("click", function () {
+      if (fi >= 0) showFile(fi, Number(lk.from) || 0, Number(lk.to) || 0);
+      pick(k);
+    });
+    if (fi < 0) card.classList.add("is-plain");
     cards.push(card);
     list.append(card);
   });
@@ -6279,15 +6310,12 @@ function filesCorrection(txt, sf) {
   foot.append(cp, el("small", "", files.length + (files.length > 1 ? " fichiers" : " fichier") + " · lecture seule"));
   var right = el("div", "cf-win");
   right.append(tabs, win.win, foot);
-  if (parts && parts.intro) root.append(md(parts.intro, { noRun: true }));
+  if (intro) root.append(md(intro, { noRun: true }));
   var grid = el("div", "cf-grid");
   grid.append(list, right);
   root.append(grid);
-  var first = cards.findIndex(function (c, k) {
-    return !c.classList.contains("is-plain");
-  });
   showFile(0, 0, 0);
-  if (first >= 0) cards[first].click();
+  if (cards.length) cards[0].click();
   return root;
 }
 
