@@ -7659,6 +7659,48 @@ export var Chapters = {
   home: closeToHome,
   render: render,
   /* CODEK without an account (the public page codek.html): { lang, uid, home() } */
+  /* the admin page: the sheets of a paper exactly as the student sees them (same header, same blocks, same figures).
+     ch = the chapter data (with the sheets being edited); host = where the pages go. Returns the .pp-pages element. */
+  paperPreview: function (ch, host) {
+    if (!ctx) ctx = { getLang: function () { return "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; }, uid: "admin" };
+    var pages = el("div", "pp-pages");
+    pages.style.setProperty("--pz", "1");
+    host.append(pages);
+    var title = ch.title || "";
+    if (Array.isArray(ch.sheets) && ch.sheets.length) {
+      fillSheets(ch, pages, title);
+      return pages;
+    }
+    // a paper written as one text: the blocks flow on the sheets, as on the site
+    var blocks = [];
+    if (ch.paper) {
+      Array.prototype.slice.call(md(ch.paper, { rich: true, noRun: true, figures: ch.figures }).children).forEach(function (c) {
+        var w = el("div", "ch-content");
+        w.append(c);
+        blocks.push(w);
+      });
+    }
+    var cur = null;
+    var fresh = function () {
+      cur = el("div", "pp-sheet");
+      cur.append(sheetHead(ch));
+      pages.append(cur);
+    };
+    fresh();
+    blocks.forEach(function (b) {
+      cur.append(b);
+      if (cur.scrollHeight > cur.clientHeight + 1 && cur.children.length > 2) {
+        cur.removeChild(b);
+        fresh();
+        cur.append(b);
+      }
+    });
+    var all = pages.querySelectorAll(".pp-sheet");
+    all.forEach(function (sh, i) {
+      sh.append(el("div", "pp-pn", i + 1 + " / " + all.length));
+    });
+    return pages;
+  },
   codek: function (o) {
     var again = !!/^#k=/.test(window.location.hash || "");
     if (!ctx) ctx = { getLang: function () { return o.lang === "ar" ? "ar" : "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; } };
