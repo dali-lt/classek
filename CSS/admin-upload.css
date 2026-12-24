@@ -421,6 +421,9 @@ body.dt-lock { overflow: hidden; }
 .dt-a4-ta { width: 100%; min-height: 880px; border: 0 !important; outline: 0; resize: vertical; background: transparent !important; box-shadow: none !important; padding: 0 !important; font: 13px/1.45 ui-monospace, Menlo, Consolas, monospace; color: #111; }
 .dt-a4-ta:focus { outline: 0; box-shadow: none; }
 .dt-a4-prev { font-size: 13px; line-height: 1.45; }
+/* the preview is the real sheet of the site: no extra frame around it */
+.dt-a4.is-site { padding: 0; min-height: 0; background: transparent; box-shadow: none; }
+.dt-a4.is-site .pp-pages { display: block; gap: 0; }
 .dt-a4-prev[hidden], .dt-a4-ta[hidden] { display: none; }
 .dt-seg { display: inline-grid; grid-auto-flow: column; gap: 3px; padding: 3px; border-radius: 999px; background: #fff; box-shadow: inset 0 0 0 1px #dfe6f2; }
 .dt-seg button { border: 0; background: none; border-radius: 999px; padding: 6px 14px; font: inherit; font-size: 12.5px; font-weight: 700; color: #3a4668; cursor: pointer; }

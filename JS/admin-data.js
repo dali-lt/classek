@@ -1762,17 +1762,40 @@ export function initDataAdmin(ctx) {
         seg.append(bt, bp);
         hd.append(el("b", "", label), seg);
         var page = el("div", "dt-a4");
-        var prev = el("div", "dt-a4-prev ch-content");
+        var prev = el("div", "dt-a4-prev");
         page.append(ta, prev);
+        // "Aperçu" = the page exactly as the student sees it (header, official block, figures, footer): the site's own renderer
+        var drawn = 0;
         function mode(m) {
           bt.setAttribute("aria-pressed", m === "t" ? "true" : "false");
           bp.setAttribute("aria-pressed", m === "p" ? "true" : "false");
           ta.hidden = m !== "t";
           prev.hidden = m !== "p";
-          if (m === "p") {
-            prev.textContent = "";
-            prev.append(mdLite(ta.value));
-          }
+          page.classList.toggle("is-site", m === "p");
+          if (m !== "p") return;
+          var mine = ++drawn;
+          prev.textContent = "";
+          prev.append(el("p", "up-hint", "Chargement…"));
+          import("./chapters.js?v=179")
+            .then(function (mod) {
+              if (mine !== drawn) return;
+              var live = Object.assign({}, d);
+              if (f.sheets && f.sheets.length) live.sheets = f.sheets.map(function (x) { return x.value; });
+              else if (f.paper) live.paper = f.paper.value;
+              prev.textContent = "";
+              var pages = mod.Chapters.paperPreview(live, prev);
+              var mineSheet = f.sheets && f.sheets.length ? pages.querySelectorAll(".pp-sheet")[f.sheets.indexOf(ta)] : null;
+              if (mineSheet) {
+                // only this page, like one sheet of the paper
+                Array.prototype.slice.call(pages.children).forEach(function (n) {
+                  if (n !== mineSheet) n.remove();
+                });
+              }
+            })
+            .catch(function () {
+              prev.textContent = "";
+              prev.append(mdLite(ta.value)); // the renderer of the site could not load: simple preview
+            });
         }
         bt.addEventListener("click", function () {
           mode("t");
