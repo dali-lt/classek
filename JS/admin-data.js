@@ -1750,63 +1750,82 @@ export function initDataAdmin(ctx) {
     /* --- the sheets of a devoir (left, all the time) --- */
     f.sheets = [];
     if (k === "devoir") {
-      left.append(el("div", "dt-left-h", "Sujet · pages A4 (comme sur le site)"));
-      // one A4 page (680 × 962 like the paper of the site): the text is edited right on the page, "Aperçu" shows it laid out
+      // ONE switch for the whole file: "Texte" = every page as text, "Aperçu" = every page exactly as the student sees it
+      var lh = el("div", "dt-left-h dt-left-bar");
+      var seg = el("div", "dt-seg");
+      var bt = el("button", "", "Texte");
+      var bp = el("button", "", "Aperçu");
+      bt.type = bp.type = "button";
+      seg.append(bt, bp);
+      lh.append(el("span", "", "Sujet · pages A4 (comme sur le site)"), seg);
+      left.append(lh);
+      var units = []; // one A4 page (680 × 962 like the paper of the site): { ta, page, prev }
       var a4 = function (label, ta) {
         var wrap = el("section", "dt-a4w");
         var hd = el("div", "dt-a4h");
-        var seg = el("div", "dt-seg");
-        var bt = el("button", "", "Texte");
-        var bp = el("button", "", "Aperçu");
-        bt.type = bp.type = "button";
-        seg.append(bt, bp);
-        hd.append(el("b", "", label), seg);
+        hd.append(el("b", "", label));
         var page = el("div", "dt-a4");
         var prev = el("div", "dt-a4-prev");
         page.append(ta, prev);
-        // "Aperçu" = the page exactly as the student sees it (header, official block, figures, footer): the site's own renderer
-        var drawn = 0;
-        function mode(m) {
-          bt.setAttribute("aria-pressed", m === "t" ? "true" : "false");
-          bp.setAttribute("aria-pressed", m === "p" ? "true" : "false");
-          ta.hidden = m !== "t";
-          prev.hidden = m !== "p";
-          page.classList.toggle("is-site", m === "p");
-          if (m !== "p") return;
-          var mine = ++drawn;
-          prev.textContent = "";
-          prev.append(el("p", "up-hint", "Chargement…"));
-          import("./chapters.js?v=179")
-            .then(function (mod) {
-              if (mine !== drawn) return;
-              var live = Object.assign({}, d);
-              if (f.sheets && f.sheets.length) live.sheets = f.sheets.map(function (x) { return x.value; });
-              else if (f.paper) live.paper = f.paper.value;
-              prev.textContent = "";
-              var pages = mod.Chapters.paperPreview(live, prev);
-              var mineSheet = f.sheets && f.sheets.length ? pages.querySelectorAll(".pp-sheet")[f.sheets.indexOf(ta)] : null;
-              if (mineSheet) {
-                // only this page, like one sheet of the paper
-                Array.prototype.slice.call(pages.children).forEach(function (n) {
-                  if (n !== mineSheet) n.remove();
-                });
-              }
-            })
-            .catch(function () {
-              prev.textContent = "";
-              prev.append(mdLite(ta.value)); // the renderer of the site could not load: simple preview
-            });
-        }
-        bt.addEventListener("click", function () {
-          mode("t");
-        });
-        bp.addEventListener("click", function () {
-          mode("p");
-        });
-        mode("t");
         wrap.append(hd, page);
         left.append(wrap);
+        units.push({ ta: ta, page: page, prev: prev });
       };
+      var drawn = 0;
+      function showText() {
+        drawn++;
+        bt.setAttribute("aria-pressed", "true");
+        bp.setAttribute("aria-pressed", "false");
+        units.forEach(function (u) {
+          u.ta.hidden = false;
+          u.prev.hidden = true;
+          u.page.classList.remove("is-site");
+        });
+      }
+      function showSite() {
+        var mine = ++drawn;
+        bt.setAttribute("aria-pressed", "false");
+        bp.setAttribute("aria-pressed", "true");
+        units.forEach(function (u) {
+          u.ta.hidden = true;
+          u.prev.hidden = false;
+          u.page.classList.add("is-site");
+          u.prev.textContent = "";
+          u.prev.append(el("p", "up-hint", "Chargement…"));
+        });
+        import("./chapters.js?v=179")
+          .then(function (mod) {
+            if (mine !== drawn) return;
+            var live = Object.assign({}, d);
+            if (f.sheets && f.sheets.length) live.sheets = f.sheets.map(function (x) { return x.value; });
+            else if (f.paper) live.paper = f.paper.value;
+            var tmp = el("div");
+            document.body.append(tmp);
+            var pages = mod.Chapters.paperPreview(live, tmp);
+            var sheets = Array.prototype.slice.call(pages.children);
+            tmp.remove();
+            units.forEach(function (u) {
+              u.prev.textContent = "";
+            });
+            // the real sheets go to their pages (a paper written as one text: all of them in the single box)
+            sheets.forEach(function (sh, i) {
+              var u = units.length === sheets.length ? units[i] : units[0];
+              if (u) {
+                var box = u.prev.querySelector(".pp-pages") || u.prev.appendChild(el("div", "pp-pages"));
+                box.style.setProperty("--pz", "1");
+                box.append(sh);
+              }
+            });
+          })
+          .catch(function () {
+            units.forEach(function (u) {
+              u.prev.textContent = "";
+              u.prev.append(mdLite(u.ta.value)); // the renderer of the site could not load: simple preview
+            });
+          });
+      }
+      bt.addEventListener("click", showText);
+      bp.addEventListener("click", showSite);
       if (Array.isArray(d.sheets) && d.sheets.length) {
         d.sheets.forEach(function (sh, i) {
           var ta = area(sh, 30);
@@ -1819,6 +1838,7 @@ export function initDataAdmin(ctx) {
         f.paper.className = "dt-a4-ta";
         a4("Sujet", f.paper);
       } else left.append(el("p", "up-hint", "Ce devoir n’a pas de feuille de sujet."));
+      showText();
     }
 
     /* --- exercises (loaded from Firestore) --- */
