@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
     <link rel="stylesheet" href="CSS/qtable.css?v=3" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=88" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=89" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -456,7 +456,12 @@
             answers: ex.answers && typeof ex.answers === "object" && !Array.isArray(ex.answers) ? JSON.parse(JSON.stringify(ex.answers)) : {},
             // practical paper: the finished files and which lines answer which question
             files: Array.isArray(ex.files) ? ex.files.filter(function (f) { return f && typeof f.name === "string" && f.name && typeof f.code === "string"; }).slice(0, 12).map(function (f) { return { name: f.name.slice(0, 80), code: f.code.slice(0, 200000) }; }) : [],
-            links: Array.isArray(ex.links) ? ex.links.slice(0, 40).map(function (l) { return l && typeof l.file === "string" && Number.isInteger(l.from) && l.from >= 1 ? { file: l.file.slice(0, 80), from: l.from, to: Number.isInteger(l.to) && l.to >= l.from ? l.to : l.from } : null; }) : [],
+            links: Array.isArray(ex.links) ? ex.links.slice(0, 40).map(function (l) {
+              var one = function (g) { return g && typeof g.file === "string" && Number.isInteger(g.from) && g.from >= 1 ? { file: g.file.slice(0, 80), from: g.from, to: Number.isInteger(g.to) && g.to >= g.from ? g.to : g.from } : null; };
+              var m = one(l);
+              if (m && Array.isArray(l.also)) { var al = l.also.slice(0, 8).map(one).filter(Boolean); if (al.length) m.also = al; }
+              return m;
+            }) : [],
           });
         });
         // exercises that are no longer in the file (a chapter that went from 7 to 5 exercises) are removed, with their solution
@@ -713,7 +718,7 @@
       async function openData() {
         try {
           if (!dataUi) {
-            var m = await import("./JS/admin-data.js?v=25");
+            var m = await import("./JS/admin-data.js?v=26");
             dataUi = m.initDataAdmin({
               sdk: sdk,
               db: db,

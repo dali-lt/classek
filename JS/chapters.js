@@ -6226,7 +6226,7 @@ function filesBoard(items, allFiles, intro) {
   band.hidden = true;
   win.edit.append(band);
   function langOf(name) {
-    return /\.py$/i.test(name) ? "python" : /\.(ui|xml|html?)$/i.test(name) ? "htmlsrc" : /\.css$/i.test(name) ? "css" : /\.js$/i.test(name) ? "js" : "python";
+    return /\.py$/i.test(name) ? "python" : /\.(ui|xml|html?)$/i.test(name) ? "htmlsrc" : /\.css$/i.test(name) ? "css" : /\.js$/i.test(name) ? "js" : /\.php$/i.test(name) ? "php" : /\.sql$/i.test(name) ? "sql" : "python";
   }
   function iconOf(name) {
     return /\.ui$/i.test(name) ? UI_ICON : LANG_ICON[langOf(name) === "htmlsrc" ? "html" : langOf(name)] || "";
@@ -6277,7 +6277,12 @@ function filesBoard(items, allFiles, intro) {
   }
   items.forEach(function (q, k) {
     var lk = q.link;
-    var fi = lk && lk.file ? files.map(function (f) { return f.name; }).indexOf(lk.file) : -1;
+    var names = files.map(function (f) { return f.name; });
+    // one point can point at several places (a page and its style): the first one opens with the card, the others are chips
+    var segs = (lk && lk.file ? [lk] : []).concat(lk && Array.isArray(lk.also) ? lk.also : []).filter(function (g) {
+      return g && names.indexOf(g.file) >= 0;
+    });
+    var fi = segs.length ? names.indexOf(segs[0].file) : -1;
     var bodyTxt = String(q.text || "");
     if (fi >= 0) bodyTxt = bodyTxt.replace(/```[\s\S]*?```/g, "").replace(/(?:^\|.*\|[ \t]*\n?)+/gm, "").trim(); // the file shows it
     var card = el("button", "cf-qi");
@@ -6286,14 +6291,30 @@ function filesBoard(items, allFiles, intro) {
     h.append(el("i", "", q.badge));
     h.append(document.createTextNode(" " + (q.title || "")));
     card.append(h);
-    if (fi >= 0) card.append(el("span", "cf-link", files[fi].name + (lk.from ? " · " + (lk.to && lk.to !== lk.from ? "L" + lk.from + "–" + lk.to : "L" + lk.from) : "")));
+    var chips = el("div", "cf-chips");
+    var show = function (g) {
+      showFile(names.indexOf(g.file), Number(g.from) || 0, Number(g.to) || 0);
+    };
+    segs.forEach(function (g, gi) {
+      var chip = el("span", "cf-link", g.file + (g.from ? " · " + (g.to && g.to !== g.from ? "L" + g.from + "–" + g.to : "L" + g.from) : ""));
+      if (gi) {
+        chip.setAttribute("role", "button");
+        chip.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          show(g);
+          pick(k);
+        });
+      }
+      chips.append(chip);
+    });
+    if (segs.length) card.append(chips);
     if (bodyTxt) {
       var p = el("div", "cf-qt");
       p.append(md(bodyTxt, { noRun: true }));
       card.append(p);
     }
     card.addEventListener("click", function () {
-      if (fi >= 0) showFile(fi, Number(lk.from) || 0, Number(lk.to) || 0);
+      if (segs.length) show(segs[0]);
       pick(k);
     });
     if (fi < 0) card.classList.add("is-plain");
