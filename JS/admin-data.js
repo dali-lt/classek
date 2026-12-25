@@ -234,7 +234,7 @@ function previewQuestion(q, n, ans, showAnswer) {
       // the real editor of the site (same code window), loaded on demand
       var host = el("div", "dt-editor-host");
       host.append(el("p", "up-hint", "Chargement de l’éditeur…"));
-      import("./chapters.js?v=182")
+      import("./chapters.js?v=183")
         .then(function (m) {
           host.textContent = "";
           var w = m.Chapters.previewEditor(PV_META.lang, PV_META.subject, "Ta réponse…");
@@ -376,7 +376,7 @@ function filesEditor(files, links, nQ, opt) {
     });
     var imp = el("button", "dt-ftab dt-fadd", "Importer…");
     imp.type = "button";
-    var inp = el("input"); inp.type = "file"; inp.accept = ".py,.ui,.txt,.html,.css,.js"; inp.multiple = true; inp.style.display = "none";
+    var inp = el("input"); inp.type = "file"; inp.accept = ".py,.ui,.txt,.html,.css,.js,.php,.sql"; inp.multiple = true; inp.style.display = "none";
     imp.addEventListener("click", function () { inp.click(); });
     inp.addEventListener("change", function () {
       var arr = Array.prototype.slice.call(inp.files || []);
@@ -1908,7 +1908,7 @@ export function initDataAdmin(ctx) {
           u.prev.textContent = "";
           u.prev.append(el("p", "up-hint", "Chargement…"));
         });
-        import("./chapters.js?v=182")
+        import("./chapters.js?v=183")
           .then(function (mod) {
             if (mine !== drawn) return;
             var live = Object.assign({}, d);
@@ -2013,53 +2013,77 @@ export function initDataAdmin(ctx) {
       if (e.files) cCo.append(el("div", "dt-fl", "Fichiers de la correction (devoir pratique)"), e.files.node);
       if (prat) {
         var lk0 = (Array.isArray(r.sol.links) && r.sol.links[0]) || {};
-        var pt = { file: lk0.file || "", from: lk0.from || "", to: lk0.to || "" };
+        // a point can point at several places (a page and its style): segs[0] is the main one, the others are "also"
+        var segs = lk0.file ? [{ file: lk0.file, from: lk0.from || "", to: lk0.to || "" }] : [];
+        (Array.isArray(lk0.also) ? lk0.also : []).forEach(function (g) {
+          if (g && g.file) segs.push({ file: g.file, from: g.from || "", to: g.to || "" });
+        });
+        if (!segs.length) segs.push({ file: "", from: "", to: "" });
         var tx = area(r.sol.text || "", 6);
         e.solution = { get: function () { return tx.value; } };
         e.files = {
           get: function () {
             var okn = shared.names();
-            var ln = pt.file && okn.indexOf(pt.file) >= 0 && Number(pt.from) >= 1 ? { file: pt.file, from: Math.floor(Number(pt.from)), to: Math.max(Math.floor(Number(pt.from)), Math.floor(Number(pt.to)) || Math.floor(Number(pt.from))) } : null;
+            var good = segs
+              .filter(function (g) { return g.file && okn.indexOf(g.file) >= 0 && Number(g.from) >= 1; })
+              .map(function (g) {
+                var f0 = Math.floor(Number(g.from));
+                return { file: g.file, from: f0, to: Math.max(f0, Math.floor(Number(g.to)) || f0) };
+              });
+            var ln = good.length ? Object.assign({}, good[0], good.length > 1 ? { also: good.slice(1) } : {}) : null;
             return { files: shared.list(), links: [ln] };
           },
         };
         var pc = el("div", "dt-pq");
         var ph = el("div", "dt-pq-h");
         ph.append(el("span", "dt-sol-qn", "Q" + (i + 1)), e.label);
-        var lrow = el("div", "dt-flink");
-        var psel = el("select", "dt-in");
-        var fill = function () {
-          psel.textContent = "";
-          var o0 = el("option", "", "— aucun lien —");
-          o0.value = "";
-          psel.append(o0);
-          shared.names().forEach(function (n) {
-            var o = el("option", "", n);
-            o.value = n;
-            psel.append(o);
+        var lrow = el("div", "dt-segs");
+        var drawSegs = function () {
+          lrow.textContent = "";
+          segs.forEach(function (g, gi) {
+            var row = el("div", "dt-flink");
+            var psel = el("select", "dt-in");
+            var o0 = el("option", "", "— aucun lien —");
+            o0.value = "";
+            psel.append(o0);
+            shared.names().forEach(function (n) {
+              var o = el("option", "", n);
+              o.value = n;
+              psel.append(o);
+            });
+            psel.value = shared.names().indexOf(g.file) >= 0 ? g.file : "";
+            psel.addEventListener("change", function () { g.file = psel.value; });
+            var pa = el("input", "dt-in");
+            pa.type = "number"; pa.min = 1; pa.placeholder = "de"; pa.value = g.from;
+            var pb = el("input", "dt-in");
+            pb.type = "number"; pb.min = 1; pb.placeholder = "à"; pb.value = g.to;
+            pa.addEventListener("input", function () { g.from = pa.value; });
+            pb.addEventListener("input", function () { g.to = pb.value; });
+            var use = el("button", "dt-ftab dt-fadd", "Lier la sélection");
+            use.type = "button";
+            use.addEventListener("click", function () {
+              var sl = shared.selection();
+              if (!sl) return alert("Sélectionne d’abord des lignes dans le code (à gauche).");
+              g.file = sl.file; g.from = sl.from; g.to = sl.to;
+              dirty = true;
+              drawSegs();
+            });
+            row.append(psel, pa, pb, use);
+            if (segs.length > 1) {
+              var rm = el("button", "dt-ftab dt-fadd", "×");
+              rm.type = "button";
+              rm.addEventListener("click", function () { segs.splice(gi, 1); dirty = true; drawSegs(); });
+              row.append(rm);
+            }
+            lrow.append(row);
           });
-          psel.value = shared.names().indexOf(pt.file) >= 0 ? pt.file : "";
+          var more = el("button", "dt-ftab dt-fadd", "+ autre portion");
+          more.type = "button";
+          more.addEventListener("click", function () { segs.push({ file: "", from: "", to: "" }); drawSegs(); });
+          lrow.append(more);
         };
-        fill();
-        psel.addEventListener("mousedown", fill);
-        psel.addEventListener("change", function () { pt.file = psel.value; });
-        var pa = el("input", "dt-in");
-        pa.type = "number"; pa.min = 1; pa.placeholder = "de"; pa.value = pt.from;
-        var pb = el("input", "dt-in");
-        pb.type = "number"; pb.min = 1; pb.placeholder = "à"; pb.value = pt.to;
-        pa.addEventListener("input", function () { pt.from = pa.value; });
-        pb.addEventListener("input", function () { pt.to = pb.value; });
-        var use = el("button", "dt-ftab dt-fadd", "Lier la sélection");
-        use.type = "button";
-        use.addEventListener("click", function () {
-          var sl = shared.selection();
-          if (!sl) return alert("Sélectionne d’abord des lignes dans le code (à gauche).");
-          pt.file = sl.file; pt.from = sl.from; pt.to = sl.to;
-          fill(); pa.value = sl.from; pb.value = sl.to;
-          dirty = true;
-        });
-        lrow.append(psel, pa, pb);
-        pc.append(ph, tx, lrow, use);
+        drawSegs();
+        pc.append(ph, tx, lrow);
         points.push(pc);
         edits.push(e);
         return;

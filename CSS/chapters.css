@@ -5870,3 +5870,7 @@ html:not([data-code="dark"]) .dbp-dd-o[aria-selected="true"] { background: #aee3
   .cf-fh { cursor: default; }
   .cf-grip { display: none; }
 }
+
+.cf-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cf-chips .cf-link[role="button"] { cursor: pointer; }
+.cf-chips .cf-link[role="button"]:hover { border-color: #0464de; }
