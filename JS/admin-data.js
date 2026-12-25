@@ -324,7 +324,10 @@ function solutionEditor(text) {
 }
 
 // the finished files of a practical paper (shown as tabs on the site) + which lines answer which question
-function filesEditor(files, links, nQ) {
+function filesEditor(files, links, nQ, opt) {
+  opt = opt || {};
+  var lastSel = null; // lines selected in the code: { file, from, to }
+  var selBar = el("div", "dt-fsel", "Sélectionne des lignes dans le code, puis « Lier la sélection » sur un point.");
   var root = el("div", "dt-files");
   var fl = (Array.isArray(files) ? files : []).map(function (f) { return { name: String(f.name || ""), code: String(f.code || "") }; });
   var lk = [];
@@ -394,20 +397,32 @@ function filesEditor(files, links, nQ) {
       ta.spellcheck = false;
       ta.style.fontFamily = "ui-monospace,Menlo,Consolas,monospace";
       ta.addEventListener("input", function () { f.code = ta.value; });
+      var seeSel = function () {
+        var a = ta.selectionStart, b = ta.selectionEnd;
+        var from = ta.value.slice(0, a).split("\n").length;
+        var to = ta.value.slice(0, Math.max(a, b - (b > a && ta.value[b - 1] === "\n" ? 1 : 0))).split("\n").length;
+        lastSel = { file: f.name, from: from, to: Math.max(from, to) };
+        selBar.textContent = "Sélection : " + f.name + " · " + (to > from ? "lignes " + from + "–" + to : "ligne " + from);
+      };
+      ["mouseup", "keyup", "select"].forEach(function (ev) { ta.addEventListener(ev, seeSel); });
       var del = el("button", "dt-btn", "Supprimer ce fichier");
       del.type = "button";
       del.addEventListener("click", function () {
         if (!confirm("Supprimer " + (f.name || "ce fichier") + " ?")) return;
         fl.splice(cur, 1); cur = 0; draw();
       });
-      edit.append(field("Nom du fichier", nm), ta, del);
+      edit.append(field("Nom du fichier", nm), ta, selBar, del);
     } else edit.append(el("div", "dt-fl", "Aucun fichier : la correction s’affiche en texte, comme avant."));
     drawLinks();
   }
   draw();
-  root.append(tabs, edit, linkBox);
+  root.append(tabs, edit);
+  if (!opt.shared) root.append(linkBox);
   return {
     node: root,
+    names: names,
+    selection: function () { return lastSel; },
+    list: function () { return fl.filter(function (f) { return f.name.trim(); }).map(function (f) { return { name: f.name.trim().slice(0, 80), code: f.code }; }); },
     get: function () {
       var files = fl.filter(function (f) { return f.name.trim(); }).map(function (f) { return { name: f.name.trim().slice(0, 80), code: f.code }; });
       var ok = names();
@@ -1938,7 +1953,7 @@ export function initDataAdmin(ctx) {
         f.paper.className = "dt-a4-ta";
         a4("Sujet", f.paper);
       } else left.append(el("p", "up-hint", "Ce devoir n’a pas de feuille de sujet."));
-      showText();
+      showSite();
     }
 
     /* --- exercises (loaded from Firestore) --- */
@@ -1953,6 +1968,23 @@ export function initDataAdmin(ctx) {
     if (closed) return;
     var edits = [];
     var devSide = "a";
+    // a practical paper has no answer fields: it is the paper, the finished files, and one point per question
+    var prat = k === "devoir" && d.session === "pratique";
+    var shared = null;
+    var points = [];
+    if (prat) {
+      var seen = [];
+      var firstFiles = [];
+      full.rows.forEach(function (r) {
+        (Array.isArray(r.sol.files) ? r.sol.files : []).forEach(function (fl0) {
+          if (fl0 && fl0.name && seen.indexOf(fl0.name) < 0) {
+            seen.push(fl0.name);
+            firstFiles.push(fl0);
+          }
+        });
+      });
+      shared = filesEditor(firstFiles, [], 0, { shared: true });
+    }
     full.rows.forEach(function (r, i) {
       var e = { id: r.id, r: r };
       e.label = input(r.ex.label);
@@ -1971,7 +2003,7 @@ export function initDataAdmin(ctx) {
       e.qe = questionEditor(r.ex.questions, r.sol.answers, r.ex.statement, { lang: r.ex.lang, subject: d.subject });
       e.solution = solutionEditor(r.sol.text);
       var nQs = (splitSol(r.sol.text) || { parts: [] }).parts.length || 1;
-      if (k === "devoir") e.files = filesEditor(r.sol.files, r.sol.links, nQs);
+      if (k === "devoir" && !prat) e.files = filesEditor(r.sol.files, r.sol.links, nQs);
       var sg = el("div", "dt-grid");
       sg.append(field("Titre de l’exercice", e.label), field("Difficulté", e.diff));
       var cEx = card(k === "devoir" ? "Réponse · " + (r.ex.label || "exercice " + (i + 1)) : "Exercice " + (i + 1), "Énoncé et style de chaque champ de réponse");
@@ -1979,6 +2011,59 @@ export function initDataAdmin(ctx) {
       var cCo = card("Correction", "Bonnes réponses, indices, correction par question", "is-corr");
       cCo.append(e.qe.answers, field("Indice", e.hints[0]), field("Méthode", e.hints[1]), el("div", "dt-fl", "Correction (une boîte par question)"), e.solution.node);
       if (e.files) cCo.append(el("div", "dt-fl", "Fichiers de la correction (devoir pratique)"), e.files.node);
+      if (prat) {
+        var lk0 = (Array.isArray(r.sol.links) && r.sol.links[0]) || {};
+        var pt = { file: lk0.file || "", from: lk0.from || "", to: lk0.to || "" };
+        var tx = area(r.sol.text || "", 6);
+        e.solution = { get: function () { return tx.value; } };
+        e.files = {
+          get: function () {
+            var okn = shared.names();
+            var ln = pt.file && okn.indexOf(pt.file) >= 0 && Number(pt.from) >= 1 ? { file: pt.file, from: Math.floor(Number(pt.from)), to: Math.max(Math.floor(Number(pt.from)), Math.floor(Number(pt.to)) || Math.floor(Number(pt.from))) } : null;
+            return { files: shared.list(), links: [ln] };
+          },
+        };
+        var pc = el("div", "dt-pq");
+        var ph = el("div", "dt-pq-h");
+        ph.append(el("span", "dt-sol-qn", "Q" + (i + 1)), e.label);
+        var lrow = el("div", "dt-flink");
+        var psel = el("select", "dt-in");
+        var fill = function () {
+          psel.textContent = "";
+          var o0 = el("option", "", "— aucun lien —");
+          o0.value = "";
+          psel.append(o0);
+          shared.names().forEach(function (n) {
+            var o = el("option", "", n);
+            o.value = n;
+            psel.append(o);
+          });
+          psel.value = shared.names().indexOf(pt.file) >= 0 ? pt.file : "";
+        };
+        fill();
+        psel.addEventListener("mousedown", fill);
+        psel.addEventListener("change", function () { pt.file = psel.value; });
+        var pa = el("input", "dt-in");
+        pa.type = "number"; pa.min = 1; pa.placeholder = "de"; pa.value = pt.from;
+        var pb = el("input", "dt-in");
+        pb.type = "number"; pb.min = 1; pb.placeholder = "à"; pb.value = pt.to;
+        pa.addEventListener("input", function () { pt.from = pa.value; });
+        pb.addEventListener("input", function () { pt.to = pb.value; });
+        var use = el("button", "dt-ftab dt-fadd", "Lier la sélection");
+        use.type = "button";
+        use.addEventListener("click", function () {
+          var sl = shared.selection();
+          if (!sl) return alert("Sélectionne d’abord des lignes dans le code (à gauche).");
+          pt.file = sl.file; pt.from = sl.from; pt.to = sl.to;
+          fill(); pa.value = sl.from; pb.value = sl.to;
+          dirty = true;
+        });
+        lrow.append(psel, pa, pb);
+        pc.append(ph, tx, lrow, use);
+        points.push(pc);
+        edits.push(e);
+        return;
+      }
       var node = el("div", k === "devoir" ? "dt-one" : "dt-two");
       if (k === "devoir") {
         // the A4 paper takes the left: the right shows the answer fields OR the correction, one at a time
@@ -2015,6 +2100,17 @@ export function initDataAdmin(ctx) {
         },
       });
     });
+    if (prat && edits.length) {
+      var wide = el("div", "dt-corr");
+      var cl = el("div", "dt-corr-l");
+      cl.append(el("div", "dt-fl", "Fichiers terminés (ce que voit l’élève dans la fenêtre de code)"), shared.node);
+      var cr = el("div", "dt-corr-r");
+      cr.append(el("div", "dt-fl", "Points de la correction (un par question)"), ...points);
+      wide.append(cl, cr);
+      pages.push({ key: "corr", label: "Correction", node: wide, onShow: function () { left.hidden = true; body.classList.remove("is-devoir"); } });
+      // the first page (infos) keeps the paper on the left
+      pages[0].onShow = function () { left.hidden = false; body.classList.add("is-devoir"); };
+    }
     if (!edits.length) {
       var none = el("div", "dt-one");
       none.append(card("Exercices", "").appendChild(el("p", "up-hint", "Aucun exercice.")).parentNode);
@@ -2022,7 +2118,7 @@ export function initDataAdmin(ctx) {
     }
     // chips under the bar: quick jump
     pages.forEach(function (p, i) {
-      var b = el("button", "dt-dot", p.key === "info" || p.key === "cours" || p.key === "none" ? p.label : String(i - (k === "chapter" ? 1 : 0)));
+      var b = el("button", "dt-dot", p.key === "info" || p.key === "cours" || p.key === "none" || p.key === "corr" ? p.label : String(i - (k === "chapter" ? 1 : 0)));
       b.type = "button";
       b.title = p.label;
       b.addEventListener("click", function () {

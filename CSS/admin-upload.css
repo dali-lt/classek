@@ -492,3 +492,12 @@ body.dt-lock { overflow: hidden; }
 .dt-fedit { display: grid; gap: 8px; }
 .dt-flinks { display: grid; gap: 6px; padding: 12px; border-radius: 18px; background: #fff; }
 .dt-flink { display: grid; grid-template-columns: auto 1fr 70px 70px; gap: 8px; align-items: center; }
+
+.dt-fsel { font: 700 12px inherit; color: #0349b0; background: #e3eeff; border-radius: 10px; padding: 6px 10px; }
+.dt-corr { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: 16px; align-items: start; }
+.dt-corr-l, .dt-corr-r { display: grid; gap: 10px; align-content: start; padding: 14px; border-radius: 22px; background: #fff; }
+.dt-pq { display: grid; gap: 8px; padding: 12px; border-radius: 16px; border: 1.5px solid #e2eaf7; background: #f8fbff; }
+.dt-pq-h { display: grid; grid-template-columns: auto 1fr; gap: 8px; align-items: center; }
+.dt-pq .dt-flink { grid-template-columns: 1fr 64px 64px; }
+.dt-pq .dt-fadd { justify-self: start; }
+@media (max-width: 960px) { .dt-corr { grid-template-columns: minmax(0, 1fr); } }
