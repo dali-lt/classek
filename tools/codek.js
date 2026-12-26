@@ -7,7 +7,7 @@
    this file only adds the projects, the home page, the header and the launcher. What it needs from the page is given in `host`:
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
-import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=4";
+import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=5";
 import { openDesigner } from "../JS/designer.js?v=3";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";
@@ -106,6 +106,7 @@ var ICON = {
   play: '<path d="M7 4.5v15l12-7.5z"/>',
   check: '<path d="M5 12.5l4.5 4.5L19 7.5"/>',
   pen: '<path d="M4 20l4-1 11-11-3-3L5 16z"/>',
+  link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
   monitor: '<rect x="3" y="4" width="18" height="12" rx="2.5"/><path d="M8 20h8M12 16v4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
 };
@@ -571,7 +572,30 @@ function openProject(host, s, p, onBack) {
   viewBtn.addEventListener("click", function () {
     if (split) split.toggle();
   });
-  bar.append(dotsNode(), wordmark(tx), name, chip, el("span", "cdk-sp"));
+  var linkBtn = el("button", "cdk-link");
+  linkBtn.type = "button";
+  var linkUrl = function () {
+    return window.location.origin + window.location.pathname + window.location.search + "#k=" + encodeURIComponent("p:" + p.id);
+  };
+  var linkTxt = el("span", "", linkUrl().replace(/^https?:\/\//, ""));
+  var linkCopy = el("b", "", "");
+  linkBtn.append(svg("link"), linkTxt, linkCopy);
+  linkBtn.title = "Copier le lien de l'éditeur";
+  linkBtn.addEventListener("click", function () {
+    var u = linkUrl();
+    var ok = function () {
+      linkBtn.classList.add("is-ok");
+      linkCopy.textContent = "Copié";
+      window.setTimeout(function () {
+        linkBtn.classList.remove("is-ok");
+        linkCopy.textContent = "";
+      }, 1500);
+    };
+    try {
+      navigator.clipboard.writeText(u).then(ok, function () {});
+    } catch (e) {}
+  });
+  bar.append(dotsNode(), wordmark(tx), name, chip, linkBtn, el("span", "cdk-sp"));
   bar.append(viewBtn, lbtn, slot);
   var opts = {
     title: p.name,

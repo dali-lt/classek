@@ -1,24 +1,35 @@
 /* CODEK: one window (header + activity bar + code | result + status bar) and the extensions of the editor.
-   The extensions are the ones of CLASSEK (a fixed list the student switches on and off, kept in this browser): no outside code runs.
-   What the editor of the exercises already does (Tab, indentation, closing pairs) stays in chapters.js; this file adds what a real
-   editor has on top: snippets and abbreviations, completion, find and replace, matching brackets, the status bar.
+   Like in VS Code, an extension is INSTALLED (and can be uninstalled): its code (tools/ext/<id>.js) is only loaded when it is
+   installed, so the editor stays light. The list is the one of CLASSEK (no outside code runs). The choice is kept in this browser.
+   What the editor of the exercises already does (Tab, indentation, closing pairs) stays in chapters.js: two switches of the
+   settings (closing pairs, live check) turn those on or off.
 
-     codekShell({ header, card, win, files, lang, theme, x }) -> { el, attach(textarea, () => lang) }   */
+     codekShell({ header, card, win, lang, theme, x }) -> { el, attach(textarea, () => lang) }
+   An extension is a module: export default function activate(ctx) { ...; return function dispose() {} }   */
 
-var LS = "cl.codek.ext";
+var LS = "cl.codek.ext2";
+var LS_SET = "cl.codek.set";
 var LS_FS = "cl.codek.fs";
 var FS = [12, 13, 13.5, 14, 15, 16, 18];
+var EXT_V = "1"; // bump with the files of tools/ext/
 
 var TX = {
   fr: {
     ext: "Extensions",
-    active: "actives",
-    searchExt: "Rechercher une extension…",
+    installed: "Installées",
+    available: "Disponibles",
+    none: "Aucune extension installée : installe seulement celles dont tu as besoin, l’éditeur reste léger.",
+    install: "Installer",
+    uninstall: "Désinstaller",
+    installing: "…",
+    searchExt: "Rechercher dans les extensions…",
     settings: "Réglages",
     theme: "Thème",
     light: "Clair",
     dark: "Sombre",
     size: "Taille du texte",
+    pairs: "Fermeture automatique",
+    lint: "Vérification en direct",
     files: "Fichiers",
     find: "Rechercher",
     extBtn: "Extensions",
@@ -30,23 +41,30 @@ var TX = {
     repl: "Remplacer",
     replAll: "Tout remplacer",
     close: "Fermer",
-    none: "Aucun résultat",
-    nExt: "{n} extensions actives",
+    noRes: "Aucun résultat",
+    nExt: "{n} extension(s) installée(s)",
     errs0: "0 erreur",
     errs: "{n} erreur(s)",
     auto: "Sauvegarde auto",
     spaces: "Espaces",
-    cat: { edit: "Édition", view: "Affichage", tools: "Outils" },
+    fail: "Échec du chargement",
   },
   ar: {
     ext: "الإضافات",
-    active: "مفعّلة",
-    searchExt: "ابحث عن إضافة…",
+    installed: "المثبّتة",
+    available: "المتاحة",
+    none: "لا توجد إضافات مثبّتة: ثبّت فقط ما تحتاجه ليبقى المحرر خفيفا.",
+    install: "تثبيت",
+    uninstall: "إلغاء التثبيت",
+    installing: "…",
+    searchExt: "ابحث في الإضافات…",
     settings: "الإعدادات",
     theme: "المظهر",
     light: "فاتح",
     dark: "داكن",
     size: "حجم الخط",
+    pairs: "الإغلاق التلقائي",
+    lint: "الفحص المباشر",
     files: "الملفات",
     find: "بحث",
     extBtn: "الإضافات",
@@ -58,23 +76,22 @@ var TX = {
     repl: "استبدال",
     replAll: "استبدال الكل",
     close: "إغلاق",
-    none: "لا نتيجة",
-    nExt: "{n} إضافات مفعّلة",
+    noRes: "لا نتيجة",
+    nExt: "{n} إضافة مثبّتة",
     errs0: "0 أخطاء",
     errs: "{n} أخطاء",
     auto: "حفظ تلقائي",
     spaces: "مسافات",
-    cat: { edit: "تحرير", view: "عرض", tools: "أدوات" },
+    fail: "تعذّر التحميل",
   },
 };
 
+// the catalogue (each one has its own file in tools/ext/)
 var DEFS = [
-  { id: "pairs", cat: "edit", ic: "brackets", fr: ["Fermeture automatique", "Ferme ( ) { } [ ] et les guillemets"], ar: ["الإغلاق التلقائي", "يغلق الأقواس وعلامات الاقتباس"] },
-  { id: "snippets", cat: "edit", ic: "snippet", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
-  { id: "complete", cat: "edit", ic: "list", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
-  { id: "find", cat: "tools", ic: "search", fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"] },
-  { id: "match", cat: "view", ic: "match", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"] },
-  { id: "lint", cat: "tools", ic: "check", fr: ["Vérification en direct", "Signale les erreurs pendant que tu écris"], ar: ["الفحص المباشر", "ينبّه إلى الأخطاء أثناء الكتابة"] },
+  { id: "snippets", ic: "snippet", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
+  { id: "complete", ic: "list", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
+  { id: "find", ic: "search", fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"] },
+  { id: "match", ic: "match", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"] },
 ];
 
 var IC = {
@@ -114,159 +131,6 @@ function h(tag, cls, text) {
   return e;
 }
 
-// ---------------------------------------------------------------- words the editor knows
-var LANGN = { html: "HTML", htmlsrc: "HTML", css: "CSS", js: "JavaScript", python: "Python", php: "PHP", sql: "SQL" };
-var W = {
-  tags: "a abbr article aside audio b body br button canvas caption code div em fieldset figure footer form h1 h2 h3 h4 h5 h6 head header hr html i iframe img input label legend li link main meta nav ol option p pre script section select small span strong style sub summary sup table tbody td textarea tfoot th thead title tr u ul video".split(" "),
-  attrs: "action alt autofocus charset checked class cols colspan content disabled for height href id lang max maxlength method min minlength name onclick onchange oninput onsubmit placeholder readonly rel required rows rowspan selected src style target title type value width".split(" "),
-  css: "align-items animation background background-color background-image border border-bottom border-color border-radius border-top bottom box-shadow box-sizing color column-gap content cursor display flex flex-direction flex-wrap float font-family font-size font-weight gap grid grid-template-columns height justify-content left letter-spacing line-height list-style margin margin-bottom margin-left margin-right margin-top max-height max-width min-height min-width opacity overflow padding padding-bottom padding-left padding-right padding-top position right text-align text-decoration text-transform top transform transition visibility white-space width z-index".split(" "),
-  js: "addEventListener alert async await break case catch class classList const console continue createElement default document else export false finally for function getElementById if import innerHTML innerText let localStorage log new null parseInt parseFloat querySelector querySelectorAll return setInterval setTimeout style switch textContent this throw true try typeof value var while window".split(" "),
-  python: "and as break class continue def elif else except False finally for from if import in input int is len list None not or pass print range return self str True try while with float dict set tuple open append lower upper split join strip format enumerate zip sorted sum min max abs".split(" "),
-  php: "array as break case catch class continue count die do echo else elseif empty exit false for foreach function header if include isset json_encode mysqli_connect null password_hash password_verify PDO prepare print_r require return session_start switch this true try unset while $_GET $_POST $_SESSION $_SERVER execute fetch fetchAll bindParam".split(" "),
-  sql: "ALTER AND AS ASC AUTO_INCREMENT BETWEEN BY COUNT CREATE DATABASE DELETE DESC DISTINCT DROP FROM GROUP HAVING INSERT INTO JOIN KEY LEFT LIKE LIMIT NOT NULL ON OR ORDER PRIMARY REFERENCES SELECT SET TABLE UPDATE VALUES VARCHAR INT DATE WHERE FOREIGN AVG SUM MAX MIN".split(" "),
-};
-function wordsFor(lang, v, before) {
-  var base;
-  if (lang === "html" || lang === "htmlsrc") {
-    var lt = before.lastIndexOf("<");
-    var gt = before.lastIndexOf(">");
-    if (lt > gt) base = /^<\/?\w*$/.test(before.slice(lt)) ? W.tags : W.attrs; // after "<": tags; inside a tag: attributes
-    else base = [];
-  } else if (lang === "css") base = W.css;
-  else if (lang === "js") base = W.js;
-  else if (lang === "python") base = W.python;
-  else if (lang === "php") base = W.php;
-  else if (lang === "sql") base = W.sql;
-  else base = [];
-  var seen = {};
-  var out = [];
-  base.forEach(function (w) {
-    if (!seen[w]) {
-      seen[w] = 1;
-      out.push(w);
-    }
-  });
-  var m;
-  var re = /[$A-Za-z_][\w-]{2,}/g;
-  while ((m = re.exec(v)) && out.length < 600) {
-    if (!seen[m[0]]) {
-      seen[m[0]] = 1;
-      out.push(m[0]);
-    }
-  }
-  return out;
-}
-
-// ---------------------------------------------------------------- snippets: "$0" is where the caret goes
-var SN = {
-  css: {
-    df: "display: flex;", dg: "display: grid;", dn: "display: none;", jcc: "justify-content: center;", jcb: "justify-content: space-between;",
-    aic: "align-items: center;", fdc: "flex-direction: column;", pa: "position: absolute;", pr: "position: relative;", w100: "width: 100%;",
-    br: "border-radius: $0px;", bs: "box-shadow: 0 4px 12px rgba(0, 0, 0, 0.15);", tac: "text-align: center;",
-    center: "display: flex;\n  justify-content: center;\n  align-items: center;",
-    media: "@media (max-width: 760px) {\n  $0\n}",
-  },
-  js: {
-    log: "console.log($0);", fn: "function $0() {\n  \n}", for: "for (let i = 0; i < $0; i++) {\n  \n}", if: "if ($0) {\n  \n}",
-    qs: 'document.querySelector("$0")', qsa: 'document.querySelectorAll("$0")', id: 'document.getElementById("$0")',
-    ael: 'addEventListener("click", function () {\n  $0\n});', arrow: "const $0 = () => {\n  \n};", try: "try {\n  $0\n} catch (e) {\n  console.log(e);\n}",
-  },
-  python: {
-    def: "def $0():\n    ", for: "for i in range($0):\n    ", fori: "for i in range($0):\n    ", if: "if $0:\n    ", ife: "if $0:\n    \nelse:\n    ",
-    while: "while $0:\n    ", class: "class $0:\n    def __init__(self):\n        ", main: 'if __name__ == "__main__":\n    $0', pr: "print($0)", try: "try:\n    $0\nexcept Exception as e:\n    print(e)",
-  },
-  php: {
-    php: "<?php\n$0\n?>", echo: "echo $0;", if: "if ($0) {\n  \n}", foreach: "foreach ($0 as $item) {\n  \n}", fn: "function $0() {\n  \n}",
-    pdo: '$pdo = new PDO("mysql:host=localhost;dbname=$0;charset=utf8", "root", "");\n$pdo->setAttribute(PDO::ATTR_ERRMODE, PDO::ERRMODE_EXCEPTION);',
-    post: '$_POST["$0"]',
-  },
-  sql: {
-    sel: "SELECT * FROM $0;", ins: "INSERT INTO $0 () VALUES ();", upd: "UPDATE $0 SET  WHERE ;", del: "DELETE FROM $0 WHERE ;",
-    crt: "CREATE TABLE $0 (\n  id INT PRIMARY KEY AUTO_INCREMENT,\n  \n);",
-  },
-};
-var INLINE = { a: 1, span: 1, b: 1, i: 1, em: 1, strong: 1, small: 1, label: 1, button: 1, img: 1 };
-var VOID = { br: 1, hr: 1, img: 1, input: 1, meta: 1, link: 1 };
-var HTML_DEFAULT = { a: ' href="$H"', img: ' src="$H" alt=""', link: ' rel="stylesheet" href="$H"', input: ' type="text" name="$H"', form: ' action="$H" method="post"', script: ' src="$H"', label: ' for="$H"' };
-// a small version of the abbreviations of Emmet: tag.class#id[attr=value]*3{text} with > (inside) and + (next to)
-function emmet(abbr) {
-  var re = /([>+])|([A-Za-z][\w-]*)?((?:[.#][\w-]+|\[[^\]]*\])*)(?:\*(\d+))?(?:\{([^}]*)\})?/y;
-  var nodes = [];
-  var cur = null;
-  var stack = [];
-  var pos = 0;
-  var rootList = nodes;
-  var list = rootList;
-  var m;
-  var any = false;
-  while (pos < abbr.length) {
-    re.lastIndex = pos;
-    m = re.exec(abbr);
-    if (!m || m[0] === "") return null;
-    pos = re.lastIndex;
-    if (m[1] === ">") {
-      if (!cur) return null;
-      stack.push(list);
-      list = cur.kids;
-      continue;
-    }
-    if (m[1] === "+") {
-      if (!cur) return null;
-      continue;
-    }
-    var name = m[2] || (m[3] ? "div" : "");
-    if (!name) return null;
-    var attrs = "";
-    var cls = [];
-    (m[3].match(/[.#][\w-]+|\[[^\]]*\]/g) || []).forEach(function (a) {
-      if (a.charAt(0) === ".") cls.push(a.slice(1));
-      else if (a.charAt(0) === "#") attrs = ' id="' + a.slice(1) + '"' + attrs;
-      else attrs += " " + a.slice(1, -1).replace(/=([^"\s]+)/g, '="$1"');
-    });
-    var node = { name: name, cls: cls, attrs: attrs, n: m[4] ? Math.min(30, +m[4]) : 1, text: m[5] || "", kids: [] };
-    list.push(node);
-    cur = node;
-    any = true;
-  }
-  if (!any) return null;
-  var used = false;
-  function render(ns, ind) {
-    var out = [];
-    ns.forEach(function (n) {
-      for (var k = 0; k < n.n; k++) {
-        var a = (n.cls.length ? ' class="' + n.cls.join(" ") + '"' : "") + n.attrs;
-        if (!a.includes("href=") && !a.includes("src=") && HTML_DEFAULT[n.name] && !n.cls.length && !n.attrs) a = HTML_DEFAULT[n.name];
-        else if (HTML_DEFAULT[n.name] && n.name === "a" && !/href=/.test(a)) a += ' href="$H"';
-        var open = "<" + n.name + a + ">";
-        if (VOID[n.name]) {
-          out.push(ind + open.replace(/\$H/, function () { if (used) return ""; used = true; return "$0"; }).replace(/\$H/g, ""));
-          continue;
-        }
-        var close = "</" + n.name + ">";
-        if (n.kids.length === 1 && !n.kids[0].kids.length && n.kids[0].n === 1 && INLINE[n.kids[0].name] && !n.text) {
-          out.push(ind + open + render(n.kids, "") + close); // li>a: the link stays on the line of the item
-        } else if (n.kids.length) {
-          out.push(ind + open);
-          out.push(render(n.kids, ind + "  "));
-          out.push(ind + close);
-        } else {
-          var t = n.text;
-          if (!t && !used && !/\$H/.test(open)) {
-            t = "$0";
-            used = true;
-          }
-          out.push(ind + open + t + close);
-        }
-        if (/\$H/.test(out[out.length - 1])) {
-          out[out.length - 1] = out[out.length - 1].replace(/\$H/, function () { if (used) return ""; used = true; return "$0"; }).replace(/\$H/g, "");
-        }
-      }
-    });
-    return out.join("\n");
-  }
-  return render(nodes, "");
-}
-
 // ---------------------------------------------------------------- text helpers
 function put(ta, from, to, text) {
   ta.focus();
@@ -291,46 +155,43 @@ function visualCol(text, upTo, tab) {
   for (var k = 0; k < upTo; k++) c += text.charAt(k) === "\t" ? tab - (c % tab) : 1;
   return c;
 }
-var PAIR = { "(": ")", "[": "]", "{": "}" };
-var BACK = { ")": "(", "]": "[", "}": "{" };
+var LANGN = { html: "HTML", htmlsrc: "HTML", css: "CSS", js: "JavaScript", python: "Python", php: "PHP", sql: "SQL" };
 
 export function codekShell(o) {
   var lang = o.lang === "ar" ? "ar" : "fr";
   var tx = TX[lang];
-  var state = loadState();
+  var inst = read(LS).installed || {}; // { id: { on: true|false } }
+  var set = read(LS_SET); // { pairs: bool, lint: bool }
   var fsIndex = loadFs();
   var shell = h("div", "cdk-shell");
-  shell.setAttribute("data-ext-lint", state.lint === false ? "off" : "on");
   var metas = [];
+  var hooks = []; // extensions waiting for the fields: { make, ds: Map(meta -> dispose) }
+  var active = {}; // id -> dispose
+  var loading = {};
+  var shared = {};
 
-  function loadState() {
+  function read(k) {
     try {
-      return JSON.parse(window.localStorage.getItem(LS)) || {};
+      return JSON.parse(window.localStorage.getItem(k)) || {};
     } catch (e) {
       return {};
     }
   }
-  function saveState() {
+  function write(k, v) {
     try {
-      window.localStorage.setItem(LS, JSON.stringify(state));
+      window.localStorage.setItem(k, JSON.stringify(v));
     } catch (e) {}
   }
   function loadFs() {
     try {
-      var v = parseFloat(window.localStorage.getItem(LS_FS));
-      var k = FS.indexOf(v);
+      var k = FS.indexOf(parseFloat(window.localStorage.getItem(LS_FS)));
       return k >= 0 ? k : 2;
     } catch (e) {
       return 2;
     }
   }
-  function on(id) {
-    return state[id] !== false;
-  }
-  function count() {
-    return DEFS.filter(function (d) {
-      return on(d.id);
-    }).length;
+  function flag(id) {
+    return set[id] !== false;
   }
   function cur() {
     var c = o.win.current ? o.win.current() : null;
@@ -338,6 +199,116 @@ export function codekShell(o) {
   }
   function alive() {
     return document.body.contains(shell);
+  }
+  shell.setAttribute("data-ext-lint", flag("lint") ? "on" : "off");
+
+  // ---- what an extension can use
+  var marksData = {};
+  var ctx = {
+    tx: tx,
+    lang: lang,
+    shared: shared,
+    win: o.win,
+    shell: shell,
+    icon: icon,
+    cur: cur,
+    put: put,
+    lineCol: lineCol,
+    visualCol: visualCol,
+    metrics: metrics,
+    onField: function (make) {
+      var item = { make: make, ds: new Map() };
+      hooks.push(item);
+      metas.forEach(function (m) {
+        item.ds.set(m, make(m));
+      });
+      return function () {
+        var i = hooks.indexOf(item);
+        if (i >= 0) hooks.splice(i, 1);
+        item.ds.forEach(function (d) {
+          if (d) d();
+        });
+        item.ds.clear();
+      };
+    },
+    onSelect: function (fn) {
+      var f = function () {
+        if (!alive()) return;
+        var c = cur();
+        if (c && document.activeElement === c.ta) fn(c);
+      };
+      document.addEventListener("selectionchange", f);
+      return function () {
+        document.removeEventListener("selectionchange", f);
+      };
+    },
+    marks: {
+      set: function (key, list) {
+        if (list && list.length) marksData[key] = list;
+        else delete marksData[key];
+        drawMarks();
+      },
+      draw: drawMarks,
+    },
+  };
+
+  // ---- install / uninstall: the file of the extension is only loaded when it is installed
+  function activate(id) {
+    if (active[id] || loading[id] || !inst[id] || inst[id].on === false) return Promise.resolve();
+    loading[id] = true;
+    return import("./ext/" + id + ".js?v=" + EXT_V)
+      .then(function (m) {
+        loading[id] = false;
+        if (active[id] || !inst[id] || inst[id].on === false) return;
+        active[id] = m.default(ctx) || function () {};
+      })
+      .catch(function () {
+        loading[id] = false;
+        throw new Error("load");
+      });
+  }
+  function deactivate(id) {
+    if (active[id]) {
+      active[id]();
+      delete active[id];
+    }
+  }
+  function save() {
+    write(LS, { installed: inst });
+  }
+  function doInstall(id, btn) {
+    btn.disabled = true;
+    btn.textContent = tx.installing;
+    inst[id] = { on: true };
+    activate(id)
+      .then(function () {
+        save();
+        paintList();
+        paintStatus();
+      })
+      .catch(function () {
+        delete inst[id];
+        btn.disabled = false;
+        btn.textContent = tx.fail;
+      });
+  }
+  function doUninstall(id) {
+    deactivate(id);
+    delete inst[id];
+    save();
+    paintList();
+    paintStatus();
+    drawMarks();
+  }
+  function setOn(id, v) {
+    inst[id].on = v;
+    save();
+    if (v) activate(id).then(paintStatus, function () {});
+    else deactivate(id);
+    paintStatus();
+  }
+  function count() {
+    return Object.keys(inst).length;
   }
 
   // ---- the window: header, activity bar, side panel, card, status bar
@@ -353,12 +324,17 @@ export function codekShell(o) {
     act.append(b);
     return b;
   }
-  var filesBtn = actBtn("files", tx.files, function () {
+  actBtn("files", tx.files, function () {
     var fx = o.win.win.querySelector(".fx-btn");
     if (fx) fx.click();
   });
-  var findBtn = actBtn("search", tx.find, function () {
-    openFind(false);
+  actBtn("search", tx.find, function () {
+    if (shared.openFind) shared.openFind(false);
+    else {
+      openPanel(false);
+      sr.value = tx.find;
+      paintList();
+    }
   });
   var extBtn = actBtn("puzzle", tx.extBtn, function () {
     togglePanel(false);
@@ -371,52 +347,87 @@ export function codekShell(o) {
   var panel = h("aside", "cdk-side");
   panel.hidden = true;
   var ph = h("div", "cdk-side-h");
-  var phT = h("b", "", tx.ext.toUpperCase());
-  var phN = h("span", "cdk-side-n");
-  ph.append(phT, phN);
+  ph.append(h("b", "", tx.ext.toUpperCase()));
   var sr = h("input", "cdk-side-s");
   sr.type = "search";
   sr.placeholder = tx.searchExt;
   var list = h("div", "cdk-ext-list");
   var setH = h("div", "cdk-side-h cdk-side-h2");
   setH.append(h("b", "", tx.settings.toUpperCase()));
-  var set = h("div", "cdk-set");
-  panel.append(ph, sr, list, setH, set);
+  var setBox = h("div", "cdk-set");
+  panel.append(ph, sr, list, setH, setBox);
 
+  function row(d, isInst) {
+    var t = d[lang];
+    var r = h("div", "cdk-ext" + (isInst && inst[d.id].on === false ? " is-off" : ""));
+    var ic = h("span", "cdk-ext-i");
+    ic.append(icon(d.ic, 16));
+    var nm = h("span", "cdk-ext-n");
+    nm.append(h("b", "", t[0]), h("em", "", t[1]));
+    r.append(ic, nm);
+    if (isInst) {
+      var ctl = h("span", "cdk-ext-c");
+      var sw = h("button", "cdk-sw" + (inst[d.id].on !== false ? " is-on" : ""));
+      sw.type = "button";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", inst[d.id].on !== false ? "true" : "false");
+      sw.setAttribute("aria-label", t[0]);
+      sw.addEventListener("click", function () {
+        setOn(d.id, inst[d.id].on === false);
+        paintList();
+      });
+      var un = h("button", "cdk-ext-un", tx.uninstall);
+      un.type = "button";
+      un.addEventListener("click", function () {
+        doUninstall(d.id);
+      });
+      ctl.append(sw, un);
+      r.append(ctl);
+    } else {
+      var b = h("button", "cdk-ext-in", tx.install);
+      b.type = "button";
+      b.addEventListener("click", function () {
+        doInstall(d.id, b);
+      });
+      r.append(b);
+    }
+    return r;
+  }
   function paintList() {
     var q = sr.value.trim().toLowerCase();
     list.textContent = "";
-    DEFS.forEach(function (d) {
+    var ok = function (d) {
       var t = d[lang];
-      if (q && (t[0] + " " + t[1]).toLowerCase().indexOf(q) < 0) return;
-      var row = h("div", "cdk-ext");
-      var ic = h("span", "cdk-ext-i");
-      ic.append(icon(d.ic, 16));
-      var nm = h("span", "cdk-ext-n");
-      nm.append(h("b", "", t[0]), h("em", "", t[1]), h("small", "", tx.cat[d.cat]));
-      var sw = h("button", "cdk-sw" + (on(d.id) ? " is-on" : ""));
-      sw.type = "button";
-      sw.setAttribute("role", "switch");
-      sw.setAttribute("aria-checked", on(d.id) ? "true" : "false");
-      sw.setAttribute("aria-label", t[0]);
-      sw.addEventListener("click", function () {
-        state[d.id] = !on(d.id);
-        saveState();
-        applyAll();
-        paintList();
-      });
-      row.append(ic, nm, sw);
-      list.append(row);
+      return !q || (t[0] + " " + t[1]).toLowerCase().indexOf(q) >= 0;
+    };
+    var mine = DEFS.filter(function (d) {
+      return inst[d.id] && ok(d);
     });
-    var n = count();
-    phN.textContent = n + " " + tx.active;
+    var rest = DEFS.filter(function (d) {
+      return !inst[d.id] && ok(d);
+    });
+    var g1 = h("div", "cdk-grp", tx.installed.toUpperCase() + " (" + count() + ")");
+    list.append(g1);
+    if (!count()) list.append(h("p", "cdk-ext-none", tx.none));
+    mine.forEach(function (d) {
+      list.append(row(d, true));
+    });
+    if (rest.length) {
+      list.append(h("div", "cdk-grp", tx.available.toUpperCase()));
+      rest.forEach(function (d) {
+        list.append(row(d, false));
+      });
+    }
   }
   sr.addEventListener("input", paintList);
 
   function paintSet() {
-    set.textContent = "";
-    var r1 = h("div", "cdk-set-r");
-    r1.append(h("span", "", tx.theme));
+    setBox.textContent = "";
+    function line(label, ctl) {
+      var r = h("div", "cdk-set-r");
+      r.append(h("span", "", label), ctl);
+      setBox.append(r);
+    }
     var seg = h("span", "cdk-seg");
     ["light", "dark"].forEach(function (v) {
       var b = h("button", o.theme.get() === v ? "is-on" : "", tx[v]);
@@ -426,12 +437,9 @@ export function codekShell(o) {
       });
       seg.append(b);
     });
-    r1.append(seg);
-    var r2 = h("div", "cdk-set-r");
-    r2.append(h("span", "", tx.size));
+    line(tx.theme, seg);
     var st = h("span", "cdk-step");
     var mi = h("button", "", "A−");
-    var val = h("b", "", String(FS[fsIndex]));
     var pl = h("button", "", "A+");
     mi.type = pl.type = "button";
     mi.addEventListener("click", function () {
@@ -440,9 +448,29 @@ export function codekShell(o) {
     pl.addEventListener("click", function () {
       setFs(fsIndex + 1);
     });
-    st.append(mi, val, pl);
-    r2.append(st);
-    set.append(r1, r2);
+    st.append(mi, h("b", "", String(FS[fsIndex])), pl);
+    line(tx.size, st);
+    [["pairs", tx.pairs], ["lint", tx.lint]].forEach(function (f) {
+      var sw = h("button", "cdk-sw" + (flag(f[0]) ? " is-on" : ""));
+      sw.type = "button";
+      sw.setAttribute("role", "switch");
+      sw.setAttribute("aria-checked", flag(f[0]) ? "true" : "false");
+      sw.setAttribute("aria-label", f[1]);
+      sw.addEventListener("click", function () {
+        set[f[0]] = !flag(f[0]);
+        write(LS_SET, set);
+        applyCore();
+        paintSet();
+      });
+      line(f[1], sw);
+    });
+  }
+  function applyCore() {
+    shell.setAttribute("data-ext-lint", flag("lint") ? "on" : "off");
+    metas.forEach(function (m) {
+      if (flag("pairs")) delete m.ta.dataset.noPairs;
+      else m.ta.dataset.noPairs = "1";
+    });
   }
   function setFs(i) {
     fsIndex = Math.max(0, Math.min(FS.length - 1, i));
@@ -457,20 +485,22 @@ export function codekShell(o) {
     if (alive()) paintSet();
   });
 
-  function togglePanel(toSettings) {
-    var open = !panel.hidden;
-    if (open && !toSettings && shell.getAttribute("data-panel") !== "set") {
-      panel.hidden = true;
-    } else if (open && toSettings && shell.getAttribute("data-panel") === "set") {
-      panel.hidden = true;
-    } else {
-      panel.hidden = false;
-      shell.setAttribute("data-panel", toSettings ? "set" : "ext");
-      if (toSettings) setH.scrollIntoView({ block: "nearest" });
-    }
-    extBtn.classList.toggle("is-on", !panel.hidden && !toSettings);
-    setBtn.classList.toggle("is-on", !panel.hidden && toSettings);
+  function openPanel(toSettings) {
+    panel.hidden = false;
+    shell.setAttribute("data-panel", toSettings ? "set" : "ext");
+    extBtn.classList.toggle("is-on", !toSettings);
+    setBtn.classList.toggle("is-on", !!toSettings);
+    if (toSettings) setH.scrollIntoView({ block: "nearest" });
     window.requestAnimationFrame(drawMarks);
+  }
+  function togglePanel(toSettings) {
+    var mode = shell.getAttribute("data-panel");
+    if (!panel.hidden && (mode === "set") === !!toSettings) {
+      panel.hidden = true;
+      extBtn.classList.remove("is-on");
+      setBtn.classList.remove("is-on");
+      window.requestAnimationFrame(drawMarks);
+    } else openPanel(toSettings);
   }
   // phones: the activity bar goes away, the header gets one button for the panel
   var hb = h("button", "cdk-ib cdk-extbtn");
@@ -493,7 +523,6 @@ export function codekShell(o) {
   var sLang = h("span", "cdk-schip");
   var sPos = h("span");
   var sSp = h("span");
-  var sEnc = h("span", "", "UTF-8");
   var sR = h("span", "cdk-status-r");
   var sErr = h("span", "cdk-s-err");
   var sExt = h("button", "cdk-schip is-btn");
@@ -501,66 +530,69 @@ export function codekShell(o) {
   sExt.addEventListener("click", function () {
     togglePanel(false);
   });
-  var sAuto = h("span", "", tx.auto);
-  sR.append(sExt, sErr, sAuto);
-  status.append(sLang, sPos, sSp, sEnc, sR);
-
+  sR.append(sExt, sErr, h("span", "", tx.auto));
+  status.append(sLang, sPos, sSp, h("span", "", "UTF-8"), sR);
   shell.append(o.header, body, status);
 
   function paintStatus() {
     if (!alive()) return;
-    var c = cur();
+    var n = Object.keys(inst).filter(function (k) {
+      return inst[k].on !== false;
+    }).length;
     sExt.textContent = "";
-    sExt.append(icon("puzzle", 12), document.createTextNode(" " + tx.nExt.replace("{n}", String(count()))));
+    sExt.append(icon("puzzle", 12), document.createTextNode(" " + tx.nExt.replace("{n}", String(n))));
+    var c = cur();
     if (!c) return;
     var l = c.lang || "html";
     sLang.textContent = LANGN[l] || String(l).toUpperCase();
-    var v = c.ta.value;
-    var p = c.ta.selectionStart;
-    var lc = lineCol(v, p);
+    var lc = lineCol(c.ta.value, c.ta.selectionStart);
     sPos.textContent = "Ln " + (lc.ln + 1) + ", Col " + (lc.col + 1);
     sSp.textContent = tx.spaces + " : " + (l === "python" ? 4 : 2);
-    var n = o.win.win.querySelectorAll(".pg-ln-err").length;
-    sErr.textContent = n ? tx.errs.replace("{n}", String(n)) : tx.errs0;
-    sErr.className = "cdk-s-err" + (n ? " is-bad" : "");
+    var e = o.win.win.querySelectorAll(".pg-ln-err").length;
+    sErr.textContent = e ? tx.errs.replace("{n}", String(e)) : tx.errs0;
+    sErr.className = "cdk-s-err" + (e ? " is-bad" : "");
+  }
+  var tmr = 0;
+  function paintStatusSoon() {
+    window.clearTimeout(tmr);
+    tmr = window.setTimeout(paintStatus, 80);
   }
 
   // ---- marks drawn over the text (matching brackets, search results): the coordinates of a monospace text
-  var marksOf = null;
   function metrics(ta) {
     var cs = window.getComputedStyle(ta);
     var cv = metrics.cv || (metrics.cv = document.createElement("canvas").getContext("2d"));
     cv.font = cs.fontStyle + " " + cs.fontWeight + " " + cs.fontSize + " " + cs.fontFamily;
-    var ts = parseInt(cs.tabSize, 10) || 4;
-    return { cw: cv.measureText("M").width, lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.55, pl: parseFloat(cs.paddingLeft) || 0, pt: parseFloat(cs.paddingTop) || 0, tab: ts };
+    return { cw: cv.measureText("M").width, lh: parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.55, pl: parseFloat(cs.paddingLeft) || 0, pt: parseFloat(cs.paddingTop) || 0, tab: parseInt(cs.tabSize, 10) || 4 };
   }
-  function layerOf(ta) {
-    var l = ta.parentNode.querySelector(".cdk-marks");
-    if (!l) {
-      l = h("div", "cdk-marks");
-      l.setAttribute("aria-hidden", "true");
-      ta.parentNode.append(l);
-    }
-    return l;
-  }
-  var wanted = { bm: [], fm: [] };
   function drawMarks() {
     var c = cur();
-    if (!c) return;
+    if (!c || !alive()) return;
     var ta = c.ta;
-    var layer = layerOf(ta);
+    var layer = ta.parentNode.querySelector(".cdk-marks");
+    var all = [];
+    Object.keys(marksData).forEach(function (k) {
+      all = all.concat(marksData[k]);
+    });
+    if (!all.length) {
+      if (layer) layer.textContent = "";
+      return;
+    }
+    if (!layer) {
+      layer = h("div", "cdk-marks");
+      layer.setAttribute("aria-hidden", "true");
+      ta.parentNode.append(layer);
+    }
     layer.textContent = "";
     var v = ta.value;
     var m = metrics(ta);
-    var all = wanted.fm.concat(wanted.bm);
     all.forEach(function (r) {
       var a = lineCol(v, r.a);
       var lineEnd = v.indexOf("\n", r.a);
       if (lineEnd < 0) lineEnd = v.length;
-      var lineText = v.slice(a.lineStart, Math.min(lineEnd, r.b));
-      var x0 = visualCol(v.slice(a.lineStart, lineEnd), r.a - a.lineStart, m.tab);
-      var x1 = visualCol(v.slice(a.lineStart, lineEnd), Math.min(r.b, lineEnd) - a.lineStart, m.tab);
-      if (!lineText && x1 === x0) return;
+      var line = v.slice(a.lineStart, lineEnd);
+      var x0 = visualCol(line, r.a - a.lineStart, m.tab);
+      var x1 = visualCol(line, Math.min(r.b, lineEnd) - a.lineStart, m.tab);
       var e = h("i", "cdk-mk " + r.cls);
       e.style.left = m.pl + x0 * m.cw - ta.scrollLeft + "px";
       e.style.top = m.pt + a.ln * m.lh - ta.scrollTop + "px";
@@ -569,399 +601,47 @@ export function codekShell(o) {
       layer.append(e);
     });
   }
-  function bracketMarks() {
-    wanted.bm = [];
-    var c = cur();
-    if (!c || !on("match") || c.ta.selectionStart !== c.ta.selectionEnd) return;
-    var v = c.ta.value;
-    var p = c.ta.selectionStart;
-    var idx = -1;
-    var ch = "";
-    if (p > 0 && (PAIR[v.charAt(p - 1)] || BACK[v.charAt(p - 1)])) {
-      idx = p - 1;
-    } else if (PAIR[v.charAt(p)] || BACK[v.charAt(p)]) {
-      idx = p;
-    }
-    if (idx < 0) return;
-    ch = v.charAt(idx);
-    var dir = PAIR[ch] ? 1 : -1;
-    var want = PAIR[ch] || BACK[ch];
-    var depth = 0;
-    for (var k = idx, n = 0; k >= 0 && k < v.length && n < 20000; k += dir, n++) {
-      var t = v.charAt(k);
-      if (t === ch) depth++;
-      else if (t === want) {
-        depth--;
-        if (depth === 0) {
-          wanted.bm = [
-            { a: idx, b: idx + 1, cls: "bm" },
-            { a: k, b: k + 1, cls: "bm" },
-          ];
-          return;
-        }
-      }
-    }
-  }
-  function refreshMarks() {
-    bracketMarks();
-    drawMarks();
-  }
 
-  // ---- completion popup
-  var pop = null;
-  function closePop() {
-    if (pop && pop.el.parentNode) pop.el.remove();
-    pop = null;
-  }
-  function popOpen() {
-    return !!pop;
-  }
-  function suggest(meta) {
-    var ta = meta.ta;
-    if (!on("complete") || ta.selectionStart !== ta.selectionEnd) return closePop();
-    var v = ta.value;
-    var p = ta.selectionStart;
-    var before = v.slice(0, p);
-    var mm = /[$A-Za-z_][\w-]*$/.exec(before);
-    if (!mm || mm[0].length < 2) return closePop();
-    var word = mm[0];
-    var lg = meta.lang();
-    var all = wordsFor(lg, v.slice(0, p - word.length) + v.slice(p), before);
-    var lw = word.toLowerCase();
-    var res = all
-      .filter(function (w) {
-        return w.length > word.length && w.toLowerCase().indexOf(lw) === 0;
-      })
-      .slice(0, 7);
-    if (!res.length) return closePop();
-    closePop();
-    var el = h("div", "cdk-pop");
-    el.setAttribute("role", "listbox");
-    pop = { el: el, items: res, i: 0, from: p - word.length, to: p, ta: ta };
-    res.forEach(function (w, i) {
-      var it = h("div", "cdk-pop-i" + (i === 0 ? " is-on" : ""));
-      it.setAttribute("role", "option");
-      var b = h("b");
-      b.append(h("span", "", w.slice(0, word.length)), document.createTextNode(w.slice(word.length)));
-      it.append(b);
-      it.addEventListener("mousedown", function (e) {
-        e.preventDefault();
-        pop.i = i;
-        acceptPop();
-      });
-      el.append(it);
-    });
-    var m = metrics(ta);
-    var a = lineCol(v, p - word.length);
-    var lineEnd = v.indexOf("\n", a.lineStart);
-    var vc = visualCol(v.slice(a.lineStart, lineEnd < 0 ? v.length : lineEnd), p - word.length - a.lineStart, m.tab);
-    ta.parentNode.append(el);
-    var x = m.pl + vc * m.cw - ta.scrollLeft;
-    var y = m.pt + (a.ln + 1) * m.lh - ta.scrollTop + 2;
-    var maxX = ta.parentNode.clientWidth - el.offsetWidth - 8;
-    el.style.left = Math.max(4, Math.min(x, maxX)) + "px";
-    el.style.top = y + "px";
-  }
-  function movePop(d) {
-    if (!pop) return;
-    var kids = pop.el.children;
-    kids[pop.i].classList.remove("is-on");
-    pop.i = (pop.i + d + pop.items.length) % pop.items.length;
-    kids[pop.i].classList.add("is-on");
-  }
-  function acceptPop() {
-    if (!pop) return;
-    var w = pop.items[pop.i];
-    var ta = pop.ta;
-    var from = pop.from;
-    var to = pop.to;
-    closePop();
-    put(ta, from, to, w);
-  }
-
-  // ---- snippets (Tab after an abbreviation)
-  function expand(meta) {
-    var ta = meta.ta;
-    if (!on("snippets") || ta.selectionStart !== ta.selectionEnd) return false;
-    var v = ta.value;
-    var p = ta.selectionStart;
-    var lc = lineCol(v, p);
-    var lineBefore = v.slice(lc.lineStart, p);
-    var indent = /^[ \t]*/.exec(lineBefore)[0];
-    var tm = /[^\s]+$/.exec(lineBefore);
-    if (!tm) return false;
-    var tok = tm[0];
-    if (tok.length === lineBefore.length - indent.length || /\s$/.test(lineBefore.slice(0, lineBefore.length - tok.length)) || true) {
-      /* a token at the start of a word */
-    }
-    var lg = meta.lang();
-    var out = null;
-    if (lg === "html" || lg === "htmlsrc") {
-      if (/[<]|>$/.test(tok) || /^[>+]/.test(tok)) return false;
-      if (tok === "!" ) out = '<!doctype html>\n<html lang="fr">\n<head>\n  <meta charset="utf-8">\n  <title>$0</title>\n</head>\n<body>\n  \n</body>\n</html>';
-      else if (tok === "link:css") out = '<link rel="stylesheet" href="$0">';
-      else if (tok === "script:src") out = '<script src="$0"></script>';
-      else if (/^[A-Za-z][\w-]*$/.test(tok) && W.tags.indexOf(tok) < 0) return false;
-      else out = emmet(tok);
-    } else {
-      var t = SN[lg] && SN[lg][tok];
-      if (t == null && lg === "htmlsrc") t = null;
-      out = t == null ? null : t;
-    }
-    if (out == null) return false;
-    var text = out.replace(/\n/g, "\n" + indent);
-    var at = text.indexOf("$0");
-    var clean = text.replace("$0", "");
-    var from = p - tok.length;
-    put(ta, from, p, clean);
-    var caret = from + (at < 0 ? clean.length : at);
-    ta.setSelectionRange(caret, caret);
-    return true;
-  }
-
-  // ---- find and replace
-  var fb = h("div", "cdk-find");
-  fb.hidden = true;
-  var fIn = h("input", "cdk-find-in");
-  fIn.type = "text";
-  fIn.placeholder = tx.findPh;
-  fIn.setAttribute("aria-label", tx.findPh);
-  var rIn = h("input", "cdk-find-in");
-  rIn.type = "text";
-  rIn.placeholder = tx.replPh;
-  rIn.setAttribute("aria-label", tx.replPh);
-  var fCount = h("span", "cdk-find-n");
-  function fbtn(txt, title, fn, ic) {
-    var b = h("button", "cdk-find-b", ic ? "" : txt);
-    b.type = "button";
-    b.title = title;
-    b.setAttribute("aria-label", title);
-    if (ic) b.append(icon(ic, 14));
-    b.addEventListener("click", fn);
-    return b;
-  }
-  var fCase = fbtn("Aa", "Aa", function () {
-    fCase.classList.toggle("is-on");
-    findAll(true);
-  });
-  var row1 = h("div", "cdk-find-r");
-  row1.append(fIn, fCount, fCase, fbtn("", tx.prev, function () { step(-1); }, "up"), fbtn("", tx.next, function () { step(1); }, "down"), fbtn("", tx.close, closeFind, "x"));
-  var row2 = h("div", "cdk-find-r");
-  row2.append(rIn, fbtn(tx.repl, tx.repl, replaceOne), fbtn(tx.replAll, tx.replAll, replaceAll));
-  fb.append(row1, row2);
-  o.win.win.append(fb);
-  var hits = [];
-  var hitI = -1;
-  function findAll(jump) {
-    var c = cur();
-    hits = [];
-    hitI = -1;
-    wanted.fm = [];
-    var q = fIn.value;
-    if (c && q) {
-      var v = c.ta.value;
-      var cs = fCase.classList.contains("is-on");
-      var hay = cs ? v : v.toLowerCase();
-      var nd = cs ? q : q.toLowerCase();
-      for (var k = hay.indexOf(nd); k !== -1 && hits.length < 500; k = hay.indexOf(nd, k + Math.max(1, nd.length))) hits.push(k);
-      if (hits.length) {
-        var p = c.ta.selectionStart;
-        hitI = 0;
-        for (var j = 0; j < hits.length; j++)
-          if (hits[j] >= p) {
-            hitI = j;
-            break;
-          }
-      }
-    }
-    paintHits(jump);
-  }
-  function paintHits(jump) {
-    var c = cur();
-    var q = fIn.value;
-    wanted.fm = hits.map(function (a, i) {
-      return { a: a, b: a + q.length, cls: "fm" + (i === hitI ? " is-on" : "") };
-    });
-    fCount.textContent = !q ? "" : hits.length ? hitI + 1 + "/" + hits.length : tx.none;
-    fCount.className = "cdk-find-n" + (q && !hits.length ? " is-bad" : "");
-    if (jump && c && hitI >= 0) reveal(c.ta, hits[hitI], hits[hitI] + q.length);
-    drawMarks();
-  }
-  function reveal(ta, a, b) {
-    var m = metrics(ta);
-    var l = lineCol(ta.value, a).ln;
-    var y = m.pt + l * m.lh;
-    if (y < ta.scrollTop + m.lh || y > ta.scrollTop + ta.clientHeight - m.lh * 3) ta.scrollTop = Math.max(0, y - ta.clientHeight / 3);
-    ta.setSelectionRange(a, b);
-  }
-  function step(d) {
-    if (!hits.length) return findAll(true);
-    hitI = (hitI + d + hits.length) % hits.length;
-    paintHits(true);
-  }
-  function replaceOne() {
-    var c = cur();
-    if (!c || hitI < 0) return;
-    var q = fIn.value;
-    var a = hits[hitI];
-    put(c.ta, a, a + q.length, rIn.value);
-    findAll(true);
-  }
-  function replaceAll() {
-    var c = cur();
-    var q = fIn.value;
-    if (!c || !q || !hits.length) return;
-    var v = c.ta.value;
-    var out = "";
-    var last = 0;
-    hits.forEach(function (a) {
-      out += v.slice(last, a) + rIn.value;
-      last = a + q.length;
-    });
-    out += v.slice(last);
-    put(c.ta, 0, v.length, out);
-    findAll(false);
-  }
-  function openFind(withReplace) {
-    if (!on("find")) return;
-    var c = cur();
-    fb.hidden = false;
-    var s = c && c.ta.selectionStart !== c.ta.selectionEnd ? c.ta.value.slice(c.ta.selectionStart, c.ta.selectionEnd) : "";
-    if (s && s.indexOf("\n") < 0) fIn.value = s;
-    findAll(true);
-    (withReplace ? rIn : fIn).focus();
-    (withReplace ? rIn : fIn).select();
-  }
-  function closeFind() {
-    fb.hidden = true;
-    wanted.fm = [];
-    hits = [];
-    drawMarks();
-    var c = cur();
-    if (c) c.ta.focus();
-  }
-  fIn.addEventListener("input", function () {
-    findAll(true);
-  });
-  fb.addEventListener("keydown", function (e) {
-    if (e.key === "Escape") {
-      e.preventDefault();
-      e.stopPropagation();
-      closeFind();
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      if (e.target === rIn) replaceOne();
-      else step(e.shiftKey ? -1 : 1);
-    }
-  });
-
-  // ---- the fields
+  // ---- the fields (one textarea per file)
   function attach(ta, getLang) {
     var meta = { ta: ta, lang: getLang };
     metas.push(meta);
-    ta.addEventListener(
-      "keydown",
-      function (e) {
-        if ((e.ctrlKey || e.metaKey) && !e.shiftKey && !e.altKey) {
-          var k = e.key.toLowerCase();
-          if (k === "f" && on("find")) {
-            e.preventDefault();
-            openFind(false);
-            return;
-          }
-          if (k === "h" && on("find")) {
-            e.preventDefault();
-            openFind(true);
-            return;
-          }
-        }
-        if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
-        if (popOpen()) {
-          if (e.key === "ArrowDown" || e.key === "ArrowUp") {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            movePop(e.key === "ArrowDown" ? 1 : -1);
-            return;
-          }
-          if (e.key === "Enter" || e.key === "Tab") {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            acceptPop();
-            return;
-          }
-          if (e.key === "Escape") {
-            e.preventDefault();
-            e.stopImmediatePropagation();
-            closePop();
-            return;
-          }
-        }
-        if (e.key === "Tab" && !e.shiftKey && expand(meta)) {
-          e.preventDefault();
-          e.stopImmediatePropagation();
-        }
-      },
-      true
-    );
-    ta.addEventListener("input", function () {
-      suggest(meta);
-      paintStatusSoon();
-      if (!fb.hidden) findAll(false);
-      refreshMarks();
+    hooks.forEach(function (item) {
+      item.ds.set(meta, item.make(meta));
     });
-    ta.addEventListener("scroll", function () {
-      closePop();
+    ta.addEventListener("input", function () {
+      paintStatusSoon();
       drawMarks();
     });
-    ta.addEventListener("blur", function () {
-      window.setTimeout(closePop, 120);
-    });
-    ta.addEventListener("click", function () {
-      closePop();
-    });
-    applyPairs(meta);
-  }
-  function applyPairs(meta) {
-    if (on("pairs")) delete meta.ta.dataset.noPairs;
-    else meta.ta.dataset.noPairs = "1";
-  }
-  var tmr = 0;
-  function paintStatusSoon() {
-    window.clearTimeout(tmr);
-    tmr = window.setTimeout(paintStatus, 80);
+    ta.addEventListener("scroll", drawMarks);
+    if (!flag("pairs")) ta.dataset.noPairs = "1";
   }
   document.addEventListener("selectionchange", function () {
     if (!alive()) return;
     var c = cur();
-    if (c && document.activeElement === c.ta) {
-      paintStatusSoon();
-      refreshMarks();
-    }
+    if (c && document.activeElement === c.ta) paintStatusSoon();
   });
   o.win.win.addEventListener("click", function () {
     window.setTimeout(function () {
       paintStatus();
-      if (!fb.hidden) findAll(false);
-      refreshMarks();
+      drawMarks();
     }, 30);
   });
   window.setInterval(function () {
-    if (!alive()) return;
-    paintStatus();
+    if (alive()) paintStatus();
   }, 1200);
-
-  function applyAll() {
-    shell.setAttribute("data-ext-lint", on("lint") ? "on" : "off");
-    metas.forEach(applyPairs);
-    if (!on("complete")) closePop();
-    if (!on("find") && !fb.hidden) closeFind();
-    refreshMarks();
-    paintStatus();
-  }
 
   shell.style.setProperty("--cdk-fs", FS[fsIndex] + "px");
   paintList();
   paintSet();
   paintStatus();
+  // the installed extensions load when the window is open
+  Object.keys(inst).forEach(function (id) {
+    if (!DEFS.some(function (d) { return d.id === id; })) {
+      delete inst[id];
+      return;
+    }
+    activate(id).then(paintStatus, function () {});
+  });
   return { el: shell, attach: attach, refresh: paintStatus };
 }
