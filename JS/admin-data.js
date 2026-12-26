@@ -1473,6 +1473,7 @@ export function initDataAdmin(ctx) {
             label: r.ex.label,
             lang: r.ex.lang,
             viz: r.ex.viz,
+            oneBox: r.ex.oneBox === true ? true : undefined,
             think: r.ex.think,
             statement: r.ex.statement,
             hints: r.ex.hints,
