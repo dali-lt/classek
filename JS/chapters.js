@@ -18,8 +18,8 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { openCodek, restoreCodek } from "../tools/codek.js?v=4";
-import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=3";
+import { openCodek, restoreCodek } from "../tools/codek.js?v=5";
+import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=4";
 
 var STR = {
   fr: {
@@ -3838,7 +3838,7 @@ function codeEditor(ta, web, pairs) {
       editText(ta, "\n" + indent + (OPENER.test(before) ? INDENT : ""));
       return;
     }
-    if ((web || pairs) && s === ta.selectionEnd) {
+    if ((web || pairs) && s === ta.selectionEnd && !ta.dataset.noPairs) {
       var nx = v.charAt(s);
       if (nx === e.key && (e.key === '"' || e.key === ")" || e.key === "]" || e.key === "}")) {
         e.preventDefault(); // typing the closing mark that is already there just steps over it
