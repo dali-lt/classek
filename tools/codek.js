@@ -7,7 +7,7 @@
    this file only adds the projects, the home page, the header and the launcher. What it needs from the page is given in `host`:
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
-import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=3";
+import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=4";
 import { openDesigner } from "../JS/designer.js?v=3";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";

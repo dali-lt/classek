@@ -1,6 +1,7 @@
 /* CODEK core: the code windows, the editor, the live preview and the playground (moved out of chapters.js, same behaviour).
    Everything it needs from the page (language, answers, saving...) comes through the host object given to bindHost(). */
 
+import { codekShell } from "./codek-ext.js?v=1";
 import { kindForCode, algoTitle, openAlgoViz } from "../JS/algoviz.js?v=70";
 import { lintWeb } from "../JS/weblint.js?v=2";
 import { loadSql, createEngine } from "../JS/webdb.js?v=3";
@@ -1103,6 +1104,7 @@ export function openPlayground(opts) {
   ov.setAttribute("aria-modal", "true");
   var card = H.el("div", "pg-modal-card");
   var multi = Array.isArray(opts.files);
+  var shellRef = null; // CODEK: the one window (header, code, result, status bar) and its extensions
   function newField(value) {
     var f = H.el("textarea", "ex-answer");
     f.value = value || "";
@@ -1410,6 +1412,10 @@ export function openPlayground(opts) {
           var nf = { id: evt.id, name: evt.path, lang: langOfName(evt.path), ta: newField("") };
           wire(nf);
           win.addFile(nf, false);
+          if (shellRef)
+            shellRef.attach(nf.ta, function () {
+              return nf.lang;
+            });
         } else if (evt.t === "del") {
           evt.ids.forEach(function (id) {
             var f = pfileById(id);
@@ -1470,7 +1476,28 @@ export function openPlayground(opts) {
     var slot = opts.headerEl.querySelector("[data-cdk-x]");
     if (slot) slot.replaceWith(x);
     else opts.headerEl.append(x);
-    ov.append(opts.headerEl, card);
+    shellRef = codekShell({
+      header: opts.headerEl,
+      card: card,
+      win: win,
+      x: x,
+      lang: H.ctx && H.ctx.getLang ? H.ctx.getLang() : "fr",
+      theme: {
+        get: codeThemeGet,
+        set: function (v) {
+          try {
+            window.localStorage.setItem("cl.codeTheme", v);
+          } catch (e) {}
+          codeThemeApply(v);
+        },
+      },
+    });
+    pfiles.forEach(function (f) {
+      shellRef.attach(f.ta, function () {
+        return f.lang || (opts.py ? "python" : "html");
+      });
+    });
+    ov.append(shellRef.el);
   } else ov.append(card, x);
   document.body.append(ov);
   document.body.style.overflow = "hidden";
