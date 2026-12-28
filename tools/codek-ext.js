@@ -28,8 +28,9 @@ var TX = {
     light: "Clair",
     dark: "Sombre",
     size: "Taille du texte",
-    pairs: "Fermeture automatique",
-    lint: "Vérification en direct",
+    autosave: "Sauvegarde automatique",
+    themeBtn: "Changer le thème (clair / sombre)",
+    manual: "Sauvegarde manuelle",
     files: "Fichiers",
     find: "Rechercher",
     extBtn: "Extensions",
@@ -63,8 +64,9 @@ var TX = {
     light: "فاتح",
     dark: "داكن",
     size: "حجم الخط",
-    pairs: "الإغلاق التلقائي",
-    lint: "الفحص المباشر",
+    autosave: "الحفظ التلقائي",
+    themeBtn: "بدّل المظهر (فاتح / داكن)",
+    manual: "حفظ يدوي",
     files: "الملفات",
     find: "بحث",
     extBtn: "الإضافات",
@@ -99,6 +101,9 @@ var IC = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3"/>',
   puzzle: '<path d="M10 3h4v3a2 2 0 1 0 4 0h3v5h-3a2 2 0 1 0 0 4h3v5h-5v-3a2 2 0 1 0-4 0v3H4v-5h3a2 2 0 1 0 0-4H4V3h6z" transform="translate(1.2 1.2) scale(.9)"/>',
   gear: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M4.2 4.2l2.1 2.1M17.7 17.7l2.1 2.1M2 12h3M19 12h3M4.2 19.8l2.1-2.1M17.7 6.3l2.1-2.1"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+  moon: '<path d="M20 14.5A8 8 0 0 1 9.5 4a8 8 0 1 0 10.5 10.5z"/>',
+  cog: '<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.9-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.9.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.9 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.9l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.9.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.9-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.9V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/>',
   brackets: '<path d="M8 4H6a2 2 0 0 0-2 2v3a2 2 0 0 1-2 2 2 2 0 0 1 2 2v3a2 2 0 0 0 2 2h2M16 4h2a2 2 0 0 1 2 2v3a2 2 0 0 0 2 2 2 2 0 0 0-2 2v3a2 2 0 0 1-2 2h-2"/>',
   snippet: '<path d="m8 8-4 4 4 4M16 8l4 4-4 4M13.5 5l-3 14"/>',
   list: '<path d="M4 6h16M4 12h10M4 18h13"/>',
@@ -191,7 +196,7 @@ export function codekShell(o) {
     }
   }
   function flag(id) {
-    return set[id] !== false;
+    return id === "autosave" ? set.autosave !== false : true; // closing pairs and live check are always on
   }
   function cur() {
     var c = o.win.current ? o.win.current() : null;
@@ -200,7 +205,6 @@ export function codekShell(o) {
   function alive() {
     return document.body.contains(shell);
   }
-  shell.setAttribute("data-ext-lint", flag("lint") ? "on" : "off");
 
   // ---- what an extension can use
   var marksData = {};
@@ -340,8 +344,16 @@ export function codekShell(o) {
     togglePanel(false);
   });
   act.append(h("span", "cdk-ab-sp"));
-  var setBtn = actBtn("gear", tx.setBtn, function () {
-    togglePanel(true);
+  var themeBtn = actBtn("sun", tx.themeBtn, function () {
+    o.theme.set(o.theme.get() === "dark" ? "light" : "dark");
+  });
+  function paintTheme() {
+    themeBtn.textContent = "";
+    themeBtn.append(icon(o.theme.get() === "dark" ? "sun" : "moon", 20));
+  }
+  paintTheme();
+  var setBtn = actBtn("cog", tx.setBtn, function () {
+    togglePop();
   });
 
   var panel = h("aside", "cdk-side");
@@ -352,10 +364,9 @@ export function codekShell(o) {
   sr.type = "search";
   sr.placeholder = tx.searchExt;
   var list = h("div", "cdk-ext-list");
-  var setH = h("div", "cdk-side-h cdk-side-h2");
-  setH.append(h("b", "", tx.settings.toUpperCase()));
-  var setBox = h("div", "cdk-set");
-  panel.append(ph, sr, list, setH, setBox);
+  var setBox = h("div", "cdk-set cdk-pop");
+  setBox.hidden = true;
+  panel.append(ph, sr, list);
 
   function row(d, isInst) {
     var t = d[lang];
@@ -428,16 +439,6 @@ export function codekShell(o) {
       r.append(h("span", "", label), ctl);
       setBox.append(r);
     }
-    var seg = h("span", "cdk-seg");
-    ["light", "dark"].forEach(function (v) {
-      var b = h("button", o.theme.get() === v ? "is-on" : "", tx[v]);
-      b.type = "button";
-      b.addEventListener("click", function () {
-        o.theme.set(v);
-      });
-      seg.append(b);
-    });
-    line(tx.theme, seg);
     var st = h("span", "cdk-step");
     var mi = h("button", "", "A−");
     var pl = h("button", "", "A+");
@@ -450,47 +451,59 @@ export function codekShell(o) {
     });
     st.append(mi, h("b", "", String(FS[fsIndex])), pl);
     line(tx.size, st);
-    [["pairs", tx.pairs], ["lint", tx.lint]].forEach(function (f) {
-      var sw = h("button", "cdk-sw" + (flag(f[0]) ? " is-on" : ""));
-      sw.type = "button";
-      sw.setAttribute("role", "switch");
-      sw.setAttribute("aria-checked", flag(f[0]) ? "true" : "false");
-      sw.setAttribute("aria-label", f[1]);
-      sw.addEventListener("click", function () {
-        set[f[0]] = !flag(f[0]);
-        write(LS_SET, set);
-        applyCore();
-        paintSet();
-      });
-      line(f[1], sw);
+    var sw = h("button", "cdk-sw" + (flag("autosave") ? " is-on" : ""));
+    sw.type = "button";
+    sw.setAttribute("role", "switch");
+    sw.setAttribute("aria-checked", flag("autosave") ? "true" : "false");
+    sw.setAttribute("aria-label", tx.autosave);
+    sw.addEventListener("click", function () {
+      set.autosave = !flag("autosave");
+      write(LS_SET, set);
+      paintSet();
+      paintAuto();
+      window.dispatchEvent(new CustomEvent("cl-codek-autosave"));
     });
+    line(tx.autosave, sw);
   }
-  function applyCore() {
-    shell.setAttribute("data-ext-lint", flag("lint") ? "on" : "off");
-    metas.forEach(function (m) {
-      if (flag("pairs")) delete m.ta.dataset.noPairs;
-      else m.ta.dataset.noPairs = "1";
-    });
+  function paintAuto() {
+    if (sAuto) sAuto.textContent = flag("autosave") ? tx.auto : tx.manual;
   }
+  function togglePop(force) {
+    var on = typeof force === "boolean" ? force : setBox.hidden;
+    setBox.hidden = !on;
+    setBtn.classList.toggle("is-on", on);
+    if (on) paintSet();
+  }
+  document.addEventListener("mousedown", function (e) {
+    if (!setBox.hidden && alive() && !setBox.contains(e.target) && !setBtn.contains(e.target)) togglePop(false);
+  });
+  window.addEventListener(
+    "keydown",
+    function (e) {
+      if (e.key === "Escape" && alive() && !setBox.hidden) {
+        e.stopPropagation();
+        togglePop(false);
+      }
+    },
+    true
+  );
   function setFs(i) {
     fsIndex = Math.max(0, Math.min(FS.length - 1, i));
     try {
       window.localStorage.setItem(LS_FS, String(FS[fsIndex]));
     } catch (e) {}
     shell.style.setProperty("--cdk-fs", FS[fsIndex] + "px");
-    paintSet();
+    if (!setBox.hidden) paintSet();
     window.requestAnimationFrame(drawMarks);
   }
   window.addEventListener("cl-codetheme", function () {
-    if (alive()) paintSet();
+    if (alive()) paintTheme();
   });
 
   function openPanel(toSettings) {
     panel.hidden = false;
     shell.setAttribute("data-panel", toSettings ? "set" : "ext");
     extBtn.classList.toggle("is-on", !toSettings);
-    setBtn.classList.toggle("is-on", !!toSettings);
-    if (toSettings) setH.scrollIntoView({ block: "nearest" });
     window.requestAnimationFrame(drawMarks);
   }
   function togglePanel(toSettings) {
@@ -498,7 +511,6 @@ export function codekShell(o) {
     if (!panel.hidden && (mode === "set") === !!toSettings) {
       panel.hidden = true;
       extBtn.classList.remove("is-on");
-      setBtn.classList.remove("is-on");
       window.requestAnimationFrame(drawMarks);
     } else openPanel(toSettings);
   }
@@ -530,9 +542,11 @@ export function codekShell(o) {
   sExt.addEventListener("click", function () {
     togglePanel(false);
   });
-  sR.append(sExt, sErr, h("span", "", tx.auto));
+  var sAuto = h("span", "", "");
+  sR.append(sExt, sErr, sAuto);
+  paintAuto();
   status.append(sLang, sPos, sSp, h("span", "", "UTF-8"), sR);
-  shell.append(o.header, body, status);
+  shell.append(o.header, body, status, setBox);
 
   function paintStatus() {
     if (!alive()) return;
@@ -614,7 +628,6 @@ export function codekShell(o) {
       drawMarks();
     });
     ta.addEventListener("scroll", drawMarks);
-    if (!flag("pairs")) ta.dataset.noPairs = "1";
   }
   document.addEventListener("selectionchange", function () {
     if (!alive()) return;

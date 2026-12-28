@@ -316,3 +316,14 @@ html[data-code="dark"] .cdk-link:hover { color: #9cc2ff; border-color: #2a4fa8; 
 html[data-code="dark"] .cdk-link b { color: #aee37b; }
 @media (max-width: 1100px) { .cdk-link span { display: none; } .cdk-link { padding: 0 9px; } }
 @media (max-width: 760px) { .cdk-link { display: none; } }
+
+/* settings popover (gear) + theme button; the theme moon of the old tab bar is replaced by the activity-bar button */
+.cdk-set.cdk-pop { position: absolute; z-index: 8; inset-inline-start: 62px; bottom: 40px; width: 270px; padding: 14px; gap: 14px; border-radius: 18px; background: var(--color-surface, #fff); color: var(--color-text, #01092d); border: 1.5px solid var(--color-border, #dbe5f6); box-shadow: 0 18px 40px -16px rgba(1, 9, 45, 0.55); }
+.cdk-set.cdk-pop[hidden] { display: none; }
+.cdk-shell .pg-bar .code-theme { display: none; }
+.cdk-shell .cdk-ab-sp + .cdk-ab { margin-top: 0; }
+@media (max-width: 760px) { .cdk-shell .pg-bar .code-theme { display: inline-flex; } .cdk-set.cdk-pop { inset-inline-start: 12px; } }
+.cdk-saved.is-dirty { cursor: pointer; background: #fff3d6; color: #8a5a00; }
+.cdk-saved.is-dirty:hover { background: #ffe9b3; }
+html[data-code="dark"] .cdk-shell .cdk-saved.is-dirty { background: #3a2c08; color: #ffd37a; }
+.cdk-set.cdk-pop { font-family: "Space Grotesk", system-ui, sans-serif; }
