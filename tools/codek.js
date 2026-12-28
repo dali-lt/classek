@@ -7,7 +7,7 @@
    this file only adds the projects, the home page, the header and the launcher. What it needs from the page is given in `host`:
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
-import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=5";
+import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=6";
 import { openDesigner } from "../JS/designer.js?v=3";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";
@@ -41,6 +41,8 @@ var TX = {
     back: "Retour à CLASSEK",
     saved: "Enregistré",
     unsaved: "Non enregistré",
+    dirty: "Enregistrer",
+    askSave: "Enregistrer les modifications avant de fermer ?",
     run: "Lancer",
     result: "Résultat",
     showResult: "Afficher le résultat",
@@ -81,6 +83,8 @@ var TX = {
     back: "الرجوع إلى CLASSEK",
     saved: "تسجّل",
     unsaved: "ما تسجّلش",
+    dirty: "سجّل",
+    askSave: "تسجّل التعديلات قبل ما تسكّر؟",
     run: "لانسي",
     result: "النتيجة",
     showResult: "إظهار النتيجة",
@@ -545,20 +549,53 @@ function openProject(host, s, p, onBack) {
   });
   var chip = el("span", "cdk-saved");
   var okSave = true;
+  var dirty = false;
+  var snap = JSON.stringify({ n: p.name, d: p.data });
+  function autoOn() {
+    try {
+      return (JSON.parse(window.localStorage.getItem("cl.codek.set")) || {}).autosave !== false;
+    } catch (e) {
+      return true;
+    }
+  }
   function paintChip() {
-    chip.className = "cdk-saved" + (okSave ? "" : " is-bad");
+    chip.className = "cdk-saved" + (dirty ? " is-dirty" : okSave ? "" : " is-bad");
     chip.textContent = "";
-    chip.append(svg("check"), el("b", "", okSave ? tx.saved : tx.unsaved));
+    chip.append(svg(dirty ? "pen" : "check"), el("b", "", dirty ? tx.dirty : okSave ? tx.saved : tx.unsaved));
+    chip.title = dirty ? "Ctrl+S" : "";
   }
   paintChip();
   var timer = 0;
+  function saveNow() {
+    clearTimeout(timer);
+    okSave = s.touch(p);
+    dirty = false;
+    snap = JSON.stringify({ n: p.name, d: p.data });
+    paintChip();
+  }
   function stamp() {
     clearTimeout(timer);
-    timer = window.setTimeout(function () {
-      okSave = s.touch(p);
+    if (!autoOn()) {
+      dirty = true;
       paintChip();
-    }, 300);
+      return;
+    }
+    timer = window.setTimeout(saveNow, 300);
   }
+  chip.addEventListener("click", function () {
+    if (dirty) saveNow();
+  });
+  function onKey(e) {
+    if (!document.body.contains(bar)) return window.removeEventListener("keydown", onKey, true);
+    if ((e.ctrlKey || e.metaKey) && (e.key === "s" || e.key === "S")) {
+      e.preventDefault();
+      if (dirty) saveNow();
+    }
+  }
+  window.addEventListener("keydown", onKey, true);
+  window.addEventListener("cl-codek-autosave", function () {
+    if (document.body.contains(bar) && dirty && autoOn()) saveNow();
+  });
   var ctl = { run: function () {} }; // no "Lancer" button: the page shows itself while you type, Python has its own Exécuter
   var lbtn = iconBtn("grid", tx.launcher, "cdk-grid");
   lbtn.addEventListener("click", function () {
@@ -613,7 +650,14 @@ function openProject(host, s, p, onBack) {
       });
     },
     onClose: function () {
-      okSave = s.touch(p);
+      if (dirty) {
+        if (window.confirm(tx.askSave)) saveNow();
+        else {
+          var o = JSON.parse(snap);
+          p.name = o.n;
+          p.data = o.d;
+        }
+      } else okSave = s.touch(p);
       if (onBack) onBack();
     },
   };
