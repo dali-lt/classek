@@ -1,7 +1,7 @@
 /* CODEK core: the code windows, the editor, the live preview and the playground (moved out of chapters.js, same behaviour).
    Everything it needs from the page (language, answers, saving...) comes through the host object given to bindHost(). */
 
-import { codekShell } from "./codek-ext.js?v=3";
+import { codekShell } from "./codek-ext.js?v=5";
 import { kindForCode, algoTitle, openAlgoViz } from "../JS/algoviz.js?v=70";
 import { lintWeb } from "../JS/weblint.js?v=2";
 import { loadSql, createEngine } from "../JS/webdb.js?v=3";
@@ -739,6 +739,9 @@ export function codeWindow(lang, opts) {
     };
     api.current = function () {
       return files[cur];
+    };
+    api.files = function () {
+      return files.slice();
     };
     show(0, false);
   };

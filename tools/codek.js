@@ -7,7 +7,7 @@
    this file only adds the projects, the home page, the header and the launcher. What it needs from the page is given in `host`:
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
-import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=6";
+import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=7";
 import { openDesigner } from "../JS/designer.js?v=3";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";
@@ -173,15 +173,32 @@ function whereNow() {
   if (document.querySelector(".cdk-home")) return "home";
   return "";
 }
+var ADDR = /^#(k=|codek|designek|basek)/;
+// the address shows the tool: #codek/<project>, #codek, #designek, #basek (old #k=... links still open)
+function placeToHash(v) {
+  if (v === "ui") return "designek";
+  if (v === "db") return "basek";
+  if (v === "home") return "codek";
+  return "codek/" + encodeURIComponent(v.replace(/^p:/, ""));
+}
+function hashToPlace(h) {
+  var m = /^#k=(.+)$/.exec(h || "");
+  if (m) return decodeURIComponent(m[1]);
+  if (/^#designek/.test(h || "")) return "ui";
+  if (/^#basek/.test(h || "")) return "db";
+  m = /^#codek\/(.+)$/.exec(h || "");
+  if (m) return "p:" + decodeURIComponent(m[1]);
+  return /^#codek$/.test(h || "") ? "home" : "";
+}
 function syncPlace() {
   try {
     var v = whereNow();
     var h = window.location.hash || "";
     if (v) {
-      if (prevHash === null && !/^#k=/.test(h)) prevHash = h;
-      window.history.replaceState(null, "", window.location.pathname + window.location.search + "#k=" + encodeURIComponent(v));
+      if (prevHash === null && !ADDR.test(h)) prevHash = h;
+      window.history.replaceState(null, "", window.location.pathname + window.location.search + "#" + placeToHash(v));
     } else {
-      if (prevHash !== null || /^#k=/.test(h)) window.history.replaceState(null, "", window.location.pathname + window.location.search + (prevHash || ""));
+      if (prevHash !== null || ADDR.test(h)) window.history.replaceState(null, "", window.location.pathname + window.location.search + (prevHash || ""));
       prevHash = null;
       if (placeWatch) {
         placeWatch.disconnect();
@@ -609,30 +626,7 @@ function openProject(host, s, p, onBack) {
   viewBtn.addEventListener("click", function () {
     if (split) split.toggle();
   });
-  var linkBtn = el("button", "cdk-link");
-  linkBtn.type = "button";
-  var linkUrl = function () {
-    return window.location.origin + window.location.pathname + window.location.search + "#k=" + encodeURIComponent("p:" + p.id);
-  };
-  var linkTxt = el("span", "", linkUrl().replace(/^https?:\/\//, ""));
-  var linkCopy = el("b", "", "");
-  linkBtn.append(svg("link"), linkTxt, linkCopy);
-  linkBtn.title = "Copier le lien de l'éditeur";
-  linkBtn.addEventListener("click", function () {
-    var u = linkUrl();
-    var ok = function () {
-      linkBtn.classList.add("is-ok");
-      linkCopy.textContent = "Copié";
-      window.setTimeout(function () {
-        linkBtn.classList.remove("is-ok");
-        linkCopy.textContent = "";
-      }, 1500);
-    };
-    try {
-      navigator.clipboard.writeText(u).then(ok, function () {});
-    } catch (e) {}
-  });
-  bar.append(dotsNode(), wordmark(tx), name, chip, linkBtn, el("span", "cdk-sp"));
+  bar.append(dotsNode(), wordmark(tx), name, chip, el("span", "cdk-sp"));
   bar.append(viewBtn, lbtn, slot);
   var opts = {
     title: p.name,
@@ -858,9 +852,8 @@ export function openCodek(host) {
 
 // after a reload: the same window again (home, a project, DESIGNEK or BASEK)
 export function restoreCodek(host) {
-  var m = /^#k=(.+)$/.exec(window.location.hash || "");
-  if (!m) return false;
-  var where = decodeURIComponent(m[1]);
+  var where = hashToPlace(window.location.hash);
+  if (!where) return false;
   var h = openCodek(host);
   if (where === "ui") toolUi(host);
   else if (where === "db") toolDb(host);
