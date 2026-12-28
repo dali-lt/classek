@@ -327,3 +327,28 @@ html[data-code="dark"] .cdk-link b { color: #aee37b; }
 .cdk-saved.is-dirty:hover { background: #ffe9b3; }
 html[data-code="dark"] .cdk-shell .cdk-saved.is-dirty { background: #3a2c08; color: #ffd37a; }
 .cdk-set.cdk-pop { font-family: "Space Grotesk", system-ui, sans-serif; }
+
+/* active icon = rounded square, no side bar */
+.cdk-ab.is-on { box-shadow: none; border-radius: 12px; background: #0464de; color: #fff; }
+html[data-code="dark"] .cdk-shell .cdk-ab.is-on { background: #2a4fa8; color: #fff; }
+/* the folder of the tab bar goes: the one of the activity bar stays */
+.cdk-shell .pg-bar .pg-fx-toggle { opacity: 0; pointer-events: none; }
+/* search palette */
+.cdk-pal { position: absolute; z-index: 9; top: 70px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 24px)); display: grid; gap: 6px; padding: 10px; border-radius: 18px; background: color-mix(in srgb, var(--color-surface, #fff) 88%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); color: var(--color-text, #01092d); border: 1.5px solid var(--color-border, #dbe5f6); box-shadow: 0 24px 60px -20px rgba(1, 9, 45, 0.6); font-family: "Space Grotesk", system-ui, sans-serif; }
+.cdk-pal[hidden] { display: none; }
+.cdk-pal-in { width: 100%; padding: 11px 14px; border-radius: 12px; border: 1.5px solid var(--color-border, #dbe5f6); background: var(--color-surface, #fff); color: inherit; font: inherit; font-size: 14px; }
+.cdk-pal-in:focus { outline: 0; border-color: #0464de; }
+.cdk-pal-list { max-height: min(46vh, 380px); overflow: auto; display: grid; gap: 2px; }
+.cdk-pal-g { margin: 8px 6px 2px; font-size: 10.5px; font-weight: 800; letter-spacing: 1.2px; color: var(--color-text-muted, #5b6785); }
+.cdk-pal-r { display: flex; align-items: center; gap: 10px; text-align: start; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; font-size: 13px; padding: 8px 10px; border-radius: 10px; cursor: pointer; }
+.cdk-pal-r.is-on { background: #0464de; color: #fff; }
+.cdk-pal-r svg { flex: none; opacity: 0.8; }
+.cdk-pal-m { display: flex; align-items: baseline; gap: 10px; min-width: 0; flex: 1; }
+.cdk-pal-m b { font-weight: 700; }
+.cdk-pal-l { font-family: ui-monospace, "JetBrains Mono", Consolas, monospace; font-size: 12px; white-space: pre; overflow: hidden; text-overflow: ellipsis; min-width: 0; flex: 1; direction: ltr; }
+.cdk-pal-l mark { background: #aee37b; color: #01092d; border-radius: 3px; padding: 0 1px; }
+.cdk-pal-m em { font-style: normal; font-size: 11px; opacity: 0.7; flex: none; }
+.cdk-pal-none { margin: 10px; font-size: 12.5px; color: var(--color-text-muted, #5b6785); }
+html[data-code="dark"] .cdk-shell .cdk-pal { background: color-mix(in srgb, #0a1230 88%, transparent); border-color: #22325f; color: #e8eefc; }
+html[data-code="dark"] .cdk-shell .cdk-pal-in { background: #050c26; border-color: #22325f; }
+html[data-code="dark"] .cdk-shell .cdk-pal-r.is-on { background: #2a4fa8; }

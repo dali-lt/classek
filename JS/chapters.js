@@ -18,8 +18,8 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { openCodek, restoreCodek } from "../tools/codek.js?v=7";
-import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=6";
+import { openCodek, restoreCodek } from "../tools/codek.js?v=8";
+import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=7";
 
 var STR = {
   fr: {
@@ -7929,7 +7929,7 @@ export var Chapters = {
     return pages;
   },
   codek: function (o) {
-    var again = !!/^#k=/.test(window.location.hash || "");
+    var again = !!/^#(k=|codek|designek|basek)/.test(window.location.hash || "");
     if (!ctx) ctx = { getLang: function () { return o.lang === "ar" ? "ar" : "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; } };
     var host = { lang: o.lang === "ar" ? "ar" : "fr", uid: o.uid, t: t, pyPanel: pyPanel, home: o.home || function () {}, onExit: o.onExit };
     return again && restoreCodek(host) ? null : openCodek(host);

@@ -36,6 +36,10 @@ var TX = {
     extBtn: "Extensions",
     setBtn: "Réglages",
     findPh: "Rechercher",
+    palPh: "Rechercher un fichier ou du code…",
+    palNone: "Aucun résultat",
+    palFiles: "FICHIERS",
+    palCode: "CODE",
     replPh: "Remplacer par",
     next: "Suivant",
     prev: "Précédent",
@@ -72,6 +76,10 @@ var TX = {
     extBtn: "الإضافات",
     setBtn: "الإعدادات",
     findPh: "بحث",
+    palPh: "ابحث عن ملف أو كود…",
+    palNone: "لا نتيجة",
+    palFiles: "الملفات",
+    palCode: "الكود",
     replPh: "استبدل بـ",
     next: "التالي",
     prev: "السابق",
@@ -329,16 +337,11 @@ export function codekShell(o) {
     return b;
   }
   actBtn("files", tx.files, function () {
-    var fx = o.win.win.querySelector(".fx-btn");
+    var fx = o.win.win.querySelector(".pg-fx-toggle") || o.win.win.querySelector(".fx-btn");
     if (fx) fx.click();
   });
-  actBtn("search", tx.find, function () {
-    if (shared.openFind) shared.openFind(false);
-    else {
-      openPanel(false);
-      sr.value = tx.find;
-      paintList();
-    }
+  var searchBtn = actBtn("search", tx.find, function () {
+    togglePal();
   });
   var extBtn = actBtn("puzzle", tx.extBtn, function () {
     togglePanel(false);
@@ -546,7 +549,150 @@ export function codekShell(o) {
   sR.append(sExt, sErr, sAuto);
   paintAuto();
   status.append(sLang, sPos, sSp, h("span", "", "UTF-8"), sR);
-  shell.append(o.header, body, status, setBox);
+  // ---- search palette: file names and code of every file, opens at the line
+  var pal = h("div", "cdk-pal");
+  pal.hidden = true;
+  var palIn = h("input", "cdk-pal-in");
+  palIn.type = "search";
+  palIn.placeholder = tx.palPh;
+  palIn.setAttribute("aria-label", tx.palPh);
+  var palList = h("div", "cdk-pal-list");
+  pal.append(palIn, palList);
+  var palItems = [];
+  var palSel = 0;
+  function palGo(it) {
+    togglePal(false);
+    if (!it) return;
+    o.win.showFile(it.f);
+    var ta = it.f.ta;
+    window.setTimeout(function () {
+      ta.focus();
+      if (it.at >= 0) {
+        ta.setSelectionRange(it.at, it.at + it.len);
+        ta.scrollTop = Math.max(0, it.ln * metrics(ta).lh - ta.clientHeight / 3);
+      }
+      paintStatus();
+      drawMarks();
+    }, 30);
+  }
+  function palPaint() {
+    var q = palIn.value.trim();
+    var ql = q.toLowerCase();
+    palList.textContent = "";
+    palItems = [];
+    var files = o.win.files ? o.win.files() : [];
+    var byName = files.filter(function (f) {
+      return !q || f.name.toLowerCase().indexOf(ql) >= 0;
+    });
+    function grp(t) {
+      palList.append(h("div", "cdk-pal-g", t));
+    }
+    function add(it, main, sub, ic) {
+      var b = h("button", "cdk-pal-r");
+      b.type = "button";
+      var m = h("span", "cdk-pal-m");
+      m.append(main);
+      if (sub) m.append(sub);
+      b.append(icon(ic, 15), m);
+      b.addEventListener("click", function () {
+        palGo(it);
+      });
+      b.addEventListener("mousemove", function () {
+        palSel = palItems.indexOf(it);
+        palMark();
+      });
+      it.el = b;
+      palItems.push(it);
+      palList.append(b);
+    }
+    if (byName.length) {
+      grp(tx.palFiles);
+      byName.forEach(function (f) {
+        add({ f: f, at: -1, len: 0, ln: 0 }, h("b", "", f.name), null, "files");
+      });
+    }
+    if (q) {
+      var found = [];
+      files.forEach(function (f) {
+        var v = f.ta.value;
+        var lo = v.toLowerCase();
+        var from = 0;
+        var at;
+        while (found.length < 60 && (at = lo.indexOf(ql, from)) >= 0) {
+          var ls = v.lastIndexOf("\n", at - 1) + 1;
+          var le = v.indexOf("\n", at);
+          if (le < 0) le = v.length;
+          found.push({ f: f, at: at, len: q.length, ln: v.slice(0, at).split("\n").length - 1, ls: ls, le: le });
+          from = le + 1; // one hit per line
+        }
+      });
+      if (found.length) {
+        grp(tx.palCode);
+        found.forEach(function (r) {
+          var line = r.f.ta.value.slice(r.ls, r.le);
+          var rel = r.at - r.ls;
+          var lead = line.slice(0, rel).replace(/^\s+/, "");
+          if (lead.length > 24) lead = "…" + lead.slice(-24);
+          var mk = h("span", "cdk-pal-l");
+          mk.append(document.createTextNode(lead), h("mark", "", line.substr(rel, q.length)), document.createTextNode(line.slice(rel + q.length, rel + q.length + 70)));
+          var sub = h("em", "", r.f.name + " : " + (r.ln + 1));
+          add(r, mk, sub, "snippet");
+        });
+      }
+    }
+    if (!palItems.length) palList.append(h("p", "cdk-pal-none", tx.palNone));
+    palSel = 0;
+    palMark();
+  }
+  function palMark() {
+    palItems.forEach(function (it, k) {
+      it.el.classList.toggle("is-on", k === palSel);
+    });
+    if (palItems[palSel]) palItems[palSel].el.scrollIntoView({ block: "nearest" });
+  }
+  palIn.addEventListener("input", palPaint);
+  palIn.addEventListener("keydown", function (e) {
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault();
+      if (palItems.length) palSel = (palSel + (e.key === "ArrowDown" ? 1 : -1) + palItems.length) % palItems.length;
+      palMark();
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      palGo(palItems[palSel]);
+    }
+  });
+  function togglePal(force) {
+    var on = typeof force === "boolean" ? force : pal.hidden;
+    pal.hidden = !on;
+    searchBtn.classList.toggle("is-on", on);
+    if (on) {
+      togglePop(false);
+      palIn.value = "";
+      palPaint();
+      palIn.focus();
+    } else {
+      var c = cur();
+      if (c) c.ta.focus();
+    }
+  }
+  document.addEventListener("mousedown", function (e) {
+    if (!pal.hidden && alive() && !pal.contains(e.target) && !searchBtn.contains(e.target)) togglePal(false);
+  });
+  window.addEventListener(
+    "keydown",
+    function (e) {
+      if (!alive()) return;
+      if (e.key === "Escape" && !pal.hidden) {
+        e.stopPropagation();
+        togglePal(false);
+      } else if ((e.ctrlKey || e.metaKey) && e.shiftKey && (e.key === "F" || e.key === "f")) {
+        e.preventDefault();
+        togglePal(true);
+      }
+    },
+    true
+  );
+  shell.append(o.header, body, status, setBox, pal);
 
   function paintStatus() {
     if (!alive()) return;
