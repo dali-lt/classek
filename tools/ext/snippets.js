@@ -148,7 +148,15 @@ export default function activate(ctx) {
   }
   return ctx.onField(function (meta) {
     var fn = function (e) {
-      if (e.ctrlKey || e.metaKey || e.altKey || e.isComposing || e.shiftKey) return;
+      if (e.isComposing) return;
+      if (ctx.mode() === "manual") {
+        if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "e" || e.key === "E") && expand(meta)) {
+          e.preventDefault();
+          e.stopImmediatePropagation();
+        }
+        return;
+      }
+      if (e.ctrlKey || e.metaKey || e.altKey || e.shiftKey) return;
       if (ctx.shared.popOpen) return; // the completion list takes the Tab
       if (e.key === "Tab" && expand(meta)) {
         e.preventDefault();

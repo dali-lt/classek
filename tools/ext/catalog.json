@@ -1,0 +1,6 @@
+{
+  "snippets": { "show": true, "fr": ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], "ar": ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
+  "complete": { "show": true, "fr": ["Autocomplétion", "Suggère les mots du langage et du fichier"], "ar": ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
+  "find": { "show": true, "fr": ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], "ar": ["بحث واستبدال", "Ctrl+F · Ctrl+H"] },
+  "match": { "show": true, "fr": ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], "ar": ["الأقواس المتقابلة", "يُظهر القوس المقابل"] }
+}

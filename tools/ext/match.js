@@ -2,8 +2,10 @@
 var PAIR = { "(": ")", "[": "]", "{": "}" };
 var BACK = { ")": "(", "]": "[", "}": "{" };
 export default function activate(ctx) {
+  var force = false;
   function paint() {
     var c = ctx.cur();
+    if (ctx.mode() === "manual" && !force) return ctx.marks.set("match", []);
     if (!c || c.ta.selectionStart !== c.ta.selectionEnd) return ctx.marks.set("match", []);
     var v = c.ta.value;
     var p = c.ta.selectionStart;
@@ -32,6 +34,15 @@ export default function activate(ctx) {
     ctx.marks.set("match", []);
   }
   var offSel = ctx.onSelect(paint);
+  var key = function (e) {
+    if (ctx.mode() === "manual" && (e.ctrlKey || e.metaKey) && !e.altKey && (e.key === "m" || e.key === "M")) {
+      e.preventDefault();
+      force = true;
+      paint();
+      force = false;
+    }
+  };
+  document.addEventListener("keydown", key, true);
   var offF = ctx.onField(function (meta) {
     meta.ta.addEventListener("input", paint);
     return function () {
@@ -41,6 +52,7 @@ export default function activate(ctx) {
   return function () {
     offSel();
     offF();
+    document.removeEventListener("keydown", key, true);
     ctx.marks.set("match", []);
   };
 }

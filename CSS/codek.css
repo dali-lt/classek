@@ -363,3 +363,10 @@ html[data-code="dark"] .cdk-shell .cdk-pal-in { background: rgba(5, 12, 38, 0.5)
 .cdk-pal-r.is-on { background: color-mix(in srgb, #0464de 88%, transparent); text-shadow: none; }
 html[data-code="dark"] .cdk-shell .cdk-pal { background: color-mix(in srgb, #0a1230 30%, transparent); }
 html[data-code="dark"] .cdk-shell .cdk-pal * { text-shadow: 0 0 6px #050c26; }
+/* Auto / Manuel choice of an installed extension */
+.cdk-mode { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.cdk-mode button { border: 1.5px solid var(--color-border, #dbe5f6); background: transparent; color: var(--color-text-muted, #5b6785); font: inherit; font-size: 10.5px; font-weight: 800; padding: 2px 9px; border-radius: 99px; cursor: pointer; }
+.cdk-mode button.is-on { background: #0464de; border-color: #0464de; color: #fff; }
+.cdk-mode i { font-style: normal; font-size: 10.5px; font-weight: 700; color: #0464de; margin-inline-start: 2px; }
+html[data-code="dark"] .cdk-shell .cdk-mode button.is-on { background: #2a4fa8; border-color: #2a4fa8; }
+html[data-code="dark"] .cdk-shell .cdk-mode i { color: #9cc2ff; }

@@ -115,6 +115,12 @@ export default function activate(ctx) {
   var off = ctx.onField(function (meta) {
     var ta = meta.ta;
     var key = function (e) {
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && (e.key === " " || e.code === "Space")) {
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        suggest(meta);
+        return;
+      }
       if (!pop || e.ctrlKey || e.metaKey || e.altKey || e.isComposing) return;
       if (e.key === "ArrowDown" || e.key === "ArrowUp") {
         e.preventDefault();
@@ -131,6 +137,7 @@ export default function activate(ctx) {
       }
     };
     var input = function () {
+      if (ctx.mode() === "manual") return closePop();
       suggest(meta);
     };
     var shut = function () {
