@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
     <link rel="stylesheet" href="CSS/qtable.css?v=3" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=90" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=91" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -740,7 +740,7 @@
       async function openEditor() {
         try {
           if (!edUi) {
-            var m = await import("./JS/admin-editor.js?v=1");
+            var m = await import("./JS/admin-editor.js?v=2");
             edUi = m.initEditorAdmin({ pane: $("edPane") });
           } else edUi.reload();
         } catch (e) {

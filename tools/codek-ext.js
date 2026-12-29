@@ -177,21 +177,47 @@ function visualCol(text, upTo, tab) {
 var LANGN = { html: "HTML", htmlsrc: "HTML", css: "CSS", js: "JavaScript", python: "Python", php: "PHP", sql: "SQL" };
 
 var catalog = {};
-var catalogLoaded = false;
-function loadCatalog(then) {
-  if (catalogLoaded) return;
-  catalogLoaded = true;
-  try {
-    fetch(new URL("./ext/catalog.json", import.meta.url).href, { cache: "no-cache" })
-      .then(function (r) {
-        return r.ok ? r.json() : {};
-      })
-      .then(function (j) {
-        if (j && typeof j === "object") catalog = j;
-        then();
-      })
-      .catch(function () {});
-  } catch (e) {}
+var catalogP = null;
+function loadCatalog() {
+  if (catalogP) return catalogP;
+  catalogP = new Promise(function (ok) {
+    try {
+      fetch(new URL("./ext/catalog.json", import.meta.url).href, { cache: "no-cache" })
+        .then(function (r) {
+          return r.ok ? r.json() : {};
+        })
+        .then(function (j) {
+          if (j && typeof j === "object") catalog = j;
+          ok();
+        })
+        .catch(ok);
+    } catch (e) {
+      ok();
+    }
+  });
+  return catalogP;
+}
+// the extensions of the editor: the ones of the code + the ones the admin added in catalog.json (with their own code)
+function allDefs() {
+  var out = DEFS.slice();
+  Object.keys(catalog).forEach(function (id) {
+    var c = catalog[id];
+    if (!c || typeof c.code !== "string" || DEFS.some(function (d) { return d.id === id; })) return;
+    if (!/^[a-z0-9-]{1,40}$/.test(id)) return;
+    out.push({
+      id: id,
+      ic: IC[c.ic] ? c.ic : "bolt",
+      modes: typeof c.modes === "string" ? c.modes : "",
+      fr: c.fr && c.fr.length === 2 ? c.fr : [id, ""],
+      ar: c.ar && c.ar.length === 2 ? c.ar : [id, ""],
+    });
+  });
+  return out;
+}
+var blobs = {};
+function codeUrl(code) {
+  if (!blobs[code]) blobs[code] = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+  return blobs[code];
 }
 
 export function codekShell(o) {
@@ -293,7 +319,8 @@ export function codekShell(o) {
   function activate(id) {
     if (active[id] || loading[id] || !inst[id] || inst[id].on === false) return Promise.resolve();
     loading[id] = true;
-    return import("./ext/" + id + ".js?v=" + EXT_V)
+    var ov = catalog[id] && typeof catalog[id].code === "string" && catalog[id].code ? catalog[id].code : "";
+    return import(ov ? codeUrl(ov) : "./ext/" + id + ".js?v=" + EXT_V)
       .then(function (m) {
         loading[id] = false;
         if (active[id] || !inst[id] || inst[id].on === false) return;
@@ -490,7 +517,7 @@ export function codekShell(o) {
     return r;
   }
   function paintList() {
-    DEFS.forEach(function (d) {
+    allDefs().forEach(function (d) {
       var c = catalog[d.id];
       if (c) {
         if (c.fr && c.fr.length === 2) d.fr = c.fr;
@@ -504,10 +531,11 @@ export function codekShell(o) {
       var t = d[lang];
       return !q || (t[0] + " " + t[1]).toLowerCase().indexOf(q) >= 0;
     };
-    var mine = DEFS.filter(function (d) {
+    var defsNow = allDefs();
+    var mine = defsNow.filter(function (d) {
       return inst[d.id] && ok(d);
     });
-    var rest = DEFS.filter(function (d) {
+    var rest = defsNow.filter(function (d) {
       return !inst[d.id] && cat[d.id] !== false && ok(d);
     });
     var g1 = h("div", "cdk-grp", tx.installed.toUpperCase() + " (" + count() + ")");
@@ -888,16 +916,19 @@ export function codekShell(o) {
   paintList();
   paintSet();
   paintStatus();
-  loadCatalog(function () {
-    if (alive()) paintList();
-  });
-  // the installed extensions load when the window is open
-  Object.keys(inst).forEach(function (id) {
-    if (!DEFS.some(function (d) { return d.id === id; })) {
-      delete inst[id];
-      return;
-    }
-    activate(id).then(paintStatus, function () {});
+  // the installed extensions load when the window is open (after the catalog: the admin may have changed their code)
+  loadCatalog().then(function () {
+    if (!alive()) return;
+    var known = allDefs();
+    Object.keys(inst).forEach(function (id) {
+      if (!known.some(function (d) { return d.id === id; })) {
+        delete inst[id];
+        return;
+      }
+      activate(id).then(paintStatus, function () {});
+    });
+    paintList();
+    paintStatus();
   });
   return { el: shell, attach: attach, refresh: paintStatus };
 }
