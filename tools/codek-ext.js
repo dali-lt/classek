@@ -11,7 +11,7 @@ var LS = "cl.codek.ext2";
 var LS_SET = "cl.codek.set";
 var LS_FS = "cl.codek.fs";
 var FS = [12, 13, 13.5, 14, 15, 16, 18];
-var EXT_V = "1"; // bump with the files of tools/ext/
+var EXT_V = "2"; // bump with the files of tools/ext/
 
 var TX = {
   fr: {
@@ -20,6 +20,9 @@ var TX = {
     available: "Disponibles",
     none: "Aucune extension installée : installe seulement celles dont tu as besoin, l’éditeur reste léger.",
     install: "Installer",
+    mAuto: "Auto",
+    mMan: "Manuel",
+    mKey: "Manuel : {k}",
     uninstall: "Désinstaller",
     installing: "…",
     searchExt: "Rechercher dans les extensions…",
@@ -60,6 +63,9 @@ var TX = {
     available: "المتاحة",
     none: "لا توجد إضافات مثبّتة: ثبّت فقط ما تحتاجه ليبقى المحرر خفيفا.",
     install: "تثبيت",
+    mAuto: "تلقائي",
+    mMan: "يدوي",
+    mKey: "يدوي : {k}",
     uninstall: "إلغاء التثبيت",
     installing: "…",
     searchExt: "ابحث في الإضافات…",
@@ -98,10 +104,10 @@ var TX = {
 
 // the catalogue (each one has its own file in tools/ext/)
 var DEFS = [
-  { id: "snippets", ic: "snippet", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
-  { id: "complete", ic: "list", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
+  { id: "snippets", ic: "snippet", modes: "Ctrl+E", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
+  { id: "complete", ic: "list", modes: "Ctrl+Espace", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
   { id: "find", ic: "search", fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"] },
-  { id: "match", ic: "match", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"] },
+  { id: "match", ic: "match", modes: "Ctrl+M", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"] },
 ];
 
 var IC = {
@@ -272,7 +278,11 @@ export function codekShell(o) {
       .then(function (m) {
         loading[id] = false;
         if (active[id] || !inst[id] || inst[id].on === false) return;
-        active[id] = m.default(ctx) || function () {};
+        var mc = Object.create(ctx);
+        mc.mode = function () {
+          return inst[id] && inst[id].mode === "manual" ? "manual" : "auto";
+        };
+        active[id] = m.default(mc) || function () {};
       })
       .catch(function () {
         loading[id] = false;
@@ -336,10 +346,46 @@ export function codekShell(o) {
     act.append(b);
     return b;
   }
-  actBtn("files", tx.files, function () {
-    var fx = o.win.win.querySelector(".pg-fx-toggle") || o.win.win.querySelector(".fx-btn");
-    if (fx) fx.click();
+  // one tool at a time: files drawer, search, extensions or settings (opening one closes the others)
+  function fxBtn() {
+    return o.win.win.querySelector(".pg-fx-toggle") || o.win.win.querySelector(".fx-btn");
+  }
+  function fxOpen() {
+    var f = fxBtn();
+    return !!f && f.getAttribute("aria-expanded") === "true";
+  }
+  function closeOthers(keep) {
+    if (keep !== "files" && fxOpen()) fxBtn().click();
+    if (keep !== "search" && !pal.hidden) togglePal(false, true);
+    if (keep !== "set" && !setBox.hidden) togglePop(false);
+    if (keep !== "ext" && !panel.hidden) closePanel();
+  }
+  var fxWas = false;
+  // the drawer closes itself on any click outside it (the folder button of the activity bar is outside): remember its state first
+  window.addEventListener(
+    "pointerdown",
+    function (e) {
+      if (alive() && filesBtn && filesBtn.contains(e.target)) fxWas = fxOpen();
+    },
+    true
+  );
+  var filesBtn = actBtn("files", tx.files, function () {
+    var f = fxBtn();
+    if (!f) return;
+    if (fxWas) {
+      fxWas = false; // it was open: the outside click already closed it
+      return;
+    }
+    closeOthers("files");
+    f.click();
   });
+  window.setTimeout(function () {
+    var f = fxBtn();
+    if (!f || !window.MutationObserver) return;
+    new MutationObserver(function () {
+      filesBtn.classList.toggle("is-on", fxOpen());
+    }).observe(f, { attributes: true, attributeFilter: ["aria-expanded"] });
+  }, 0);
   var searchBtn = actBtn("search", tx.find, function () {
     togglePal();
   });
@@ -378,6 +424,23 @@ export function codekShell(o) {
     ic.append(icon(d.ic, 16));
     var nm = h("span", "cdk-ext-n");
     nm.append(h("b", "", t[0]), h("em", "", t[1]));
+    if (isInst && d.modes) {
+      var md = h("span", "cdk-mode");
+      var cur0 = inst[d.id].mode === "manual" ? "manual" : "auto";
+      [["auto", tx.mAuto], ["manual", tx.mMan]].forEach(function (m) {
+        var mb = h("button", cur0 === m[0] ? "is-on" : "", m[1]);
+        mb.type = "button";
+        mb.addEventListener("click", function () {
+          inst[d.id].mode = m[0];
+          save();
+          if (d.id === "match") ctx.marks.set("match", []);
+          paintList();
+        });
+        md.append(mb);
+      });
+      if (cur0 === "manual") md.append(h("i", "", d.modes));
+      nm.append(md);
+    }
     r.append(ic, nm);
     if (isInst) {
       var ctl = h("span", "cdk-ext-c");
@@ -473,6 +536,7 @@ export function codekShell(o) {
   }
   function togglePop(force) {
     var on = typeof force === "boolean" ? force : setBox.hidden;
+    if (on) closeOthers("set");
     setBox.hidden = !on;
     setBtn.classList.toggle("is-on", on);
     if (on) paintSet();
@@ -503,7 +567,13 @@ export function codekShell(o) {
     if (alive()) paintTheme();
   });
 
+  function closePanel() {
+    panel.hidden = true;
+    extBtn.classList.remove("is-on");
+    window.requestAnimationFrame(drawMarks);
+  }
   function openPanel(toSettings) {
+    closeOthers("ext");
     panel.hidden = false;
     shell.setAttribute("data-panel", toSettings ? "set" : "ext");
     extBtn.classList.toggle("is-on", !toSettings);
@@ -511,11 +581,8 @@ export function codekShell(o) {
   }
   function togglePanel(toSettings) {
     var mode = shell.getAttribute("data-panel");
-    if (!panel.hidden && (mode === "set") === !!toSettings) {
-      panel.hidden = true;
-      extBtn.classList.remove("is-on");
-      window.requestAnimationFrame(drawMarks);
-    } else openPanel(toSettings);
+    if (!panel.hidden && (mode === "set") === !!toSettings) closePanel();
+    else openPanel(toSettings);
   }
   // phones: the activity bar goes away, the header gets one button for the panel
   var hb = h("button", "cdk-ib cdk-extbtn");
@@ -661,16 +728,16 @@ export function codekShell(o) {
       palGo(palItems[palSel]);
     }
   });
-  function togglePal(force) {
+  function togglePal(force, quiet) {
     var on = typeof force === "boolean" ? force : pal.hidden;
     pal.hidden = !on;
     searchBtn.classList.toggle("is-on", on);
     if (on) {
-      togglePop(false);
+      closeOthers("search");
       palIn.value = "";
       palPaint();
       palIn.focus();
-    } else {
+    } else if (!quiet) {
       var c = cur();
       if (c) c.ta.focus();
     }
