@@ -176,12 +176,31 @@ function visualCol(text, upTo, tab) {
 }
 var LANGN = { html: "HTML", htmlsrc: "HTML", css: "CSS", js: "JavaScript", python: "Python", php: "PHP", sql: "SQL" };
 
+var catalog = {};
+var catalogLoaded = false;
+function loadCatalog(then) {
+  if (catalogLoaded) return;
+  catalogLoaded = true;
+  try {
+    fetch(new URL("./ext/catalog.json", import.meta.url).href, { cache: "no-cache" })
+      .then(function (r) {
+        return r.ok ? r.json() : {};
+      })
+      .then(function (j) {
+        if (j && typeof j === "object") catalog = j;
+        then();
+      })
+      .catch(function () {});
+  } catch (e) {}
+}
+
 export function codekShell(o) {
   var lang = o.lang === "ar" ? "ar" : "fr";
   var tx = TX[lang];
   var inst = read(LS).installed || {}; // { id: { on: true|false } }
   var set = read(LS_SET); // { pairs: bool, lint: bool }
   var fsIndex = loadFs();
+  var cat = {}; // tools/ext/catalog.json: what the admin shows / renames (the editor works without it)
   var shell = h("div", "cdk-shell");
   var metas = [];
   var hooks = []; // extensions waiting for the fields: { make, ds: Map(meta -> dispose) }
@@ -471,6 +490,14 @@ export function codekShell(o) {
     return r;
   }
   function paintList() {
+    DEFS.forEach(function (d) {
+      var c = catalog[d.id];
+      if (c) {
+        if (c.fr && c.fr.length === 2) d.fr = c.fr;
+        if (c.ar && c.ar.length === 2) d.ar = c.ar;
+        cat[d.id] = c.show !== false;
+      }
+    });
     var q = sr.value.trim().toLowerCase();
     list.textContent = "";
     var ok = function (d) {
@@ -481,7 +508,7 @@ export function codekShell(o) {
       return inst[d.id] && ok(d);
     });
     var rest = DEFS.filter(function (d) {
-      return !inst[d.id] && ok(d);
+      return !inst[d.id] && cat[d.id] !== false && ok(d);
     });
     var g1 = h("div", "cdk-grp", tx.installed.toUpperCase() + " (" + count() + ")");
     list.append(g1);
@@ -861,6 +888,9 @@ export function codekShell(o) {
   paintList();
   paintSet();
   paintStatus();
+  loadCatalog(function () {
+    if (alive()) paintList();
+  });
   // the installed extensions load when the window is open
   Object.keys(inst).forEach(function (id) {
     if (!DEFS.some(function (d) { return d.id === id; })) {
