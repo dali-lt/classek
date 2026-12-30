@@ -1068,7 +1068,11 @@ export function initDataAdmin(ctx) {
   var reload = btn("Actualiser", "", function () {
     load(true);
   });
-  bar.append(search, scopeSel, shownSel, reload);
+  // deletes EVERYTHING the current filters show (kind tab + level/subject + published/hidden + search)
+  var bulk = btn("Supprimer ce filtre", "is-danger", function () {
+    removeFiltered();
+  });
+  bar.append(search, scopeSel, shownSel, reload, bulk);
   var status = el("p", "up-msg");
   status.setAttribute("role", "status");
   var count = el("div", "up-count");
@@ -1178,6 +1182,8 @@ export function initDataAdmin(ctx) {
     bar.hidden = kind === "test";
     if (kind === "test") return renderPlacement();
     var rows = filtered();
+    bulk.textContent = "Supprimer ce filtre (" + rows.length + ")";
+    bulk.disabled = !rows.length;
     count.textContent = rows.length + " élément" + (rows.length === 1 ? "" : "s");
     if (!rows.length) {
       list.append(el("li", "up-hint", loaded ? "Rien dans cette catégorie." : "Chargement…"));
@@ -1388,6 +1394,69 @@ export function initDataAdmin(ctx) {
     }
   }
 
+  // bulk delete : every item the current filters show. Works for each tab (chapitres, séries, devoirs, quiz).
+  async function removeFiltered() {
+    var rows = filtered();
+    if (!rows.length) return;
+    var isQuiz = kind === "quiz";
+    var kl = KINDS.filter(function (k) {
+      return k[0] === kind;
+    })[0];
+    var what =
+      (kl ? kl[1] : kind) +
+      (scope ? " · " + scope : "") +
+      (shown === "published" ? " · publiés" : shown === "hidden" ? " · masqués" : "") +
+      (q.trim() ? " · « " + q.trim() + " »" : "");
+    var names =
+      rows
+        .slice(0, 12)
+        .map(function (c) {
+          return "• " + (c.d.title || c.id);
+        })
+        .join("\n") + (rows.length > 12 ? "\n… et " + (rows.length - 12) + " autres" : "");
+    var msg = isQuiz
+      ? "Supprimer le quiz de ces " + rows.length + " chapitres (les chapitres restent) ?"
+      : "Supprimer ces " + rows.length + " éléments avec tous leurs exercices et leurs solutions ?";
+    if (!confirm("Filtre : " + what + "\n\n" + names + "\n\n" + msg + "\n\nCette action est définitive. Les progrès des élèves ne sont pas effacés, mais ils ne pointeront plus vers rien. Garde une copie des JSON avant.")) return;
+    var word = window.prompt("Pour confirmer, écris SUPPRIMER (en majuscules) :");
+    if (word !== "SUPPRIMER") {
+      say("Suppression annulée.", "");
+      return;
+    }
+    var done = 0;
+    try {
+      for (var n = 0; n < rows.length; n++) {
+        var c = rows[n];
+        say("Suppression… " + (n + 1) + " / " + rows.length + " : " + (c.d.title || c.id));
+        if (isQuiz) {
+          await sdk.updateDoc(sdk.doc(db, "chapters", c.id), { quiz: [], updatedAt: sdk.serverTimestamp() });
+        } else {
+          var exs = await sdk.getDocs(sdk.collection(db, "chapters", c.id, "exercises"));
+          var refs = [];
+          exs.forEach(function (x) {
+            refs.push(sdk.doc(db, "chapters", c.id, "exercises", x.id, "private", "solution"));
+            refs.push(x.ref);
+          });
+          refs.push(sdk.doc(db, "chapters", c.id));
+          for (var i = 0; i < refs.length; i += 400) {
+            var b = sdk.writeBatch(db);
+            refs.slice(i, i + 400).forEach(function (r) {
+              b.delete(r);
+            });
+            await b.commit();
+          }
+        }
+        done++;
+      }
+      await load(true);
+      say(done + (isQuiz ? " quiz supprimé(s)." : " élément(s) supprimé(s)."), "ok");
+    } catch (e) {
+      console.warn(e);
+      await load(true);
+      say("Arrêté après " + done + " / " + rows.length + " : " + (e.code || e.message), "error");
+    }
+  }
+
   async function removeQuiz(c) {
     if (!confirm("Supprimer le quiz de « " + (c.d.title || c.id) + " » (" + c.d.quiz.length + " questions) ? Le chapitre reste.")) return;
     try {
@@ -1473,6 +1542,7 @@ export function initDataAdmin(ctx) {
             label: r.ex.label,
             lang: r.ex.lang,
             viz: r.ex.viz,
+            oneBox: r.ex.oneBox === true ? true : undefined,
             think: r.ex.think,
             statement: r.ex.statement,
             hints: r.ex.hints,
