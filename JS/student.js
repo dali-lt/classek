@@ -3413,6 +3413,12 @@ async function main() {
     }
     profileLoaded = true;
     renderPage();
+    // keep the sign-in e-mail on the profile (admin search, welcome e-mails)
+    if (profileChecked && u.email && (!ps.exists() || ps.data().email !== u.email)) {
+      sdk.setDoc(profileRef, { email: u.email }, { merge: true }).catch(function (e) {
+        console.warn("Couldn’t save the e-mail:", e);
+      });
+    }
     // a new account (no name and no level saved yet): the profile form comes first, asked once per account on this device
     var setupKey = "cl.setup." + u.uid;
     var seenSetup = false;

@@ -1184,6 +1184,7 @@ export function initDataAdmin(ctx) {
     var rows = filtered();
     bulk.textContent = "Supprimer ce filtre (" + rows.length + ")";
     bulk.disabled = !rows.length;
+    bulk.hidden = !(q.trim() || scope || shown === "published" || shown === "hidden");
     count.textContent = rows.length + " élément" + (rows.length === 1 ? "" : "s");
     if (!rows.length) {
       list.append(el("li", "up-hint", loaded ? "Rien dans cette catégorie." : "Chargement…"));

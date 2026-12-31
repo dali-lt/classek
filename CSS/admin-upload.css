@@ -543,3 +543,4 @@ body.dt-lock { overflow: hidden; }
 .ed-msg { font-size: 13px; color: var(--color-text-muted); font-weight: 600; }
 .ed-msg.is-bad { color: var(--color-danger); }
 @media (max-width: 700px) { .ed-grid { grid-template-columns: 1fr; } .ed-row { grid-template-columns: 44px 1fr auto; } .ed-tags { display: none; } }
+.st-tools .up-btn { border: 0; border-radius: 999px; padding: 11px 20px; background: var(--color-navy); color: #fff; font: inherit; font-weight: 700; cursor: pointer; }

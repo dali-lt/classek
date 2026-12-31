@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
     <link rel="stylesheet" href="CSS/qtable.css?v=3" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=92" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=93" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -186,9 +186,14 @@
         sdk.signInWithPopup(auth, new sdk.GoogleAuthProvider());
       });
       $("out").addEventListener("click", function () { sdk.signOut(auth); });
+      // interface only: the real protection is the Firestore rules
+      var ADMIN_UID = "deEyBDjf2OOzlUT9tlQUI72yA3F3";
       sdk.onAuthStateChanged(auth, function (u) {
-        $("signedOut").hidden = !!u;
-        $("signedIn").hidden = !u;
+        var ok = !!u && u.uid === ADMIN_UID;
+        $("signedOut").hidden = ok;
+        $("signedIn").hidden = !ok;
+        $("signIn").hidden = !!u;
+        $("signedOut").querySelector("p").textContent = u && !ok ? "Accès refusé : ce compte n’est pas administrateur." : "Espace réservé à l’administrateur.";
         $("uidRow").hidden = !u;
         $("out").style.display = u ? "" : "none";
         if (u) $("uid").textContent = u.uid;
@@ -724,7 +729,7 @@
       async function openData() {
         try {
           if (!dataUi) {
-            var m = await import("./JS/admin-data.js?v=26");
+            var m = await import("./JS/admin-data.js?v=27");
             dataUi = m.initDataAdmin({
               sdk: sdk,
               db: db,
@@ -777,7 +782,7 @@
       }
       renderTypes();
       render();
-      sdk.onAuthStateChanged(auth, function (u) { if (u) loadFeedback(); }); // fills the "new" badge
+      sdk.onAuthStateChanged(auth, function (u) { if (u && u.uid === ADMIN_UID) loadFeedback(); }); // fills the "new" badge
     </script>
   </body>
 </html>
