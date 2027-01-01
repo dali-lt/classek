@@ -10,7 +10,7 @@
     <link rel="stylesheet" href="CSS/welcome.css" />
     <link rel="stylesheet" href="CSS/chapters.css" />
     <link rel="stylesheet" href="CSS/qtable.css?v=3" />
-    <link rel="stylesheet" href="CSS/admin-upload.css?v=93" />
+    <link rel="stylesheet" href="CSS/admin-upload.css?v=94" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
@@ -759,7 +759,7 @@
       async function openStudents() {
         try {
           if (!stUi) {
-            var m = await import("./JS/admin-students.js?v=2");
+            var m = await import("./JS/admin-students.js?v=3");
             stUi = m.initStudentsAdmin({ auth: auth, sdk: sdk, db: db, pane: $("stPane") });
           } else stUi.reload();
         } catch (e) {
