@@ -370,3 +370,18 @@ html[data-code="dark"] .cdk-shell .cdk-pal * { text-shadow: 0 0 6px #050c26; }
 .cdk-mode i { font-style: normal; font-size: 10.5px; font-weight: 700; color: #0464de; margin-inline-start: 2px; }
 html[data-code="dark"] .cdk-shell .cdk-mode button.is-on { background: #2a4fa8; border-color: #2a4fa8; }
 html[data-code="dark"] .cdk-shell .cdk-mode i { color: #9cc2ff; }
+
+/* Darija explanation under each extension */
+.cdk-ext-dz { display: block; margin-top: 5px; font-size: 11.5px; line-height: 1.55; font-weight: 600; direction: rtl; text-align: start; color: var(--color-text, #01092d); opacity: 0.85; }
+html[data-code="dark"] .cdk-shell .cdk-ext-dz { color: #d6e0fa; }
+/* find box: floating glass, like the search of the left bar */
+.cdk-find { top: 70px; inset-inline-end: auto; left: 50%; transform: translateX(-50%); width: min(520px, calc(100% - 24px)); background: color-mix(in srgb, var(--color-surface, #fff) 30%, transparent); -webkit-backdrop-filter: blur(3px); backdrop-filter: blur(3px); z-index: 9; }
+.cdk-find .cdk-find-in { background: color-mix(in srgb, var(--color-surface, #fff) 40%, transparent); }
+html[data-code="dark"] .cdk-shell .cdk-find { background: color-mix(in srgb, #0a1230 35%, transparent); }
+.cdk-find-r:last-child { flex-wrap: nowrap; }
+.cdk-find-r:last-child .cdk-find-in { flex: 1; }
+/* the magnifier in the editor's tab bar */
+.cdk-ftool { margin-inline-start: auto; flex: none; width: 32px; height: 32px; border: 0; border-radius: 10px; background: transparent; color: var(--color-text-muted, #5b6785); display: grid; place-items: center; cursor: pointer; }
+.cdk-ftool:hover { background: var(--color-light-blue, #e6f0fc); color: #0464de; }
+.cdk-ftool.is-on { background: #0464de; color: #fff; }
+@media (max-width: 760px) { .cdk-find { top: 56px; } }

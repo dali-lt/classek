@@ -18,8 +18,8 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { openCodek, restoreCodek } from "../tools/codek.js?v=11";
-import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=10";
+import { openCodek, restoreCodek } from "../tools/codek.js?v=15";
+import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=14";
 
 var STR = {
   fr: {

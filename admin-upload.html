@@ -747,7 +747,7 @@
       async function openEditor() {
         try {
           if (!edUi) {
-            var m = await import("./JS/admin-editor.js?v=3");
+            var m = await import("./JS/admin-editor.js?v=4");
             edUi = m.initEditorAdmin({ pane: $("edPane") });
           } else edUi.reload();
         } catch (e) {

@@ -11,10 +11,10 @@ function el(tag, cls, text) {
   return e;
 }
 var BASE = {
-  snippets: { show: true, fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"], ic: "snippet", modes: "Ctrl+E" },
-  complete: { show: true, fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"], ic: "list", modes: "Ctrl+Espace" },
-  find: { show: true, fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"], ic: "search", modes: "" },
-  match: { show: true, fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"], ic: "match", modes: "Ctrl+M" },
+  snippets: { show: true, dz: "تكتب اختصار صغير وتضغط Tab، والمحرر يكتبلك الكود الكامل. مثال: تكتب ul>li*3 وتضغط Tab، تطلعلك قائمة فيها 3 عناصر. تربّحك برشا وقت.", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"], ic: "snippet", modes: "Ctrl+E" },
+  complete: { show: true, dz: "وإنت تكتب، يقترحلك كلمات تكمّل بيها (كيما class ولا display). تختار بالأسهم وتضغط Tab. تنقص الغلطات في الكتابة.", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"], ic: "list", modes: "Ctrl+Espace" },
+  find: { show: true, dz: "تلوّج على كلمة في الملف اللي قدّامك وتبدّلها بكلمة أخرى مرة وحدة. تفتحها بالأيقونة 🔍 فوق المحرر ولا بـ Ctrl+F.", fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"], ic: "search", modes: "" },
+  match: { show: true, dz: "كي تحط الـ curseur على قوس ( ولا { ولا [ يضوّيلك القوس اللي يسكّرو. تعاونك ما تنساش تسكّر قوس.", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"], ic: "match", modes: "Ctrl+M" },
 };
 var ICONS = ["bolt", "snippet", "list", "search", "match", "brackets", "check", "puzzle"];
 var TEMPLATE = `/* Mon extension CODEK.
@@ -82,7 +82,7 @@ export function initEditorAdmin(ctx) {
     var out = {};
     order.forEach(function (id) {
       var d = data[id];
-      var o = { show: d.show, fr: d.fr, ar: d.ar };
+      var o = { show: d.show, fr: d.fr, ar: d.ar, dz: d.dz || "" };
       if (!BASE[id] || d.ic !== BASE[id].ic) o.ic = d.ic;
       if (!BASE[id] || d.modes !== BASE[id].modes) o.modes = d.modes || "";
       if (typeof d.code === "string" && d.code && d.code !== orig[id]) o.code = d.code;
@@ -172,6 +172,7 @@ export function initEditorAdmin(ctx) {
       field("Description (FR)", d.fr[1], function (v) { d.fr[1] = v; }),
       field("الاسم (AR)", d.ar[0], function (v) { d.ar[0] = v; }, true),
       field("الوصف (AR)", d.ar[1], function (v) { d.ar[1] = v; }, true),
+      field("Explication en darija (ce que voit l’élève)", d.dz || "", function (v) { d.dz = v; }, true),
       field("Raccourci du mode Manuel (vide = pas de choix Auto / Manuel)", d.modes || "", function (v) { d.modes = v.trim(); })
     );
     var icw = el("label", "ed-f");
@@ -301,6 +302,7 @@ export function initEditorAdmin(ctx) {
             show: c.show !== false,
             fr: c.fr && c.fr.length === 2 ? c.fr.slice() : b ? b.fr.slice() : [id, ""],
             ar: c.ar && c.ar.length === 2 ? c.ar.slice() : b ? b.ar.slice() : [id, ""],
+            dz: typeof c.dz === "string" ? c.dz : b ? b.dz : "",
             ic: c.ic || (b ? b.ic : "bolt"),
             modes: typeof c.modes === "string" ? c.modes : b ? b.modes : "",
           };

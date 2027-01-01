@@ -11,7 +11,7 @@ var LS = "cl.codek.ext2";
 var LS_SET = "cl.codek.set";
 var LS_FS = "cl.codek.fs";
 var FS = [12, 13, 13.5, 14, 15, 16, 18];
-var EXT_V = "2"; // bump with the files of tools/ext/
+var EXT_V = "6"; // bump with the files of tools/ext/
 
 var TX = {
   fr: {
@@ -104,10 +104,10 @@ var TX = {
 
 // the catalogue (each one has its own file in tools/ext/)
 var DEFS = [
-  { id: "snippets", ic: "snippet", modes: "Ctrl+E", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
-  { id: "complete", ic: "list", modes: "Ctrl+Espace", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
-  { id: "find", ic: "search", fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"] },
-  { id: "match", ic: "match", modes: "Ctrl+M", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"] },
+  { id: "snippets", ic: "snippet", dz: "تكتب اختصار صغير وتضغط Tab، والمحرر يكتبلك الكود الكامل. مثال: تكتب ul>li*3 وتضغط Tab، تطلعلك قائمة فيها 3 عناصر. تربّحك برشا وقت.", modes: "Ctrl+E", fr: ["Snippets et abréviations", "ul>li*3 puis Tab · for, def, log…"], ar: ["مقتطفات واختصارات", "ul>li*3 ثم Tab · for, def, log…"] },
+  { id: "complete", ic: "list", dz: "وإنت تكتب، يقترحلك كلمات تكمّل بيها (كيما class ولا display). تختار بالأسهم وتضغط Tab. تنقص الغلطات في الكتابة.", modes: "Ctrl+Espace", fr: ["Autocomplétion", "Suggère les mots du langage et du fichier"], ar: ["الإكمال التلقائي", "يقترح كلمات اللغة والملف"] },
+  { id: "find", ic: "search", dz: "تلوّج على كلمة في الملف اللي قدّامك وتبدّلها بكلمة أخرى مرة وحدة. تفتحها بالأيقونة 🔍 فوق المحرر ولا بـ Ctrl+F.", fr: ["Rechercher et remplacer", "Ctrl+F · Ctrl+H"], ar: ["بحث واستبدال", "Ctrl+F · Ctrl+H"] },
+  { id: "match", ic: "match", dz: "كي تحط الـ curseur على قوس ( ولا { ولا [ يضوّيلك القوس اللي يسكّرو. تعاونك ما تنساش تسكّر قوس.", modes: "Ctrl+M", fr: ["Parenthèses jumelées", "Montre la parenthèse qui correspond"], ar: ["الأقواس المتقابلة", "يُظهر القوس المقابل"] },
 ];
 
 var IC = {
@@ -210,6 +210,7 @@ function allDefs() {
       modes: typeof c.modes === "string" ? c.modes : "",
       fr: c.fr && c.fr.length === 2 ? c.fr : [id, ""],
       ar: c.ar && c.ar.length === 2 ? c.ar : [id, ""],
+      dz: typeof c.dz === "string" ? c.dz : "",
     });
   });
   return out;
@@ -402,10 +403,12 @@ export function codekShell(o) {
   }
   function closeOthers(keep) {
     if (keep !== "files" && fxOpen()) fxBtn().click();
+    if (keep !== "find" && shared.closeFind) shared.closeFind();
     if (keep !== "search" && !pal.hidden) togglePal(false, true);
     if (keep !== "set" && !setBox.hidden) togglePop(false);
     if (keep !== "ext" && !panel.hidden) closePanel();
   }
+  shared.closeOthers = closeOthers;
   var fxWas = false;
   // the drawer closes itself on any click outside it (the folder button of the activity bar is outside): remember its state first
   window.addEventListener(
@@ -470,6 +473,7 @@ export function codekShell(o) {
     ic.append(icon(d.ic, 16));
     var nm = h("span", "cdk-ext-n");
     nm.append(h("b", "", t[0]), h("em", "", t[1]));
+    if (d.dz) nm.append(h("small", "cdk-ext-dz", d.dz));
     if (isInst && d.modes) {
       var md = h("span", "cdk-mode");
       var cur0 = inst[d.id].mode === "manual" ? "manual" : "auto";
@@ -484,7 +488,7 @@ export function codekShell(o) {
         });
         md.append(mb);
       });
-      if (cur0 === "manual") md.append(h("i", "", d.modes));
+      md.append(h("i", "", cur0 === "manual" ? "تخدم كي تضغط " + d.modes : "تخدم وحدها"));
       nm.append(md);
     }
     r.append(ic, nm);
@@ -522,6 +526,7 @@ export function codekShell(o) {
       if (c) {
         if (c.fr && c.fr.length === 2) d.fr = c.fr;
         if (c.ar && c.ar.length === 2) d.ar = c.ar;
+        if (typeof c.dz === "string") d.dz = c.dz;
         cat[d.id] = c.show !== false;
       }
     });

@@ -112,21 +112,40 @@ export default function activate(ctx) {
   }
   function open(withReplace) {
     var c = ctx.cur();
+    if (ctx.shared.closeOthers) ctx.shared.closeOthers("find");
     fb.hidden = false;
+    tool.classList.add("is-on");
     var s = c && c.ta.selectionStart !== c.ta.selectionEnd ? c.ta.value.slice(c.ta.selectionStart, c.ta.selectionEnd) : "";
     if (s && s.indexOf("\n") < 0) fIn.value = s;
     findAll(true);
     (withReplace ? rIn : fIn).focus();
     (withReplace ? rIn : fIn).select();
   }
-  function close() {
+  function close(quiet) {
     fb.hidden = true;
+    tool.classList.remove("is-on");
     hits = [];
     ctx.marks.set("find", []);
     var c = ctx.cur();
-    if (c) c.ta.focus();
+    if (c && quiet !== true) c.ta.focus();
   }
   ctx.shared.openFind = open;
+  ctx.shared.closeFind = function () {
+    if (!fb.hidden) close(true);
+  };
+  // the magnifier in the editor's tab bar: opens / closes the find box
+  var tool = el("button", "cdk-ftool");
+  tool.type = "button";
+  tool.title = tx.findPh + " (Ctrl+F)";
+  tool.setAttribute("aria-label", tx.findPh);
+  tool.append(ctx.icon("search", 16));
+  tool.addEventListener("click", function () {
+    if (fb.hidden) open(false);
+    else close();
+  });
+  var tabsEl = ctx.win.win.querySelector(".pg-tabs");
+  var tabBar = tabsEl ? tabsEl.parentElement : null;
+  if (tabBar) tabBar.append(tool);
   fIn.addEventListener("input", function () {
     findAll(true);
   });
@@ -173,6 +192,8 @@ export default function activate(ctx) {
     ctx.win.win.removeEventListener("click", tabs);
     ctx.marks.set("find", []);
     fb.remove();
+    tool.remove();
     delete ctx.shared.openFind;
+    delete ctx.shared.closeFind;
   };
 }
