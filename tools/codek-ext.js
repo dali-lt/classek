@@ -466,58 +466,70 @@ export function codekShell(o) {
   setBox.hidden = true;
   panel.append(ph, sr, list);
 
+  var TINT = { snippets: "#0464de", complete: "#3f8a1c", find: "#2b3a8f", match: "#7b5cd6" };
   function row(d, isInst) {
     var t = d[lang];
-    var r = h("div", "cdk-ext" + (isInst && inst[d.id].on === false ? " is-off" : ""));
+    var on = isInst && inst[d.id].on !== false;
+    var r = h("div", "cdk-ext" + (isInst && !on ? " is-off" : ""));
+    r.style.setProperty("--ext-c", TINT[d.id] || "#0464de");
+    var hd = h("div", "cdk-ext-h");
     var ic = h("span", "cdk-ext-i");
     ic.append(icon(d.ic, 16));
     var nm = h("span", "cdk-ext-n");
     nm.append(h("b", "", t[0]), h("em", "", t[1]));
-    if (d.dz) nm.append(h("small", "cdk-ext-dz", d.dz));
-    if (isInst && d.modes) {
-      var md = h("span", "cdk-mode");
-      var cur0 = inst[d.id].mode === "manual" ? "manual" : "auto";
-      [["auto", tx.mAuto], ["manual", tx.mMan]].forEach(function (m) {
-        var mb = h("button", cur0 === m[0] ? "is-on" : "", m[1]);
-        mb.type = "button";
-        mb.addEventListener("click", function () {
-          inst[d.id].mode = m[0];
-          save();
-          if (d.id === "match") ctx.marks.set("match", []);
-          paintList();
-        });
-        md.append(mb);
-      });
-      md.append(h("i", "", cur0 === "manual" ? "تخدم كي تضغط " + d.modes : "تخدم وحدها"));
-      nm.append(md);
+    hd.append(ic, nm);
+    r.append(hd);
+    if (d.dz) {
+      var dz = h("div", "cdk-ext-dzb");
+      dz.append(h("u", "", "بالدارجة"), h("span", "cdk-ext-dz", d.dz));
+      r.append(dz);
     }
-    r.append(ic, nm);
+    var ft = h("div", "cdk-ext-f");
     if (isInst) {
-      var ctl = h("span", "cdk-ext-c");
-      var sw = h("button", "cdk-sw" + (inst[d.id].on !== false ? " is-on" : ""));
+      var sw = h("button", "cdk-sw" + (on ? " is-on" : ""));
       sw.type = "button";
       sw.setAttribute("role", "switch");
-      sw.setAttribute("aria-checked", inst[d.id].on !== false ? "true" : "false");
+      sw.setAttribute("aria-checked", on ? "true" : "false");
       sw.setAttribute("aria-label", t[0]);
       sw.addEventListener("click", function () {
         setOn(d.id, inst[d.id].on === false);
         paintList();
       });
+      hd.append(sw);
+      if (d.modes) {
+        var md = h("span", "cdk-mode");
+        var cur0 = inst[d.id].mode === "manual" ? "manual" : "auto";
+        var seg = h("span", "cdk-seg");
+        [["auto", tx.mAuto], ["manual", tx.mMan]].forEach(function (m) {
+          var mb = h("button", cur0 === m[0] ? "is-on" : "", m[1]);
+          mb.type = "button";
+          mb.addEventListener("click", function () {
+            inst[d.id].mode = m[0];
+            save();
+            if (d.id === "match") ctx.marks.set("match", []);
+            paintList();
+          });
+          seg.append(mb);
+        });
+        md.append(seg, h("i", "", cur0 === "manual" ? "تخدم كي تضغط " + d.modes : "تخدم وحدها"));
+        ft.append(md);
+      } else ft.append(h("span", "cdk-mode"));
       var un = h("button", "cdk-ext-un", tx.uninstall);
       un.type = "button";
       un.addEventListener("click", function () {
         doUninstall(d.id);
       });
-      ctl.append(sw, un);
-      r.append(ctl);
+      ft.append(un);
     } else {
+      ft.classList.add("is-end");
       var b = h("button", "cdk-ext-in", tx.install);
       b.type = "button";
       b.addEventListener("click", function () {
         doInstall(d.id, b);
       });
-      r.append(b);
+      ft.append(b);
     }
+    r.append(ft);
     return r;
   }
   function paintList() {
