@@ -186,6 +186,7 @@ function render() {
   var creating = state.view === "create";
   var title = $("wTitle");
   title.textContent = "";
+  $("wDeco").classList.toggle("plain", choosing || creating);
   (choosing ? [t("chooseTitle")] : creating ? [t("createTitle")] : HEADLINE[lang]).forEach(function (line) {
     title.append(el("span", "", line + " "));
   });

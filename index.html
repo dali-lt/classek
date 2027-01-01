@@ -49,7 +49,7 @@
       href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&display=swap"
       rel="stylesheet"
     />
-    <link rel="stylesheet" href="CSS/landing.css?v=1" />
+    <link rel="stylesheet" href="CSS/landing.css?v=2" />
     <meta name="google-site-verification" content="rzbxqcQGJKJ--_F9ZL8uNLm4t7RBA63RpgFZcHZuu8w" />
   </head>
   <body class="lp">
@@ -61,12 +61,16 @@
       </div>
     </header>
     <main class="lp-hero">
-      <span class="lp-box" style="--r:-10deg;left:5%;top:8px" aria-hidden="true">&lt;/&gt;</span>
-      <span class="lp-box" style="--r:8deg;right:6%;top:24px" aria-hidden="true">{ }</span>
-      <span class="lp-box wide" style="--r:6deg;left:4%;top:250px" aria-hidden="true">Pour i de 1 à n</span>
-      <span class="lp-box wide" style="--r:-7deg;right:5%;top:300px" aria-hidden="true">print("Bac")</span>
-      <svg class="lp-doodle" style="left:7%;top:90px" viewBox="0 0 200 110" aria-hidden="true"><path d="M8 90C45 88 58 20 86 20s-18 72 8 72 34-58 56-52-4 42 16 44 22-14 24-30"/></svg>
-      <h1 id="wTitle">Il Bac sahel, ki t5dem b iydek.</h1>
+      <div class="lp-title" id="wDeco">
+        <h1 id="wTitle">Il Bac sahel, ki t5dem b iydek.</h1>
+        <svg class="lp-doodle" style="left:-9%;top:16%" viewBox="0 0 200 110" aria-hidden="true"><path d="M8 90C45 88 58 20 86 20s-18 72 8 72 34-58 56-52-4 42 16 44 22-14 24-30"/></svg>
+        <span class="lp-box" style="--r:-10deg;left:-6%;top:-6%" aria-hidden="true">&lt;/&gt;</span>
+        <span class="lp-box" style="--r:8deg;right:-4%;top:-4%" aria-hidden="true">{ }</span>
+        <span class="lp-box wide" style="--r:6deg;left:-16%;top:50%" aria-hidden="true">Pour i de 1 à n</span>
+        <span class="lp-box wide" style="--r:-7deg;right:-14%;top:72%" aria-hidden="true">print("Bac")</span>
+        <div class="lp-card" style="--r:9deg;right:-10%;top:22%" aria-hidden="true"><img src="Images/slide-1.svg" alt=""><b>Amine</b><small>4ème Info</small></div>
+        <div class="lp-card" style="--r:-10deg;left:2%;top:70%" aria-hidden="true"><img src="Images/slide-2.svg" alt=""><b>Yasmine</b><small>Bac · STI</small></div>
+      </div>
       <p class="welcome-sub" id="wSub">Cours, exercices corrigés et test de niveau pour la 4ème Informatique.</p>
       <div id="wPanel"></div>
       <p class="welcome-msg" id="wMsg" role="status" aria-live="polite"></p>
@@ -74,6 +78,6 @@
     <section class="lp-strip" id="wStrip"></section>
 
     <script src="JS/firebase-config.js"></script>
-    <script type="module" src="JS/welcome.js?v=lp1"></script>
+    <script type="module" src="JS/welcome.js?v=lp2"></script>
   </body>
 </html>
