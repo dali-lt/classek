@@ -1,0 +1,33 @@
+*{box-sizing:border-box}
+body.lp{margin:0;background:#0563d8;color:#030b30;font-family:"Space Grotesk","IBM Plex Sans Arabic",sans-serif}
+[dir=rtl] body.lp{font-family:"IBM Plex Sans Arabic","Space Grotesk",sans-serif}
+.lp-top{display:flex;justify-content:space-between;align-items:center;padding:24px clamp(20px,4vw,56px)}
+.lp-top img{width:clamp(130px,14vw,180px)}
+.lang-switch{display:flex;background:#fff;border-radius:99px;padding:4px}
+.lang-btn{min-width:44px;height:44px;border:0;border-radius:99px;background:none;font-family:inherit;font-weight:700;font-size:13px;color:#030b30;cursor:pointer}
+.lang-btn.active{background:#0563d8;color:#fff}
+.lp-hero{position:relative;overflow:hidden;text-align:center;color:#fff;padding:24px 20px 56px;background-image:linear-gradient(rgba(255,255,255,.07) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.07) 1px,transparent 1px);background-size:48px 48px}
+#wTitle{position:relative;margin:0 0 20px;font-size:clamp(46px,10vw,128px);line-height:1.05;letter-spacing:-.03em;text-transform:uppercase}
+[dir=rtl] #wTitle{letter-spacing:0;line-height:1.3}
+#wTitle span{display:block}
+#wTitle span:last-child:not(:first-child){color:#c8ff3d}
+.welcome-sub{max-width:560px;margin:0 auto 20px;font-size:clamp(15px,2vw,19px)}
+#wPanel,.welcome-msg{position:relative;z-index:2}
+#wPanel{display:flex;flex-wrap:wrap;justify-content:center;gap:12px;max-width:640px;margin:0 auto}
+.welcome-btn{display:inline-flex;align-items:center;justify-content:center;gap:10px;min-height:54px;padding:12px 28px;border:2px solid #fff;border-radius:99px;background:none;color:#fff;font-family:inherit;font-weight:700;font-size:16px;cursor:pointer}
+.welcome-btn.is-solid{background:#c8ff3d;border-color:#c8ff3d;color:#030b30;text-transform:uppercase}
+.welcome-btn:disabled{opacity:.5;cursor:default}
+.welcome-ico{display:inline-flex}.welcome-ico svg{width:20px;height:20px}
+[dir=rtl] .flip-rtl{transform:scaleX(-1)}
+.welcome-link{display:inline-flex;align-items:center;gap:8px;min-height:44px;border:0;background:none;color:#fff;font-family:inherit;font-weight:600;font-size:15px;cursor:pointer}
+.role-cards{display:flex;flex-wrap:wrap;gap:12px;width:100%;justify-content:center}
+.role-card{display:flex;gap:12px;align-items:center;flex:1 1 240px;padding:16px;border:3px solid transparent;border-radius:22px;background:#fff;color:#030b30;text-align:start;cursor:pointer}
+.role-card.is-picked{border-color:#c8ff3d}.role-icon svg{width:28px;height:28px}.role-text{display:grid}
+.welcome-sk{width:min(320px,100%);display:grid;gap:10px}.welcome-sk-bar{height:14px;border-radius:9px;background:rgba(255,255,255,.3)}
+.welcome-msg{min-height:1em;font-weight:600}
+.lp-box{position:absolute;padding:12px 18px;border-radius:16px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.38);backdrop-filter:blur(10px);font-weight:700;font-size:20px;direction:ltr;transform:rotate(var(--r));pointer-events:none}
+.lp-doodle{position:absolute;width:clamp(90px,15vw,210px);fill:none;stroke:#c8ff3d;stroke-width:11;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.lp-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:20px;padding:clamp(20px,4vw,48px);background:#fff;border-radius:40px 40px 0 0}
+.lp-strip div{background:#f1f6fd;border-radius:24px;padding:24px;text-align:center}
+.lp-strip b{display:block;font-size:48px;color:#0563d8}
+@media(max-width:800px){.lp-box.wide{display:none}#wTitle{margin-top:44px}#wPanel .welcome-btn{width:100%}}

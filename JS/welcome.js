@@ -13,10 +13,21 @@ var HOME = { teacher: "teacher", student: "student" };
 // New accounts are students for now (only the student space is open). Set to true to bring back the teacher / student choice at sign-up.
 var TEACHER_SIGNUP = false;
 
+// Titre saisonnier (période du Bac) : une ligne par élément, à changer ici
+var HEADLINE = {
+  fr: ["Il Bac sahel,", "ki t5dem", "b iydek."],
+  ar: ["الباك ساهل،", "كي تخدم", "بيدك."],
+};
+// à mettre à jour quand le contenu change
+var STRIP = {
+  fr: [["49", "Chapitres", "Algo, Python et Web"], ["47", "Quiz", "Teste-toi en quelques minutes"], ["20", "Devoirs", "Comme le jour de l’examen"]],
+  ar: [["49", "درس", "Algo و Python و Web"], ["47", "Quiz", "جرّب روحك في دقايق"], ["20", "فرض", "كيما نهار الامتحان"]],
+};
+
 var STR = {
   fr: {
-    title: "Bienvenue ! On s’y met.",
-    sub: "Connecte-toi ou crée un compte. Ici, ton avis compte : propose un exercice, une couleur, une correction.",
+    title: "",
+    sub: "Cours, exercices corrigés et test de niveau pour la 4ème Informatique.",
     createTitle: "Crée ton compte",
     createSub: "Tu es enseignant ou élève ?",
     signInBtn: "Se connecter avec Google",
@@ -42,8 +53,8 @@ var STR = {
     remoteOut: "Tu as été déconnecté depuis un autre appareil.",
   },
   ar: {
-    title: "مرحبا! يلا نبداو",
-    sub: "ادخل بحسابك ولا اعمل حساب جديد. هنا رأيك يهمّ: اقترح تمرين، لون ولا تصحيح.",
+    title: "",
+    sub: "دروس، تمارين مصلّحة و test de niveau لتلامذة 4 إعلامية.",
     createTitle: "إنشاء حساب",
     createSub: "أنت أستاذ ولا تلميذ؟",
     signInBtn: "الدخول بحساب Google",
@@ -173,7 +184,18 @@ function roleCard(role, titleKey, hintKey, icon) {
 function render() {
   var choosing = state.view === "choose";
   var creating = state.view === "create";
-  $("wTitle").textContent = choosing ? t("chooseTitle") : creating ? t("createTitle") : t("title");
+  var title = $("wTitle");
+  title.textContent = "";
+  (choosing ? [t("chooseTitle")] : creating ? [t("createTitle")] : HEADLINE[lang]).forEach(function (line) {
+    title.append(el("span", "", line + " "));
+  });
+  var strip = $("wStrip");
+  strip.textContent = "";
+  STRIP[lang].forEach(function (x) {
+    var box = el("div");
+    box.append(el("b", "", x[0]), el("h2", "", x[1]), el("p", "", x[2]));
+    strip.append(box);
+  });
   $("wSub").textContent = choosing ? t("chooseSub") : creating ? t("createSub") : t("sub");
   var panel = $("wPanel");
   panel.textContent = "";
@@ -254,7 +276,7 @@ function render() {
       state.picked = null;
       render();
     });
-    panel.append(google, create);
+    panel.append(create, google);
   }
 }
 
@@ -283,11 +305,6 @@ async function main() {
     b.addEventListener("click", function () {
       setLang(b.dataset.lang, true);
     });
-  });
-  var hero = $("wHero");
-  hero.addEventListener("error", function () {
-    hero.classList.add("is-fallback");
-    hero.src = "Images/logo-icon.svg";
   });
   setLang(lang, false);
   clearPick();
