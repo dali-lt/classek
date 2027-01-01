@@ -22,6 +22,8 @@ function ago(t) {
   var d = Math.floor((Date.now() - t) / 86400000);
   return d <= 0 ? "Aujourd’hui" : d === 1 ? "Hier" : d < 30 ? "Il y a " + d + " j" : fmt(t);
 }
+// URL /exec du déploiement "Application Web" du script Classek Mails
+var MAIL_URL = "";
 var DONE = { done: 1, mid: 1, review: 1 };
 
 export function initStudentsAdmin(ctx) {
@@ -41,7 +43,9 @@ export function initStudentsAdmin(ctx) {
   });
   var btn = el("button", "up-btn", "Actualiser");
   btn.type = "button";
-  tools.append(search, sortSel, btn);
+  var typeSel = el("select", "st-sort");
+  typeSel.append(new Option("Mail : bienvenue", "welcome"), new Option("Mail : rappel", "reminder"));
+  tools.append(search, sortSel, typeSel, btn);
   head.append(stats, tools);
   var msg = el("p", "st-msg");
   var list = el("div", "st-list");
@@ -90,9 +94,38 @@ export function initStudentsAdmin(ctx) {
       fill.style.width = Math.round((r.done / max) * 100) + "%";
       bar.append(fill);
       pg.append(bar, el("small", "", r.done + " exercice" + (r.done > 1 ? "s" : "") + " terminé" + (r.done > 1 ? "s" : "") + " · " + r.chapters + " chapitre" + (r.chapters > 1 ? "s" : "") + " commencé" + (r.chapters > 1 ? "s" : "")));
+      var send = el("button", "up-btn", "Envoyer un test");
+      send.type = "button";
+      send.style.cssText = "justify-self:start;margin-top:6px;padding:6px 14px;font-size:12px";
+      send.addEventListener("click", function () { sendTest(r, send); });
+      pg.append(send);
       row.append(who, el("span", "st-c", fmt(r.created)), el("span", "st-c", ago(r.last)), pg);
       list.append(row);
     });
+  }
+
+  async function sendTest(r, b) {
+    var label = typeSel.options[typeSel.selectedIndex].text;
+    if (!MAIL_URL) { window.alert("Ajoute l’URL du script dans MAIL_URL (JS/admin-students.js)."); return; }
+    if (!window.confirm(label + " → " + (r.name || r.email || r.uid) + "\nL’e-mail part vraiment à cet élève. Continuer ?")) return;
+    b.disabled = true;
+    b.textContent = "Envoi…";
+    try {
+      // text/plain : pas de pré-requête CORS, que Apps Script ne gère pas
+      var res = await fetch(MAIL_URL, {
+        method: "POST",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify({ idToken: await ctx.auth.currentUser.getIdToken(), uid: r.uid, type: typeSel.value }),
+      });
+      var out = await res.json();
+      if (!out.ok) throw new Error(out.error);
+      b.textContent = "Envoyé ✓";
+    } catch (e) {
+      console.warn(e);
+      b.textContent = "Échec, réessayer";
+      b.title = String(e.message || e);
+      b.disabled = false;
+    }
   }
 
   async function load() {

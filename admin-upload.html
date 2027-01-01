@@ -759,8 +759,8 @@
       async function openStudents() {
         try {
           if (!stUi) {
-            var m = await import("./JS/admin-students.js?v=1");
-            stUi = m.initStudentsAdmin({ sdk: sdk, db: db, pane: $("stPane") });
+            var m = await import("./JS/admin-students.js?v=2");
+            stUi = m.initStudentsAdmin({ auth: auth, sdk: sdk, db: db, pane: $("stPane") });
           } else stUi.reload();
         } catch (e) {
           console.warn(e);
