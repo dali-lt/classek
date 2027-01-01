@@ -556,3 +556,4 @@ body.dt-lock { overflow: hidden; }
 .st-box ul { margin: 0; padding-left: 18px; font-size: 13px; }
 .st-acts { display: flex; flex-wrap: wrap; gap: 8px; }
 .st-act { border: 0; border-radius: 999px; padding: 9px 16px; background: var(--color-navy); color: #fff; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.st-box .st-av { width: 96px; height: 96px; font-size: 32px; justify-self: center; }

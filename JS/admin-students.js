@@ -24,6 +24,22 @@ function ago(t) {
 }
 // URL /exec du déploiement "Application Web" du script Classek Mails
 var MAIL_URL = "https://script.google.com/macros/s/AKfycbwGjLLYdGrYLDbqu3fTMN6ZDGnNgKce83AiMO7OZuICUvlJwtnj01Edno2b9gkpxsIa/exec";
+// mêmes fonds que côté élève (AVATAR_BGS dans student.js)
+var BGS = { azure: "#032c7b", royal: "#0464de", lime: "#aee37b", frost: "#e9fff4", rose: "#e64d6b" };
+function avatar(r) {
+  var av = el("span", "st-av");
+  if (!r.photo) {
+    av.textContent = (r.name || r.email || "?").trim().charAt(0).toUpperCase();
+    return av;
+  }
+  var im = el("img");
+  im.src = r.photo;
+  im.alt = "";
+  im.referrerPolicy = "no-referrer";
+  if (r.photo.indexOf("Images/") === 0) im.style.background = BGS[r.bg] || BGS.frost;
+  av.append(im);
+  return av;
+}
 var DONE = { done: 1, mid: 1, review: 1 };
 
 export function initStudentsAdmin(ctx) {
@@ -75,14 +91,7 @@ export function initStudentsAdmin(ctx) {
     arr.forEach(function (r) {
       var row = el("div", "st-row");
       var who = el("span", "st-who");
-      var av = el("span", "st-av");
-      if (r.photo) {
-        var im = el("img");
-        im.src = r.photo;
-        im.alt = "";
-        im.referrerPolicy = "no-referrer";
-        av.append(im);
-      } else av.textContent = (r.name || r.email || "?").trim().charAt(0).toUpperCase();
+      var av = avatar(r);
       var tx = el("span", "st-tx");
       tx.append(el("b", "", r.name || "Sans nom"), el("small", "", r.email || r.uid));
       who.append(av, tx);
@@ -126,7 +135,7 @@ export function initStudentsAdmin(ctx) {
       if (c[1]) acts.append(action(c[0], function (b) { navigator.clipboard.writeText(c[1]).then(function () { b.textContent = "Copié ✓"; }); }));
     });
     r.progress.forEach(function (p) { prog.append(el("li", "", p.id + " : " + p.done + " terminé(s)")); });
-    box.append(action("Fermer", function () { dlg.close(); }), el("h3", "", r.name || "Sans nom"), info, acts);
+    box.append(action("Fermer", function () { dlg.close(); }), avatar(r), el("h3", "", r.name || "Sans nom"), info, acts);
     if (r.progress.length) box.append(el("h4", "", "Chapitres"), prog);
     dlg.textContent = "";
     dlg.append(box);
@@ -181,7 +190,8 @@ export function initStudentsAdmin(ctx) {
           p.phone = x.phone || "";
           p.gender = x.gender || "";
           p.level = x.level || "";
-          p.photo = x.avatar || "";
+          p.photo = x.avatar || x.googlePhoto || "";
+          p.bg = x.avatarBg || "";
           p.last = Math.max(p.last, ms(x.updatedAt));
         }
       });
