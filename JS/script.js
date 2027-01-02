@@ -104,11 +104,39 @@
       studentAdded: "Student added.",
       studentUpdated: "Student information updated.",
       studentDeleted: "Student deleted.",
-      stopStudying: "Stop studying",
-      resumeStudying: "Resume studying",
-      stoppedBadge: "Stopped",
-      studentStopped: "Studies stopped.",
-      studentResumed: "Studies resumed. A new month starts today.",
+      stopStudying: "Send on a break ☕",
+      resumeStudying: "Welcome back! 🎒",
+      stoppedBadge: "On a break ☕",
+      studentStopped: "Break started ☕ The clock is frozen.",
+      studentResumed: "Welcome back! 🎒",
+      pzTitle: "Break time ☕",
+      pzAsk: function (name) {
+        return "When did " + name + " put the pencil down?";
+      },
+      pzDateLabel: "Pencil down on",
+      pzToday: "Today",
+      pzYesterday: "Yesterday",
+      pzWeek: "Last week",
+      pzPick: "Pick a date",
+      pzFuture: "Not in the future: we haven't invented time travel yet ⏳",
+      pzHint: function (d) {
+        return "The bill stops growing from " + d + ".";
+      },
+      pzSafe: "Paid payments and history are never touched 🔒",
+      pzCancel: "Never mind",
+      pzStart: "Start the break",
+      pzBackTitle: "Welcome back! 🎒",
+      pzBackSum: function (name, since, n) {
+        return name + " has been on a break since " + since + ". Back today, so " + n + (n === 1 ? " day" : " days") + " of holiday get pushed forward.";
+      },
+      pzWhat: "What moves",
+      pzRowStart: "Start date",
+      pzRowEnd: "End date (next payment)",
+      pzRowCharges: "Unpaid half-month charges",
+      pzBack: "Back to class!",
+      pzBackToast: function (n) {
+        return "Welcome back! 🎒 Dates moved forward by " + n + (n === 1 ? " day." : " days.");
+      },
       stopConfirm: function (name) {
         return (
           "Stop " +
@@ -171,7 +199,7 @@
       newGroupPlaceholder: "New group name",
       addGroup: "Add",
       allGroups: "All groups",
-      stoppedToggle: "Stopped",
+      stoppedToggle: "On a break",
       noGroups: "No groups yet",
       groupStudentCount: function (count) {
         return count + (count === 1 ? " student" : " students");
@@ -420,11 +448,39 @@
       studentAdded: "تضاف التلميذ.",
       studentUpdated: "تعدّلت معلومات التلميذ.",
       studentDeleted: "تحذف التلميذ.",
-      stopStudying: "وقّف الدراسة",
-      resumeStudying: "رجّع الدراسة",
-      stoppedBadge: "موقوف",
-      studentStopped: "توقفت الدراسة.",
-      studentResumed: "رجعت الدراسة. شهر جديد يبدا اليوم.",
+      stopStudying: "ابعثو يرتاح ☕",
+      resumeStudying: "مرحبا بيه، رجع! 🎒",
+      stoppedBadge: "في راحة ☕",
+      studentStopped: "بدات الراحة ☕ الساعة وقفت.",
+      studentResumed: "مرحبا بيه، رجع! 🎒",
+      pzTitle: "وقت الراحة ☕",
+      pzAsk: function (name) {
+        return "شوكت حط " + name + " القلم؟";
+      },
+      pzDateLabel: "حط القلم نهار",
+      pzToday: "اليوم",
+      pzYesterday: "البارح",
+      pzWeek: "الجمعة الفايتة",
+      pzPick: "اختار تاريخ",
+      pzFuture: "موش في المستقبل: مازلنا ما اخترعناش السفر في الزمن ⏳",
+      pzHint: function (d) {
+        return "الحساب يوقف يكبر من " + d + ".";
+      },
+      pzSafe: "الدفوعات الخالصة والتاريخ ما يتمسوش 🔒",
+      pzCancel: "خلّيها",
+      pzStart: "ابدا الراحة",
+      pzBackTitle: "مرحبا بيه، رجع! 🎒",
+      pzBackSum: function (name, since, n) {
+        return name + " في راحة من " + since + ". يرجع اليوم، يعني " + n + (n === 1 ? " نهار" : " أيام") + " من العطلة تتزحزح لقدام.";
+      },
+      pzWhat: "شنوة يتزحزح",
+      pzRowStart: "تاريخ البداية",
+      pzRowEnd: "تاريخ الانتهاء (الخلاص الجاي)",
+      pzRowCharges: "نصف الشهر اللي مازال ما تخلصش",
+      pzBack: "يرجع للقسم!",
+      pzBackToast: function (n) {
+        return "مرحبا بيه، رجع! 🎒 التواريخ تزحزحت بـ " + n + (n === 1 ? " نهار." : " أيام.");
+      },
       stopConfirm: function (name) {
         return (
           "توقّف الدراسة متاع " +
@@ -487,7 +543,7 @@
       newGroupPlaceholder: "اسم مجموعة جديدة",
       addGroup: "إضافة",
       allGroups: "كل المجموعات",
-      stoppedToggle: "الموقوفون",
+      stoppedToggle: "في الراحة",
       noGroups: "ما فماش مجموعات",
       groupStudentCount: function (count) {
         return count === 1 ? "تلميذ واحد" : count + " تلامذة";
@@ -4300,6 +4356,205 @@
     if (currentPage === "payments") renderPaymentsPage();
   }
 
+  /* ---------------- the break (pause) ---------------- */
+  // A student can be sent on a break from a day in the past (never the future). The bill is frozen on that day.
+  // On the way back, every date that stood still moves forward by the days of the break; paid payments are never touched.
+  function keyToUtc(key) {
+    var p = String(key).split("-").map(Number);
+    return Date.UTC(p[0], p[1] - 1, p[2]);
+  }
+  function daysBetweenKeys(a, b) {
+    return Math.round((keyToUtc(b) - keyToUtc(a)) / 86400000);
+  }
+  function shiftKeyBy(key, n) {
+    if (typeof key !== "string" || !/^\d{4}-\d{2}-\d{2}$/.test(key)) return key;
+    var p = key.split("-").map(Number);
+    return toDateKey(new Date(p[0], p[1] - 1, p[2] + n));
+  }
+  function showKey(key) {
+    var p = String(key).split("-");
+    return p.length === 3 ? p[2] + "/" + p[1] + "/" + p[0] : key;
+  }
+  function personName(student) {
+    return (student.firstName + " " + student.lastName).trim();
+  }
+  function pzShell(title, student, subtitle) {
+    var overlay = document.createElement("div");
+    overlay.className = "pz-overlay";
+    var box = document.createElement("div");
+    box.className = "pz-box";
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-modal", "true");
+    box.innerHTML =
+      '<div class="pz-head"><span class="pz-av"></span><div><h2></h2><p></p></div></div><div class="pz-body"></div><div class="pz-row"></div>';
+    box.querySelector(".pz-av").textContent = (student.firstName || "?").charAt(0).toUpperCase();
+    box.querySelector("h2").textContent = title;
+    box.querySelector(".pz-head p").textContent = subtitle;
+    overlay.appendChild(box);
+    function close() {
+      overlay.remove();
+      document.removeEventListener("keydown", onKey, true);
+    }
+    function onKey(e) {
+      if (e.key === "Escape") {
+        e.stopPropagation();
+        close();
+      }
+    }
+    overlay.addEventListener("click", function (e) {
+      if (e.target === overlay) close();
+    });
+    document.addEventListener("keydown", onKey, true);
+    document.body.appendChild(overlay);
+    return { box: box, body: box.querySelector(".pz-body"), row: box.querySelector(".pz-row"), close: close };
+  }
+  function pzButtons(shell, okText, onOk) {
+    var no = document.createElement("button");
+    no.type = "button";
+    no.className = "pz-bt";
+    no.textContent = t("pzCancel");
+    no.addEventListener("click", shell.close);
+    var ok = document.createElement("button");
+    ok.type = "button";
+    ok.className = "pz-bt pz-go";
+    ok.textContent = okText;
+    ok.addEventListener("click", onOk);
+    shell.row.append(no, ok);
+    return ok;
+  }
+  function openPauseModal(student) {
+    var today = toDateKey(new Date());
+    var name = personName(student);
+    var shell = pzShell(t("pzTitle"), student, t("pzAsk")(name));
+    var chosen = today;
+    var lab = document.createElement("label");
+    lab.className = "pz-lab";
+    lab.textContent = t("pzDateLabel");
+    var input = document.createElement("input");
+    input.type = "date";
+    input.className = "pz-date";
+    input.max = today;
+    input.value = today;
+    var chips = document.createElement("div");
+    chips.className = "pz-chips";
+    var hint = document.createElement("p");
+    hint.className = "pz-hint";
+    var safe = document.createElement("p");
+    safe.className = "pz-safe";
+    safe.textContent = t("pzSafe");
+    var chipDefs = [
+      [t("pzToday"), 0],
+      [t("pzYesterday"), 1],
+      [t("pzWeek"), 7],
+    ];
+    function paint() {
+      var bad = !input.value || input.value > today;
+      hint.classList.toggle("is-bad", bad);
+      hint.textContent = bad ? t("pzFuture") : t("pzHint")(showKey(input.value));
+      ok.disabled = bad;
+      Array.prototype.forEach.call(chips.children, function (c, i) {
+        var d = chipDefs[i] ? shiftKeyBy(today, -chipDefs[i][1]) : null;
+        c.classList.toggle("is-on", d === input.value);
+      });
+    }
+    chipDefs.forEach(function (d) {
+      var c = document.createElement("button");
+      c.type = "button";
+      c.className = "pz-chip";
+      c.textContent = d[0];
+      c.addEventListener("click", function () {
+        input.value = shiftKeyBy(today, -d[1]);
+        paint();
+      });
+      chips.appendChild(c);
+    });
+    var pick = document.createElement("button");
+    pick.type = "button";
+    pick.className = "pz-chip";
+    pick.textContent = t("pzPick");
+    pick.addEventListener("click", function () {
+      if (input.showPicker) {
+        try {
+          input.showPicker();
+          return;
+        } catch (e) {}
+      }
+      input.focus();
+    });
+    chips.appendChild(pick);
+    input.addEventListener("input", paint);
+    shell.body.append(lab, input, chips, hint, safe);
+    var ok = pzButtons(shell, t("pzStart"), function () {
+      chosen = input.value;
+      if (!chosen || chosen > today) return;
+      var id = student.id;
+      students = students.map(function (s) {
+        return s.id === id ? Object.assign({}, s, { stoppedAt: chosen }) : s;
+      });
+      shell.close();
+      refreshAfterStatusChange();
+      showToast(t("studentStopped"));
+    });
+    paint();
+  }
+  function openResumeModal(student) {
+    var today = toDateKey(new Date());
+    var since = student.stoppedAt || today;
+    var n = Math.max(0, daysBetweenKeys(since, today));
+    var shell = pzShell(t("pzBackTitle"), student, personName(student));
+    var sum = document.createElement("div");
+    sum.className = "pz-sum";
+    sum.textContent = t("pzBackSum")(personName(student), showKey(since), n);
+    var lab = document.createElement("label");
+    lab.className = "pz-lab";
+    lab.textContent = t("pzWhat");
+    var table = document.createElement("table");
+    table.className = "pz-table";
+    var unpaid = (student.halfMonthCharges || []).filter(function (c) {
+      return c && !c.paidAt && typeof c.addedAt === "string";
+    });
+    var rows = [
+      [t("pzRowStart"), student.startDate],
+      [t("pzRowEnd"), student.endDate],
+    ];
+    if (unpaid.length) rows.push([t("pzRowCharges"), unpaid[0].addedAt, unpaid.length > 1 ? " +" + (unpaid.length - 1) : ""]);
+    rows.forEach(function (r) {
+      if (!r[1]) return;
+      var tr = document.createElement("tr");
+      [r[0], showKey(r[1]), "→", showKey(shiftKeyBy(r[1], n)) + (r[2] || "")].forEach(function (txt, i) {
+        var td = document.createElement("td");
+        td.textContent = txt;
+        td.className = ["pz-k", "pz-old", "pz-ar", "pz-new"][i];
+        tr.appendChild(td);
+      });
+      table.appendChild(tr);
+    });
+    var safe = document.createElement("p");
+    safe.className = "pz-safe";
+    safe.textContent = t("pzSafe");
+    shell.body.append(sum, lab, table, safe);
+    pzButtons(shell, t("pzBack"), function () {
+      var id = student.id;
+      students = students.map(function (s) {
+        if (s.id !== id) return s;
+        var next = Object.assign({}, s, {
+          startDate: shiftKeyBy(s.startDate, n),
+          endDate: shiftKeyBy(s.endDate, n),
+        });
+        if (Array.isArray(s.halfMonthCharges)) {
+          next.halfMonthCharges = s.halfMonthCharges.map(function (c) {
+            return c && !c.paidAt ? Object.assign({}, c, { addedAt: shiftKeyBy(c.addedAt, n) }) : c;
+          });
+        }
+        delete next.stoppedAt;
+        return next;
+      });
+      shell.close();
+      refreshAfterStatusChange();
+      showToast(t("pzBackToast")(n));
+    });
+  }
+
   function handleTableClick(e) {
     var btn = e.target.closest("button[data-action]");
     if (!btn) {
@@ -4335,35 +4590,10 @@
       openModal("edit", student);
     } else if (btn.dataset.action === "stop") {
       closeAllKebabMenus();
-      if (
-        confirm(t("stopConfirm")(student.firstName + " " + student.lastName))
-      ) {
-        students = students.map(function (s) {
-          return s.id === id
-            ? Object.assign({}, s, { stoppedAt: toDateKey(new Date()) })
-            : s;
-        });
-        refreshAfterStatusChange();
-        showToast(t("studentStopped"));
-      }
+      openPauseModal(student);
     } else if (btn.dataset.action === "resume") {
       closeAllKebabMenus();
-      if (
-        confirm(t("resumeConfirm")(student.firstName + " " + student.lastName))
-      ) {
-        var resumeDate = toDateKey(new Date());
-        students = students.map(function (s) {
-          if (s.id !== id) return s;
-          var next = Object.assign({}, s, {
-            startDate: resumeDate,
-            endDate: autoEndDate(resumeDate),
-          });
-          delete next.stoppedAt;
-          return next;
-        });
-        refreshAfterStatusChange();
-        showToast(t("studentResumed"));
-      }
+      openResumeModal(student);
     } else if (btn.dataset.action === "delete") {
       closeAllKebabMenus();
       if (
