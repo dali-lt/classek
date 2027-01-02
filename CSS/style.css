@@ -4498,3 +4498,9 @@ html[dir="ltr"] :is(.sv-head-title, .sv-hero-title, .sv-title, .dv-title, .dv-he
 .pz-bt { height: 44px; padding: 0 22px; border-radius: 999px; border: 1.5px solid #dbe5f6; background: #fff; color: inherit; font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
 .pz-bt.pz-go { background: #0464de; border-color: #0464de; color: #fff; }
 .pz-bt:disabled { opacity: 0.45; cursor: not-allowed; }
+
+/* the break button, always visible on the row of a student */
+.student-card .card-menu { display: flex; align-items: center; gap: 2px; }
+.break-btn { display: grid; place-items: center; width: 34px; height: 34px; padding: 0; border: 1.5px solid transparent; border-radius: 999px; background: transparent; font-size: 17px; line-height: 1; cursor: pointer; }
+.break-btn:hover { background: var(--color-sunken); border-color: var(--color-border, #dbe5f6); }
+.break-btn.is-back { background: #eaf8d6; border-color: #aee37b; }
