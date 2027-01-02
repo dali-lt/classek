@@ -2586,6 +2586,19 @@
             "</div>" +
             (isStopped(s) ? "" : timeLeftMarkup(s)) +
             '<div class="card-menu">' +
+            '<button type="button" class="break-btn' +
+            (isStopped(s) ? " is-back" : "") +
+            '" data-action="' +
+            (isStopped(s) ? "resume" : "stop") +
+            '" data-id="' +
+            s.id +
+            '" title="' +
+            escapeHtml(isStopped(s) ? t("resumeStudying") : t("stopStudying")) +
+            '" aria-label="' +
+            escapeHtml(isStopped(s) ? t("resumeStudying") : t("stopStudying")) +
+            '">' +
+            (isStopped(s) ? "🎒" : "☕") +
+            "</button>" +
             '<button type="button" class="kebab-btn" data-action="kebab" data-id="' +
             s.id +
             '" aria-label="' +
