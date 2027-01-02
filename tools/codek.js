@@ -8,6 +8,7 @@
      { lang: "fr" | "ar", uid, t(key), pyPanel(), home() } */
 
 import { openPlayground, dbHandle, LANG_ICON } from "./codek-core.js?v=15";
+import { localUsage, exportAll, importAll, signIn, signOut } from "./codek-cloud.js?v=1";
 import { openDesigner } from "../JS/designer.js?v=3";
 import { dbPanel } from "../JS/webdbui.js?v=15";
 import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles.js?v=3";
@@ -15,7 +16,7 @@ import { fsParse, fsToDraft, fsClone, fsApply, langOfName } from "../JS/webfiles
 var TX = {
   fr: {
     tools: "CLASSEK",
-    homeTitle: "Qu’est-ce que tu veux créer ?",
+    homeTitle: "Chnowa t7eb ta3mel ?",
     homeText: "Un seul endroit pour coder : une page web, un programme Python, une interface Qt ou une base de données. Tes projets sont gardés ici.",
     web: "Page web",
     webText: "HTML, CSS et JavaScript, avec la page en direct.",
@@ -54,6 +55,29 @@ var TX = {
     newQt: "Mon programme Qt",
     newPy: "Mon programme",
     newName: "Projet",
+    signIn: "Se connecter",
+    create: "Créer un compte",
+    signOut: "Se déconnecter",
+    synced: "Synchronisé",
+    syncing: "Envoi…",
+    syncErr: "Non synchronisé",
+    noAcc: "Sans compte",
+    noAccText: "Tes projets restent dans ce navigateur seulement. Crée un compte pour les garder partout.",
+    dlgTitle: "Krée ton compte",
+    dlgSub: "Choisis le type de compte, puis continue.",
+    pupil: "ÉLÈVE",
+    pupilT: "Compte Classek",
+    pupilL: ["Cours, exercices et suivi Classek", "CODEK, DESIGNEK et BASEK", "Projets gardés dans ton compte"],
+    pupilD: "للتلميذ: الدروس والتمارين + الأدوات كل، والمشاريع محفوظة.",
+    pro: "PRO",
+    proT: "Compte outils",
+    proL: ["CODEK, DESIGNEK et BASEK seulement", "Sans cours ni exercices", "Projets gardés dans ton compte"],
+    proD: "للي يحب الأدوات برك: الـ editors بلا دروس.",
+    google: "Continuer avec Google",
+    toClassek: "Continuer sur Classek",
+    importF: "Importer un fichier .json",
+    importBad: "Fichier non reconnu.",
+    fail: "Connexion impossible. Réessaie.",
   },
   ar: {
     tools: "CLASSEK",
@@ -96,6 +120,29 @@ var TX = {
     newQt: "برنامجي Qt",
     newPy: "برنامجي",
     newName: "مشروع",
+    signIn: "دخول",
+    create: "إنشاء حساب",
+    signOut: "خروج",
+    synced: "متزامن",
+    syncing: "قاعد يتبعث…",
+    syncErr: "ما تزامنش",
+    noAcc: "بلا حساب",
+    noAccText: "مشاريعك تبقى في هذا المتصفح برك. اعمل حساب باش تحفظها في كل بلاصة.",
+    dlgTitle: "اعمل حسابك",
+    dlgSub: "اختار نوع الحساب وكمّل.",
+    pupil: "تلميذ",
+    pupilT: "حساب Classek",
+    pupilL: ["دروس وتمارين ومتابعة Classek", "CODEK وDESIGNEK وBASEK", "المشاريع محفوظة في حسابك"],
+    pupilD: "للتلميذ: الدروس والتمارين + الأدوات كل، والمشاريع محفوظة.",
+    pro: "PRO",
+    proT: "حساب الأدوات",
+    proL: ["CODEK وDESIGNEK وBASEK برك", "بلا دروس وبلا تمارين", "المشاريع محفوظة في حسابك"],
+    proD: "للي يحب الأدوات برك: الـ editors بلا دروس.",
+    google: "كمّل بـ Google",
+    toClassek: "كمّل في Classek",
+    importF: "استورد ملف .json",
+    importBad: "الملف موش معروف.",
+    fail: "ما نجمناش ندخلوك. عاود.",
   },
 };
 var MAX_PROJECTS = 10;
@@ -226,7 +273,7 @@ function dotsNode() {
 }
 
 // ---------------------------------------------------------------- the projects (kept in this browser, one list per account)
-function store(uid) {
+function store(uid, cloud) {
   var key = "cl.codek." + (uid || "x");
   function read() {
     try {
@@ -257,16 +304,19 @@ function store(uid) {
     },
     add: function (p) {
       list.push(p);
+      if (cloud) cloud.push(p);
       return write();
     },
     touch: function (p) {
       p.updated = Date.now();
+      if (cloud) cloud.push(p);
       return write();
     },
     remove: function (id) {
       list = list.filter(function (p) {
         return p.id !== id;
       });
+      if (cloud) cloud.del(id);
       write();
     },
     full: function () {
@@ -376,7 +426,7 @@ function launcher(host, anchor, at, extra) {
 }
 // DESIGNEK on its own: one .ui file kept in this account's list
 function toolUi(host) {
-  var s = store(host.uid);
+  var s = store(host.uid, host.cloud);
   var xml = "";
   try {
     xml = window.localStorage.getItem(s.uiKey) || "";
@@ -721,11 +771,189 @@ function openProject(host, s, p, onBack) {
   openPlayground(opts);
 }
 
+
+// ---------------------------------------------------------------- the account in the header, the sign-in window, the space warning
+function deco() {
+  var d = el("div", "cdk-deco");
+  d.setAttribute("aria-hidden", "true");
+  d.innerHTML =
+    '<svg class="cdk-squig" viewBox="0 0 330 70" fill="none"><path d="M6 50 C40 62 52 6 84 30 S120 62 150 30 S190 6 214 34 S250 60 276 22 S312 8 324 30" stroke="#c8ff3d" stroke-width="13" stroke-linecap="round" stroke-linejoin="round"/></svg>' +
+    '<i class="cdk-gl c1">&lt;/&gt;</i><i class="cdk-gl c2">{ }</i><i class="cdk-gl c3">print("Bac")</i><i class="cdk-gl c4">SELECT *</i>';
+  return d;
+}
+function roleLabel(r) {
+  return r === "student" ? "ÉLÈVE" : r === "teacher" ? "PROF" : "PRO";
+}
+function accountBits(host, tx, bar) {
+  if (host.cloud) {
+    var sync = el("span", "cdk-sync");
+    var paint = function (st) {
+      sync.className = "cdk-sync" + (st === "error" ? " is-bad" : st === "saving" ? " is-wait" : "");
+      sync.textContent = st === "error" ? tx.syncErr : st === "saving" ? tx.syncing : "✓ " + tx.synced;
+    };
+    paint(host.cloud.state());
+    host.cloud.onState(paint);
+    bar.append(sync);
+  }
+  var acc = host.account;
+  if (!acc) return;
+  if (acc.user) {
+    var me = el("button", "cdk-me");
+    me.type = "button";
+    var nm = (acc.user.displayName || acc.user.email || "?").trim();
+    me.append(el("span", "cdk-av", nm.charAt(0).toUpperCase()), el("b", "", nm.split(" ")[0] + " · " + roleLabel(acc.role)));
+    var menu = null;
+    me.addEventListener("click", function () {
+      if (menu) {
+        menu.remove();
+        menu = null;
+        return;
+      }
+      menu = el("div", "cdk-menu");
+      var out = el("button", "", tx.signOut);
+      out.type = "button";
+      out.addEventListener("click", function () {
+        signOut(acc.acc).then(function () {
+          window.location.reload();
+        });
+      });
+      menu.append(out);
+      me.append(menu);
+    });
+    bar.append(me);
+    return;
+  }
+  var a = el("button", "cdk-btn", tx.signIn);
+  a.type = "button";
+  a.addEventListener("click", function () {
+    signIn(acc.acc).then(
+      function () {
+        window.location.reload();
+      },
+      function (e) {
+        if (e && /popup-closed|cancelled/.test(e.code || "")) return;
+        var er = document.querySelector(".cdk-home .cdk-err");
+        if (er) {
+          er.textContent = tx.fail;
+          er.hidden = false;
+        }
+      },
+    );
+  });
+  var b = el("button", "cdk-btn is-lime", tx.create);
+  b.type = "button";
+  b.addEventListener("click", function () {
+    accountDialog(host, tx);
+  });
+  bar.append(a, b);
+}
+function accountDialog(host, tx) {
+  var ov = el("div", "cdk-dlg-ov");
+  var dlg = el("div", "cdk-dlg");
+  dlg.setAttribute("role", "dialog");
+  dlg.setAttribute("aria-modal", "true");
+  var pick = "pupil";
+  dlg.append(el("h3", "", tx.dlgTitle), el("p", "cdk-dlg-s", tx.dlgSub));
+  var row = el("div", "cdk-dlg-ch");
+  var go = el("button", "cdk-dlg-go");
+  go.type = "button";
+  function kind(id, tag, title, lines, dz) {
+    var c = el("button", "cdk-ac" + (pick === id ? " is-sel" : ""));
+    c.type = "button";
+    c.append(el("span", "cdk-ac-tag", tag), el("b", "", title));
+    var ul = el("ul");
+    lines.forEach(function (l) {
+      ul.append(el("li", "", l));
+    });
+    c.append(ul, el("p", "cdk-ac-dz", dz));
+    c.addEventListener("click", function () {
+      pick = id;
+      paint();
+    });
+    c.dataset.id = id;
+    row.append(c);
+  }
+  kind("pupil", tx.pupil, tx.pupilT, tx.pupilL, tx.pupilD);
+  kind("pro", tx.pro, tx.proT, tx.proL, tx.proD);
+  function paint() {
+    Array.prototype.forEach.call(row.children, function (c) {
+      c.classList.toggle("is-sel", c.dataset.id === pick);
+    });
+    go.textContent = pick === "pupil" ? tx.toClassek : tx.google;
+  }
+  paint();
+  go.addEventListener("click", function () {
+    if (pick === "pupil") {
+      window.location.href = "./"; // the lessons account is created on the home page of CLASSEK
+      return;
+    }
+    signIn(host.account.acc).then(
+      function () {
+        window.location.reload();
+      },
+      function (e) {
+        if (e && /popup-closed|cancelled/.test(e.code || "")) return;
+        go.textContent = tx.fail;
+      },
+    );
+  });
+  dlg.append(row, go);
+  ov.append(dlg);
+  function shut() {
+    ov.remove();
+    document.removeEventListener("keydown", key, true);
+  }
+  function key(e) {
+    if (e.key === "Escape") {
+      e.stopPropagation();
+      shut();
+    }
+  }
+  ov.addEventListener("click", function (e) {
+    if (e.target === ov) shut();
+  });
+  document.addEventListener("keydown", key, true);
+  document.body.append(ov);
+}
+// only for people without an account: their projects live in the browser, which can be cleared
+function spaceWarning(host) {
+  if (host.cloud) return null;
+  var used = 0;
+  try {
+    used = localUsage();
+  } catch (e) {}
+  if (used < 0.8) return null;
+  var pct = Math.min(100, Math.round(used * 100));
+  var w = el("div", "cdk-warn");
+  w.setAttribute("role", "alert");
+  w.setAttribute("dir", "rtl");
+  var ic = el("span", "cdk-warn-ic", "!");
+  var t = el("div", "cdk-warn-t");
+  t.append(el("b", "", "المساحة قريت تتعبى · " + pct + "%"), el("p", "", "هبّط مشاريعك في أقرب وقت وإلا باش تتفسخ."));
+  var m = el("div", "cdk-meter");
+  var mi = el("i");
+  mi.style.width = pct + "%";
+  m.append(mi);
+  t.append(m);
+  var b = el("button", "cdk-warn-b", "هبّط مشاريعي");
+  b.type = "button";
+  b.addEventListener("click", function () {
+    exportAll(host.uid);
+  });
+  w.append(ic, t, b);
+  return w;
+}
+function noAccNote(tx) {
+  var n = el("div", "cdk-note");
+  n.append(el("i", "", tx.noAcc), document.createTextNode(tx.noAccText));
+  return n;
+}
+
 // ---------------------------------------------------------------- the home page
 export function openCodek(host) {
   var tx = TX[host.lang === "ar" ? "ar" : "fr"];
   closeHome();
-  var s = store(host.uid);
+  var s = store(host.uid, host.cloud);
   var ov = el("div", "cdk-home");
   ov.setAttribute("role", "dialog");
   ov.setAttribute("aria-modal", "true");
@@ -738,10 +966,17 @@ export function openCodek(host) {
     launcher(host, lbtn, "code");
   });
   var x = iconBtn("x", tx.close, "cdk-x");
-  bar.append(dotsNode(), wordmark(tx), el("span", "cdk-sp"), lbtn, x);
+  bar.append(dotsNode(), wordmark(tx), el("span", "cdk-sp"));
+  accountBits(host, tx, bar);
+  bar.append(lbtn, x);
   var body = el("div", "cdk-body");
   var left = el("div", "cdk-left");
-  left.append(el("h2", "", tx.homeTitle), el("p", "cdk-sub", tx.homeText));
+  var hero = el("h2", "");
+  tx.homeTitle.split(" ").forEach(function (w, i) {
+    if (i) hero.append(document.createTextNode(" "));
+    hero.append(i === 1 ? el("em", "", w) : document.createTextNode(w));
+  });
+  left.append(hero, el("p", "cdk-sub", tx.homeText), deco());
   var cards = el("div", "cdk-cards");
   var err = el("p", "cdk-err");
   err.hidden = true;
@@ -819,8 +1054,36 @@ export function openCodek(host) {
     });
   }
   paintList();
+  if (!host.cloud) {
+    var imp = el("label", "cdk-imp", tx.importF);
+    var inp = el("input");
+    inp.type = "file";
+    inp.accept = ".json,application/json";
+    inp.hidden = true;
+    inp.addEventListener("change", function () {
+      var f = inp.files && inp.files[0];
+      if (!f) return;
+      var rd = new FileReader();
+      rd.onload = function () {
+        try {
+          importAll(host.uid, String(rd.result));
+          window.location.reload();
+        } catch (e) {
+          err.textContent = tx.importBad;
+          err.hidden = false;
+        }
+      };
+      rd.readAsText(f);
+    });
+    imp.append(inp);
+    right.append(imp);
+  }
   body.append(left, right);
-  ov.append(bar, body);
+  ov.append(bar);
+  var warn = spaceWarning(host);
+  if (warn) ov.append(warn);
+  ov.append(body);
+  if (!host.cloud && host.account) ov.append(noAccNote(tx));
   var prev = document.body.style.overflow;
   function shut() {
     closeHome();

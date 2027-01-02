@@ -15,19 +15,37 @@
     <link rel="stylesheet" href="CSS/qtable.css?v=3" />
     <link rel="stylesheet" href="CSS/qtlook.css?v=1" id="classek-qtlook" />
     <link rel="stylesheet" href="CSS/designer.css?v=3" />
-    <link rel="stylesheet" href="CSS/codek.css?v=19" />
+    <link rel="stylesheet" href="CSS/codek.css?v=21" />
   </head>
   <body class="student-body">
     <noscript>CODEK a besoin de JavaScript.</noscript>
     <!-- CODEK without an account: the projects stay in this browser. Closing leaves for the home page of CLASSEK. -->
+    <script src="JS/firebase-config.js"></script>
     <script type="module">
-      import { Chapters } from "./JS/chapters.js?v=195";
+      import { Chapters } from "./JS/chapters.js?v=196";
+      import { loadAccount, makeCloud } from "./tools/codek-cloud.js?v=1";
       var lang = "fr";
       try { lang = localStorage.getItem("classledger:lang") === "ar" ? "ar" : "fr"; } catch (e) {}
       document.documentElement.lang = lang;
       document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
       var leave = function () { location.href = "./"; };
-      var c = Chapters.codek({ lang: lang, uid: "guest", home: leave, onExit: leave });
+      // signed in: the projects of the account; otherwise the projects stay in this browser
+      var acc = await loadAccount(4000);
+      var uid = "guest", cloud = null, account = null;
+      if (acc) {
+        account = { acc: acc, user: acc.user, role: acc.role };
+        if (acc.user) {
+          uid = acc.user.uid;
+          try {
+            cloud = makeCloud({ sdk: acc.sdk, db: acc.db, uid: uid });
+            await cloud.pullMerge();
+          } catch (e) {
+            console.warn("CODEK cloud:", e);
+            cloud = null; // the browser copy is used as it is
+          }
+        }
+      }
+      Chapters.codek({ lang: lang, uid: uid, cloud: cloud, account: account, home: leave, onExit: leave });
     </script>
   </body>
 </html>

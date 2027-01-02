@@ -9,7 +9,7 @@ var SDK_BASE = "https://www.gstatic.com/firebasejs/" + SDK_VERSION + "/";
 var LANG_KEY = "classledger:lang";
 var PICK_KEY = "classledger:picked-role";
 var NOTICE_KEY = "classledger:notice"; // set by the student page when another device signed this one out
-var HOME = { teacher: "teacher", student: "student" };
+var HOME = { teacher: "teacher", student: "student", pro: "codek" };
 // New accounts are students for now (only the student space is open). Set to true to bring back the teacher / student choice at sign-up.
 var TEACHER_SIGNUP = false;
 
@@ -345,7 +345,7 @@ async function main() {
     var snap = await sdk.getDoc(accountRef(uid));
     if (!snap.exists()) return null;
     var role = snap.data().role;
-    return role === "teacher" || role === "student" ? role : null;
+    return role === "teacher" || role === "student" || role === "pro" ? role : null;
   }
 
   handlers.signIn = async function (mode) {

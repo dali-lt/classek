@@ -838,6 +838,10 @@ async function main() {
         window.location.replace("student");
         return;
       }
+      if (role === "pro") {
+        window.location.replace("codek"); // the tools-only account has no teacher space
+        return;
+      }
     } else if (wasSignedIn) {
       window.location.replace("./");
       return;

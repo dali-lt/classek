@@ -18,7 +18,7 @@ import { dbPanel } from "./webdbui.js?v=15";
 import { renderResume, parseResume } from "./resume.js?v=6";
 import { mountPostits } from "./postits.js?v=5";
 import { tableNode, tableScore, tableGood, tableFilled, extractRows } from "./qtable.js?v=2";
-import { openCodek, restoreCodek } from "../tools/codek.js?v=16";
+import { openCodek, restoreCodek } from "../tools/codek.js?v=17";
 import { bindHost, CODE_LABEL, LANG_ICON, SW_ICON, WEB_SYMBOLS, codeBlock, codeLang, codePair, codeWindow, copyButton, dbHandles, dots, editorButton, fileField, fileTools, fixAlgoCase, liveFrame, openCodeFull, openPlayground, progWindow, skeletonCaret, skeletonHtml, starterTitle, tabButton, timerAlert, vizOpts, wantsStarter, webFilesOf } from "../tools/codek-core.js?v=15";
 
 var STR = {
@@ -7915,20 +7915,46 @@ export var Chapters = {
   init: function (c) {
     ctx = c;
     var tools = $("rTools");
+    // the projects of CODEK are kept in the account too: merged once, then every change is sent
+    var cdkCloud = null;
+    var cdkReady = null;
+    var codekReady = function () {
+      if (!cdkReady) {
+        cdkReady =
+          ctx.sdk && ctx.db && ctx.uid
+            ? import("../tools/codek-cloud.js?v=1")
+                .then(function (m) {
+                  var c = m.makeCloud({ sdk: ctx.sdk, db: ctx.db, uid: ctx.uid });
+                  return c.pullMerge().then(function () {
+                    cdkCloud = c;
+                  });
+                })
+                .catch(function (e) {
+                  console.warn("CODEK cloud:", e);
+                })
+            : Promise.resolve();
+      }
+      return cdkReady;
+    };
     var codekHost = function () {
-      return { lang: ctx.getLang() === "ar" ? "ar" : "fr", uid: ctx.uid, t: t, pyPanel: pyPanel, home: function () {} };
+      return { lang: ctx.getLang() === "ar" ? "ar" : "fr", uid: ctx.uid, t: t, pyPanel: pyPanel, home: function () {}, cloud: cdkCloud };
     };
     if (tools)
       tools.addEventListener("click", function () {
         // CODEK: the free workshop (projects, editor, DESIGNEK, BASEK)
-        openCodek(codekHost());
+        codekReady().then(function () {
+          openCodek(codekHost());
+        });
       });
     loadThink();
     startThinkTicker();
     /* a reload (or a quick return) keeps the student where he was: same page, same tab, same place on the page.
        Only after a long absence does the site start again on the subjects page. */
     resumePlace();
-    restoreCodek(codekHost()); // a reload inside CODEK opens the same window again (#k=...)
+    if (/^#(k=|codek|designek|basek)/.test(window.location.hash || ""))
+      codekReady().then(function () {
+        restoreCodek(codekHost()); // a reload inside CODEK opens the same window again (#codek, #designek, #basek)
+      });
     window.addEventListener("hashchange", function () {
       placeHoldY = null;
       placeSave(true);
@@ -8020,7 +8046,7 @@ export var Chapters = {
   codek: function (o) {
     var again = !!/^#(k=|codek|designek|basek)/.test(window.location.hash || "");
     if (!ctx) ctx = { getLang: function () { return o.lang === "ar" ? "ar" : "fr"; }, getLevel: function () { return 1; }, ready: function () { return false; }, topicOf: function () { return ""; }, subjectIcon: function () { return ""; } };
-    var host = { lang: o.lang === "ar" ? "ar" : "fr", uid: o.uid, t: t, pyPanel: pyPanel, home: o.home || function () {}, onExit: o.onExit };
+    var host = { lang: o.lang === "ar" ? "ar" : "fr", uid: o.uid, t: t, pyPanel: pyPanel, home: o.home || function () {}, onExit: o.onExit, cloud: o.cloud || null, account: o.account || null };
     return again && restoreCodek(host) ? null : openCodek(host);
   },
 };
